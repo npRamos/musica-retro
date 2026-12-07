@@ -7,7 +7,7 @@
 - [x] 1.2 `.github/workflows/keepalive.yml`: cron `17 */6 * * *`, llamar a `/rest/v1/rpc/registrar_actividad` y actualizar el comentario del encabezado. El paso del latido del repo no cambia.
 - [x] 1.3 README, sección Keep-alive: la frecuencia nueva, que escribe en `public.actividad`, y cómo comprobar que llega.
 - [x] 1.4 La usuaria corre la migración en Supabase.
-- [ ] 1.5 Después del push, correr el workflow a mano y comprobar que `veces` subió en `public.actividad`.
+- [x] 1.5 Después del push, correr el workflow a mano y comprobar que `veces` subió en `public.actividad`.
 
 ## 2. Logos: filtro y criterio
 
@@ -21,7 +21,7 @@
 - [x] 3.1 `EditarBanda.jsx`: estado del interruptor, que arranca con `valor.invertir` si hay un logo nuevo, o con `banda.logo_invertir` si no. Se muestra solo si hay logo, y la vista previa lo usa.
 - [x] 3.2 `EditarBanda.jsx`: al elegir, buscar o quitar un logo, el interruptor toma el valor detectado.
 - [x] 3.3 `catalogoContexto.jsx`: forma de guardar solo `logo_invertir` cuando el logo no cambió, sin subir el archivo ni tocar `logo_buscado_en`. Con un logo nuevo, `cambiarLogoBanda` usa el valor del interruptor.
-- [ ] 3.4 Probar en el celular: Slipknot, Quiet Riot y Sumo se ven rojos (con el filtro nuevo, o apagando el interruptor), Metallica sigue en blanco, y el tema claro no cambia.
+- [x] 3.4 Probar en el celular: Slipknot, Quiet Riot y Sumo se ven rojos (con el filtro nuevo, o apagando el interruptor), Metallica sigue en blanco, y el tema claro no cambia.
 
 ## 4. Cierre
 
