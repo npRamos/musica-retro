@@ -9,8 +9,12 @@
 // así que lo que está en el medio de la pantalla es siempre m, y la guía resalta ese tramo. Arrastrar mueve m en
 // dx / (1 + estiramiento): las tapas siguen al dedo, abiertas o no, en vez de pasar a toda velocidad.
 
-export const ANGULO_MAXIMO = 70 // grados: el del centro, inclinado pero casi de frente; 85 quedaba de frente y tapaba a los vecinos
-export const ANGULO_BORDE = 0.65 // en los bordes giran menos (unos 45°): se ve el abanico
+export const INCLINACION = 45 // grados: detenido, cuánto miran hacia el medio las tapas de los bordes; la del medio, de frente
+export const INCLINACION_PASANDO = 50 // grados: pasando, todas inclinadas hacia el mismo lado, ninguna de frente
+export const ESPERA_FRENTE = 300 // ms con el dedo apretado y quieto antes de que la del medio se ponga de frente
+export const PONER_DE_FRENTE = 500 // ms que tarda en ponerse de frente…
+export const VOLVER_A_PASAR = 300 // …y en volver a inclinarse al moverse otra vez
+export const CAMBIAR_SENTIDO = 350 // ms que tardan en inclinarse hacia el otro lado al cambiar de dirección
 export const ASOMA = 0.75 // con todo abierto, de cada tapa se ven tres cuartos: se superponen un poco, en abanico
 export const TAPA_PANTALLA = 0.5 // abiertas, las tapas miden como mucho media pantalla de ancho: en un celular vertical entran varias
 export const SEPARACION_MINIMA = 2.2 // con todo abierto, cada disco se aleja del centro al menos 2,2 veces su distancia
@@ -72,23 +76,35 @@ export function limites({ ancho, total, primero, ultimo }, apertura) {
 // La velocidad (px/ms) que queda después de dt ms de inercia.
 export const frenar = (velocidad, dt) => velocidad * Math.exp(-Math.max(0, dt) / INERCIA)
 
-// Transformación de un disco. d: distancia de su centro (quieto) a m, el medio de la pantalla (px); mitad: media
-// pantalla (px). achicar: la escala de los discos con todo abierto (tamTapa / alto del estante).
-//   escala: los discos se achican al abrirse, a la par de la separación, para que las tapas entren en la pantalla.
-//   angulo: cuánto gira (0, de lomo; 90, la tapa de frente): el del centro casi de frente, los de los bordes menos.
-//   lado: de qué canto sale la tapa; siempre hacia el centro, así todas las tapas miran al medio.
+// Transformación de un disco. Cada disco es una bisagra: el lomo de frente y la tapa pegada a su canto derecho,
+// perpendicular, hacia adentro de la pantalla; girar la pieza sobre ese canto trae la tapa al frente.
+// d: distancia de su centro (quieto) a m, el medio de la pantalla (px); mitad: media pantalla (px).
+// achicar: la escala de los discos con todo abierto (tamTapa / alto del estante); alto: el del estante (px).
+// giro: { frente, sentido }. frente, de 0 a 1: cuánto se detuvo (el dedo apretado y quieto). sentido, de −1 a 1: hacia
+// dónde se mueve el dedo (negativo, hacia la izquierda).
+//   angulo: cuánto gira la pieza (0, de lomo; 90, la tapa de frente; más de 90, la tapa mira hacia la izquierda).
+//     Pasando (frente 0), todas inclinadas igual, mirando hacia donde llegan los discos: ninguna de frente. Detenido
+//     (frente 1), las de la izquierda miran hacia la derecha, la del medio de frente y las de la derecha hacia la
+//     izquierda, como en un cilindro. En los dos casos, el ángulo cambia de a poco con la posición: al cruzar el
+//     medio, la tapa gira, no salta. (Antes cada tapa salía del canto que miraba al centro y, al cruzarlo, saltaba de
+//     un canto al otro: por un instante se veía dos veces.)
 //   x, z: separación del centro y profundidad (la curva), en px.
+//   centrar: corrimiento para que la tapa, que sale del canto derecho hacia la izquierda, quede centrada donde va el disco.
+//   escala: los discos se achican al abrirse, a la par de la separación, para que las tapas entren en la pantalla.
 // El ángulo y la curva dependen de dónde se ve el disco ya separado, no de dónde estaba.
-export function transformarPieza(d, mitad, apertura, separacion = SEPARACION_MINIMA, achicar = 1) {
+export function transformarPieza(d, mitad, apertura, separacion = SEPARACION_MINIMA, achicar = 1, alto = 0, { frente = 1, sentido = 0 } = {}) {
   const x = d * estiramiento(apertura, separacion)
-  const u = mitad > 0 ? (d + x) / mitad : 0
-  const lejos = Math.min(1, Math.abs(u))
+  const u = mitad > 0 ? Math.max(-1, Math.min(1, (d + x) / mitad)) : 0
+  const angulo = apertura * (90 + (1 - frente) * INCLINACION_PASANDO * sentido + frente * INCLINACION * u)
+  const escala = 1 - (1 - achicar) * Math.sqrt(apertura)
+  // La tapa, girada (angulo − 90)° respecto de la pantalla, ocupa alto·escala·cos de ancho hacia la izquierda del canto.
+  const centrar = ((alto * escala) / 2) * Math.cos(((angulo - 90) * Math.PI) / 180)
   return {
-    angulo: apertura * ANGULO_MAXIMO * (1 - (1 - ANGULO_BORDE) * lejos),
-    lado: d < 0 ? 'derecha' : 'izquierda',
+    angulo,
     x,
-    z: -CURVA * mitad * lejos * lejos * Math.sqrt(apertura),
-    escala: 1 - (1 - achicar) * Math.sqrt(apertura),
+    z: -CURVA * mitad * u * u * Math.sqrt(apertura),
+    centrar,
+    escala,
   }
 }
 

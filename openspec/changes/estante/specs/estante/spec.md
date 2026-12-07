@@ -94,11 +94,15 @@ Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía 
 - **THEN** no aparece el índice al costado derecho
 
 ### Requirement: Hojear al desplazar
-Quieto, el estante SHALL mostrar los lomos rectos. Al arrastrarlo (con el dedo, el mouse o la rueda), SHALL abrirse: los discos se separan lo suficiente para que entre una tapa entre vecinos, se inclinan y muestran su tapa, con los del centro de la pantalla más de frente y los de los bordes de lomo, y el estante se curva. Abrirse y cerrarse MUST ser animaciones lentas, con aceleración y frenado (ease in-out). Abierto, las tapas MUST seguir al dedo, sin moverse más rápido que él. Al soltar, el estante SHALL seguir de largo y frenar, y después cerrarse sin que se mueva lo que está en el medio. Tocar un lomo sin arrastrar MUST sacar ese disco sin mover nada; arrastrar MUST NOT sacar un disco; tocar mientras el estante se mueve o está abierto MUST solo frenarlo. La guía MUST resaltar siempre el tramo de lo que se ve en el medio, también mientras se hojea. Con movimiento reducido, MUST NOT hojearse.
+Quieto, el estante SHALL mostrar los lomos rectos. Al arrastrarlo (con el dedo, el mouse o la rueda), SHALL abrirse: los discos se separan lo suficiente para que entre una tapa entre vecinos, se inclinan y muestran su tapa, y el estante se curva. Mientras se pasa, ninguna tapa MUST quedar de frente: todas van inclinadas hacia el mismo lado. Con el dedo apretado y quieto un momento, la tapa del medio SHALL ponerse de frente, con las de los costados mirando hacia ella. Abrirse y cerrarse MUST ser animaciones lentas, con aceleración y frenado (ease in-out). Abierto, las tapas MUST seguir al dedo, sin moverse más rápido que él. Al soltar, el estante SHALL seguir de largo y frenar, y después cerrarse sin que se mueva lo que está en el medio. Tocar un lomo sin arrastrar MUST sacar ese disco sin mover nada; arrastrar MUST NOT sacar un disco; tocar mientras el estante se mueve o está abierto MUST solo frenarlo. La guía MUST resaltar siempre el tramo de lo que se ve en el medio, también mientras se hojea. Con movimiento reducido, MUST NOT hojearse.
 
 #### Scenario: Arrastrar
 - **WHEN** la usuaria arrastra el estante con el dedo
 - **THEN** el estante se abre de a poco, los discos se separan y muestran las tapas inclinadas hacia el centro, el estante se curva, y las tapas siguen al dedo
+
+#### Scenario: Detenerse con el dedo apretado
+- **WHEN** la usuaria, arrastrando, deja el dedo apretado y quieto un momento
+- **THEN** la tapa del medio gira de a poco hasta quedar de frente, y al volver a mover se inclina otra vez
 
 #### Scenario: Soltar
 - **WHEN** la usuaria suelta el estante

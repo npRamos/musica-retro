@@ -62,3 +62,5 @@
 - [x] 8.10 Hojear más suave (abre en 200 ms y cierra en 380 ms). La guía resalta el tramo del medio de la pantalla, el mismo que se ve al hojear, en lugar del borde izquierdo.
 - [x] 8.11 El estante maneja su propia posición (sin scroll nativo): las tapas siguen al dedo, inercia al soltar, apertura y cierre ease in-out lentos, la guía lee lo que está en el medio, y tocar y arrastrar no compiten (sin separación al apoyar el dedo).
 - [x] 8.12 Tapas a la medida de la pantalla (como mucho media pantalla de ancho, con `scale3d`), menos de frente (70° en el centro, unos 45° en los bordes) y cámara a 900 px como mínimo.
+- [x] 8.13 Tapas pegadas siempre al canto derecho y ángulo continuo (90° ± 45°): al cruzar el medio, la tapa gira en lugar de saltar de canto (se veía dos veces). Al achicarse, hacia el medio del alto, sin bajar.
+- [x] 8.14 Pasando, las tapas van inclinadas hacia el mismo lado (ninguna de frente); con el dedo apretado y quieto 300 ms, la del medio se pone de frente.

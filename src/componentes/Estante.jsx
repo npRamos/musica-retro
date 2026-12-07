@@ -5,7 +5,7 @@ import { colorDeTexto } from '../lib/color.js'
 import { useDeslizar } from '../lib/deslizar.js'
 import { formatosMezclados } from '../lib/estante.js'
 import { referenciaGuia } from '../lib/guia.js'
-import { ABRIR, CERRAR, VELOCIDAD_MINIMA, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from '../lib/hojear.js'
+import { ABRIR, CAMBIAR_SENTIDO, CERRAR, ESPERA_FRENTE, PONER_DE_FRENTE, VELOCIDAD_MINIMA, VOLVER_A_PASAR, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from '../lib/hojear.js'
 import { navegar, posiciones } from '../lib/router.js'
 import { REDUCIR_MOVIMIENTO, useMedia } from '../lib/useMedia.js'
 import { IconoCerrar } from './Iconos.jsx'
@@ -26,6 +26,7 @@ const ESPERA_CAPA = 180 // la capa aparece cuando el lomo ya subió
 const QUIETO = 250 // ms sin girar la rueda: el estante está quieto y se cierra
 const ARRASTRE = 8 // px: mover el dedo más que esto es arrastrar el estante, no tocar un lomo
 const PERSPECTIVA_MINIMA = 900 // px: la distancia de la cámara, como mínimo
+const TEMBLOR = 4 // px: con el dedo apretado, moverse menos que esto es estar quieto
 
 const etiquetaLomo = (disco, banda) => [banda?.nombre, disco.titulo, disco.anio, NOMBRE_FORMATO_SINGULAR[disco.formato]].filter(Boolean).join(', ')
 
@@ -55,7 +56,7 @@ const Lomo = memo(function Lomo({ clave, disco, banda, tapa, nuevaBanda, mezclad
           color: colorDeTexto(fondo),
           transform: afuera ? 'translateY(-30%)' : undefined,
         }}
-        className={`flex size-full justify-center overflow-hidden border border-metal ${reducido ? '' : 'transition-transform duration-200 ease-out'}`}
+        className={`flex size-full justify-center overflow-hidden border border-metal [backface-visibility:hidden] ${reducido ? '' : 'transition-transform duration-200 ease-out'}`}
       >
         {/* Texto de arriba hacia abajo: primero la banda y después el título; lo que no entra se corta con "…". */}
         <span
@@ -65,7 +66,14 @@ const Lomo = memo(function Lomo({ clave, disco, banda, tapa, nuevaBanda, mezclad
           <span className="etiqueta">{banda?.nombre}</span> <span className="font-normal">{disco.titulo}</span>
         </span>
       </button>
-      <div aria-hidden="true" data-tapa={tapa} style={{ backgroundColor: fondo }} className="absolute top-0 hidden aspect-square h-full border border-metal bg-cover bg-center [backface-visibility:hidden]" />
+      {/* La tapa, pegada al canto derecho del lomo, perpendicular, hacia adentro de la pantalla (en CSS, rotateY positivo
+          aleja el lado derecho). Girar la pieza sobre ese canto la trae al frente. */}
+      <div
+        aria-hidden="true"
+        data-tapa={tapa}
+        style={{ backgroundColor: fondo }}
+        className="absolute top-0 left-full hidden aspect-square h-full origin-left rotate-y-90 border border-metal bg-cover bg-center [backface-visibility:hidden]"
+      />
     </div>
   )
 })
@@ -152,8 +160,11 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
     let progreso = 0 // de la apertura, lineal en el tiempo; la apertura que se ve es easeInOut(progreso)
     let apertura = 0
     let k = 1 // 1 + estiramiento
+    let progresoFrente = 0 // de 0 a 1: el dedo apretado y quieto pone de frente la del medio
+    let progresoSentido = 0.5 // de 0 (hacia la izquierda) a 1 (hacia la derecha): hacia dónde se inclinan al pasar
+    let giro = { frente: 0, sentido: 0 }
     let ancla = null // px desde el borde izquierdo: el punto que no se mueve al abrir o cerrar (el dedo; si no, el medio)
-    let arrastre = null // { id, inicio, x, t, movido }
+    let arrastre = null // { id, inicio, x, t, movido, abierto, quieto } (quieto: desde cuándo no se mueve el dedo)
     let velocidad = 0 // px/ms en la pantalla, la del dedo
     let inercia = false
     let ultimaRueda = -Infinity
@@ -169,7 +180,8 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
       const izquierda = elementos.map((p) => p.offsetLeft)
       const anchos = elementos.map((p) => p.offsetWidth)
       const paso = elementos.length > 1 ? (izquierda.at(-1) - izquierda[0]) / (elementos.length - 1) : 0
-      const alto = Math.max(0, ...elementos.map((p) => p.offsetHeight))
+      const alturas = elementos.map((p) => p.offsetHeight)
+      const alto = Math.max(0, ...alturas)
       const ancho = el.clientWidth
       const total = fila.offsetWidth
       const tapa = tamTapa(alto, ancho)
@@ -177,6 +189,7 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
         elementos,
         izquierda,
         anchos,
+        alturas,
         tapa,
         achicar: alto > 0 ? tapa / alto : 1,
         ancho,
@@ -219,7 +232,7 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
       if (apertura <= 0) {
         if (transformadas.size) aplanar()
       } else {
-        const { elementos, izquierda, anchos, tapa, separacion, achicar } = med
+        const { elementos, izquierda, anchos, alturas, tapa, separacion, achicar } = med
         // Quien mira está frente al medio de la pantalla, que en la pista es m.
         // Con una pantalla angosta, la cámara quedaba demasiado cerca y las tapas que giran hacia adelante se deformaban.
         fila.style.perspective = `${Math.round(Math.max(med.ancho * 1.1, PERSPECTIVA_MINIMA))}px`
@@ -230,30 +243,21 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
           const pieza = elementos[i]
           const cara = pieza.lastElementChild
           const d = izquierda[i] + anchos[i] / 2 - m
-          const { angulo, lado, x, z, escala } = transformarPieza(d, medio, apertura, separacion, achicar)
+          const { angulo, x, z, centrar, escala } = transformarPieza(d, medio, apertura, separacion, achicar, alturas[i], giro)
           ahora.add(i)
           // La separación saca de la pantalla a la mayoría: esos no se dibujan.
           const fuera = Math.abs(d + x) > medio + tapa
           pieza.style.visibility = fuera ? 'hidden' : ''
           if (fuera) continue
-          const derecha = lado === 'derecha'
           pieza.style.transformStyle = 'preserve-3d'
-          // Se achica desde el canto de la bisagra y desde abajo: el disco sigue apoyado en el estante. En los tres ejes:
-          // la tapa está girada 90° dentro de la pieza, así que su ancho va en Z.
+          // Gira sobre el canto derecho (la bisagra) y se achica hacia el medio del alto, sin bajar. En los tres ejes: la
+          // tapa está girada 90° dentro de la pieza, así que su ancho va en Z. La tapa sale del canto hacia la derecha:
+          // se corre a la izquierda para quedar centrada donde va el disco.
           const e = escala.toFixed(3)
-          pieza.style.transformOrigin = derecha ? '100% 100%' : '0 100%'
-          pieza.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${(derecha ? -angulo : angulo).toFixed(2)}deg) scale3d(${e}, ${e}, ${e})`
+          pieza.style.transformOrigin = '100% 50%'
+          pieza.style.transform = `translate3d(${(x - centrar).toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${(-angulo).toFixed(2)}deg) scale3d(${e}, ${e}, ${e})`
           // Los del medio, arriba: las tapas se apilan hacia los costados.
           pieza.style.zIndex = String(10000 - Math.round(Math.abs(d)))
-          if (cara.dataset.lado !== lado) {
-            // La cara sale del canto que mira al medio, perpendicular, hacia adentro de la pantalla. En CSS, rotateY
-            // positivo aleja el lado derecho: la cara de la derecha gira +90° (entra) y la pieza, −ángulo (la trae al frente).
-            cara.dataset.lado = lado
-            cara.style.left = derecha ? '100%' : 'auto'
-            cara.style.right = derecha ? 'auto' : '100%'
-            cara.style.transformOrigin = derecha ? '0 50%' : '100% 50%'
-            cara.style.transform = `rotateY(${derecha ? 90 : -90}deg)`
-          }
           if (cara.dataset.tapa && !cara.style.backgroundImage) cara.style.backgroundImage = `url("${cara.dataset.tapa}")`
           cara.style.display = 'block'
         }
@@ -269,8 +273,19 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
       cuadro = 0
       const dt = Math.min(64, Math.max(0, t - tiempo))
       tiempo = t
-      const moviendo = !!arrastre?.movido || inercia || t - ultimaRueda < QUIETO
+      // Abierto mientras se arrastra (o se apretó con el estante abierto), sigue de largo o gira la rueda.
+      const moviendo = !!arrastre?.abierto || inercia || t - ultimaRueda < QUIETO
       if (!reducido) progreso = avanzar(progreso, moviendo ? 1 : 0, dt, moviendo ? ABRIR : CERRAR)
+      // De frente solo si el dedo sigue apretado y quieto un rato; pasando, inclinadas.
+      const detenido = !!arrastre?.abierto && t - arrastre.quieto > ESPERA_FRENTE
+      progresoFrente = avanzar(progresoFrente, detenido ? 1 : 0, dt, detenido ? PONER_DE_FRENTE : VOLVER_A_PASAR)
+      // Hacia dónde se inclinan: hacia donde va el dedo (con la inercia, hacia donde iba).
+      if (Math.abs(velocidad) > VELOCIDAD_MINIMA * 2 && (arrastre?.movido || inercia || t - ultimaRueda < QUIETO)) {
+        const objetivo = velocidad > 0 ? 1 : 0
+        // Recién abriendo, se inclinan directo hacia ese lado; ya abierto, giran de a poco.
+        progresoSentido = apertura < 0.05 ? objetivo : avanzar(progresoSentido, objetivo, dt, CAMBIAR_SENTIDO)
+      }
+      giro = { frente: easeInOut(progresoFrente), sentido: 2 * easeInOut(progresoSentido) - 1 }
       const nueva = easeInOut(progreso)
       const kNuevo = 1 + estiramiento(nueva, med.separacion)
       // Al abrir o cerrar, el punto bajo el dedo (o el medio) no se mueve.
@@ -315,17 +330,22 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
     const alApoyar = (e) => {
       if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return
       // Si el estante se está moviendo (o está abierto), tocar solo lo frena: no saca el disco que pasaba por abajo.
-      suprimirClic = inercia || !!salto || apertura > 0.05
+      const abierto = apertura > 0.05
+      suprimirClic = inercia || !!salto || abierto
       inercia = false
       salto = null
       velocidad = 0
-      arrastre = { id: e.pointerId, inicio: e.clientX, x: e.clientX, t: performance.now(), movido: false }
+      const t = performance.now()
+      // Apretar con el estante abierto lo mantiene abierto: quieto un rato, la del medio se pone de frente.
+      arrastre = { id: e.pointerId, inicio: e.clientX, x: e.clientX, t, movido: false, abierto, quieto: t, xQuieto: e.clientX }
+      despertar()
     }
     const alMover = (e) => {
       if (!arrastre || e.pointerId !== arrastre.id) return
       if (!arrastre.movido) {
         if (Math.abs(e.clientX - arrastre.inicio) < ARRASTRE) return
         arrastre.movido = true
+        arrastre.abierto = true
         el.setPointerCapture?.(e.pointerId)
       }
       const t = performance.now()
@@ -334,6 +354,11 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
       // Las tapas siguen al dedo: en la pista, el movimiento se divide por lo estirado.
       m -= dx / k
       if (dt > 0) velocidad = 0.7 * (dx / dt) + 0.3 * velocidad
+      // Un dedo nunca queda del todo quieto: hasta TEMBLOR px no cuenta como moverse.
+      if (Math.abs(e.clientX - arrastre.xQuieto) > TEMBLOR) {
+        arrastre.quieto = t
+        arrastre.xQuieto = e.clientX
+      }
       ancla = enPista(e.clientX)
       arrastre.x = e.clientX
       arrastre.t = t
@@ -373,6 +398,8 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
       salto = null
       inercia = false
       m += delta / k
+      // La rueda hacia abajo lleva el estante hacia la izquierda, como el dedo hacia la izquierda.
+      velocidad = delta > 0 ? -1 : 1
       ancla = enPista(e.clientX)
       ultimaRueda = performance.now()
       acotar()

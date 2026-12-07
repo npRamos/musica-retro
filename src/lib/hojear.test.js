@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANGULO_BORDE, ANGULO_MAXIMO, ASOMA, SEPARACION_MINIMA, TAPA_PANTALLA, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from './hojear.js'
+import { ASOMA, INCLINACION, INCLINACION_PASANDO, SEPARACION_MINIMA, TAPA_PANTALLA, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from './hojear.js'
 
 describe('easeInOut', () => {
   it('lento al principio y al final, rápido en el medio, de 0 a 1', () => {
@@ -70,22 +70,34 @@ describe('estiramiento', () => {
 
 describe('transformarPieza', () => {
   it('cerrado, todo plano', () => {
-    const p = transformarPieza(-120, 400, 0)
+    const p = transformarPieza(-120, 400, 0, 9, 0.5, 300)
     expect(p.angulo).toBe(0)
     expect(p.x).toBeCloseTo(0)
     expect(p.z).toBeCloseTo(0)
+    expect(p.centrar).toBeCloseTo(0)
   })
-  it('abierto: el del centro casi de frente y los de los bordes, menos, según dónde se ven ya separados', () => {
-    expect(transformarPieza(0, 400, 1).angulo).toBe(ANGULO_MAXIMO)
-    // Con separación 3, un disco a 50 px se ve a 200 px: a media pantalla.
-    const medio = transformarPieza(50, 400, 1, 3)
-    expect(medio.x).toBe(150)
-    expect(medio.angulo).toBeCloseTo(ANGULO_MAXIMO * (1 - (1 - ANGULO_BORDE) / 2))
-    expect(transformarPieza(-400, 400, 1).angulo).toBeCloseTo(ANGULO_MAXIMO * ANGULO_BORDE)
+  it('abierto: la del medio de frente, y las de los costados miran al medio', () => {
+    expect(transformarPieza(0, 400, 1).angulo).toBe(90)
+    expect(transformarPieza(-400, 400, 1).angulo).toBeCloseTo(90 - INCLINACION)
+    expect(transformarPieza(400, 400, 1).angulo).toBeCloseTo(90 + INCLINACION)
   })
-  it('las tapas miran al centro y los discos se alejan de él', () => {
-    expect(transformarPieza(-100, 400, 1).lado).toBe('derecha')
-    expect(transformarPieza(100, 400, 1).lado).toBe('izquierda')
+  it('al cruzar el medio, el ángulo cambia de a poco: la tapa gira, no salta', () => {
+    const izquierda = transformarPieza(-0.5, 400, 1, 9)
+    const derecha = transformarPieza(0.5, 400, 1, 9)
+    expect(Math.abs(derecha.angulo - izquierda.angulo)).toBeLessThan(2)
+    expect(Math.abs(derecha.x - izquierda.x)).toBeLessThan(10)
+  })
+  it('pasando, ninguna de frente: todas inclinadas igual, según hacia dónde va el dedo', () => {
+    const pasando = (d, sentido) => transformarPieza(d, 400, 1, 9, 1, 0, { frente: 0, sentido }).angulo
+    expect(pasando(0, -1)).toBe(90 - INCLINACION_PASANDO)
+    expect(pasando(-300, -1)).toBe(90 - INCLINACION_PASANDO)
+    expect(pasando(300, -1)).toBe(90 - INCLINACION_PASANDO)
+    expect(pasando(0, 1)).toBe(90 + INCLINACION_PASANDO)
+  })
+  it('detenido a medias, entre pasar y mostrar de frente', () => {
+    expect(transformarPieza(0, 400, 1, 9, 1, 0, { frente: 0.5, sentido: -1 }).angulo).toBeCloseTo(90 - INCLINACION_PASANDO / 2)
+  })
+  it('los discos se alejan del centro', () => {
     expect(transformarPieza(-100, 400, 1).x).toBeLessThan(0)
     expect(transformarPieza(100, 400, 1).x).toBeGreaterThan(0)
   })
@@ -95,8 +107,11 @@ describe('transformarPieza', () => {
     expect(borde).toBeLessThan(centro)
     expect(transformarPieza(-120, 400, 1).z).toBeCloseTo(borde)
   })
-  it('a medio abrir: gira la mitad, pero ya se separó y curvó más de la mitad', () => {
-    expect(transformarPieza(0, 400, 0.5).angulo).toBeCloseTo(ANGULO_MAXIMO / 2)
+  it('la tapa queda centrada donde va el disco: de frente, se corre media tapa', () => {
+    expect(transformarPieza(0, 400, 1, 9, 0.5, 400).centrar).toBeCloseTo(100)
+    expect(transformarPieza(400, 400, 1, 9, 0.5, 400).centrar).toBeLessThan(100)
+  })
+  it('a medio abrir: ya se separó y curvó más de la mitad', () => {
     const lleno = transformarPieza(20, 400, 1, 4).x
     expect(transformarPieza(20, 400, 0.25, 4).x).toBeCloseTo(lleno / 2)
     const curva = transformarPieza(200, 400, 1, 0).z
