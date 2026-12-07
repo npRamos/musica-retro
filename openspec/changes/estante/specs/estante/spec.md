@@ -94,7 +94,11 @@ Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía 
 - **THEN** no aparece el índice al costado derecho
 
 ### Requirement: Hojear al desplazar
-Quieto, el estante SHALL mostrar los lomos rectos. Al desplazarlo, los discos SHALL separarse lo suficiente para que se vea buena parte de cada tapa, inclinarse y mostrar su tapa, más cuanto más rápido se desplaza, con los del centro de la pantalla más de frente y los de los bordes de lomo, y el estante SHALL curvarse. Al frenar, los discos MUST volver a ser lomos rectos. Hojear MUST NOT cambiar la posición del estante, la guía ni qué disco se saca al tocar. Con movimiento reducido, MUST NOT hojearse.
+Quieto, el estante SHALL mostrar los lomos rectos. Al tocarlo, los discos SHALL separarse alrededor del dedo, sin girar, y el disco bajo el dedo MUST quedar en su lugar. Al desplazarlo, los discos SHALL separarse lo suficiente para que se vea buena parte de cada tapa, inclinarse y mostrar su tapa, más cuanto más rápido se desplaza, con los del centro de la pantalla más de frente y los de los bordes de lomo, y el estante SHALL curvarse. Al frenar, los discos MUST volver a ser lomos rectos. Hojear MUST NOT cambiar la posición del estante, la guía ni qué disco se saca al tocar. Con movimiento reducido, MUST NOT hojearse.
+
+#### Scenario: Tocar el estante
+- **WHEN** la usuaria apoya el dedo sobre el estante sin moverlo
+- **THEN** los discos se separan alrededor del dedo, el que está debajo queda quieto, y al levantarlo vuelven a juntarse
 
 #### Scenario: Deslizar rápido
 - **WHEN** la usuaria desliza el estante con fuerza

@@ -4,7 +4,7 @@ import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { colorDeTexto } from '../lib/color.js'
 import { useDeslizar } from '../lib/deslizar.js'
 import { formatosMezclados } from '../lib/estante.js'
-import { CERRADO, aperturaDeVelocidad, primeroDesde, separacionPara, suavizar, transformarPieza } from '../lib/hojear.js'
+import { CERRADO, acercar, aperturaDeVelocidad, primeroDesde, separacionPara, suavizar, transformarPieza } from '../lib/hojear.js'
 import { navegar, posiciones } from '../lib/router.js'
 import { REDUCIR_MOVIMIENTO, useMedia } from '../lib/useMedia.js'
 import { IconoCerrar } from './Iconos.jsx'
@@ -25,6 +25,7 @@ const ESPERA_CAPA = 180 // la capa aparece cuando el lomo ya subió
 const QUIETO = 150 // ms sin moverse: el estante está quieto y se cierra
 const ENTRE_EVENTOS = 400 // ms: hasta acá, dos eventos de scroll seguidos son el mismo gesto
 const ARRASTRE = 8 // px: arrastrar más que esto sobre un estante sin scroll no cuenta como tocar un lomo
+const SEGUIR_CENTRO = 120 // ms: el centro de la separación va del dedo al medio de la pantalla sin saltos
 
 const etiquetaLomo = (disco, banda) => [banda?.nombre, disco.titulo, disco.anio, NOMBRE_FORMATO_SINGULAR[disco.formato]].filter(Boolean).join(', ')
 
@@ -167,7 +168,7 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
 
   useEffect(() => () => clearTimeout(espera.current), [])
 
-  // ─── Hojear al desplazar: transformaciones en un rAF, solo para lo visible y sin re-render ───
+  // ─── Hojear: al tocar se separan, al desplazar se abren. Transformaciones en un rAF, solo para lo visible y sin re-render ───
   useEffect(() => {
     if (reducido) return
     const el = contenedor.current
@@ -177,6 +178,10 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
     let velocidad = 0
     let ultimoMovimiento = 0
     let apertura = 0
+    let toque = 0 // de 0 a 1: hay un dedo (o el mouse apretado) sobre el estante
+    let tocando = false
+    let dedo = null // dónde está el dedo, en px desde el borde izquierdo del estante
+    let centroVista = null // centro de la separación, en px desde el borde izquierdo: el dedo, o el medio de la pantalla
     let cuadro = 0
     let tiempo = 0
     let tocadas = new Set()
@@ -206,24 +211,28 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
       fila.style.perspectiveOrigin = ''
       apertura = 0
       velocidad = 0
+      toque = 0
+      centroVista = null
     }
     const aplicar = () => {
       if (!piezas) medir()
       const { elementos, izquierda, ancho, alto, separacion } = piezas
       const mitad = el.clientWidth / 2
-      const centro = el.scrollLeft + mitad
+      const medio = el.scrollLeft + mitad
+      const centro = el.scrollLeft + centroVista
+      // Quien mira está frente al medio de la pantalla, aunque la separación salga del dedo.
       fila.style.perspective = `${Math.round(el.clientWidth * 1.1)}px`
-      fila.style.perspectiveOrigin = `${centro - fila.offsetLeft}px 50%`
+      fila.style.perspectiveOrigin = `${medio - fila.offsetLeft}px 50%`
       const ahora = new Set()
       // Hojear solo aleja del centro: lo que no estaba en la pantalla no entra.
       for (let i = Math.max(0, primeroDesde(izquierda, el.scrollLeft) - 1); i < elementos.length && izquierda[i] < el.scrollLeft + el.clientWidth; i++) {
         const pieza = elementos[i]
         const cara = pieza.lastElementChild
         const d = izquierda[i] + ancho[i] / 2 - centro
-        const { angulo, lado, x, z } = transformarPieza(d, mitad, apertura, separacion)
+        const { angulo, lado, x, z } = transformarPieza(d, mitad, { apertura, toque }, separacion)
         ahora.add(i)
         // La separación saca de la pantalla a la mayoría: esos no se dibujan (en una pantalla grande, son muchas tapas).
-        const fuera = Math.abs(d + x) > mitad + alto
+        const fuera = Math.abs(centro + d + x - medio) > mitad + alto
         pieza.style.visibility = fuera ? 'hidden' : ''
         if (fuera) continue
         const derecha = lado === 'derecha'
@@ -254,7 +263,10 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
       if (t - ultimoMovimiento > QUIETO) velocidad = 0
       const objetivo = aperturaDeVelocidad(velocidad)
       apertura = suavizar(apertura, objetivo, dt)
-      if (objetivo === 0 && apertura < CERRADO) return cerrar()
+      toque = suavizar(toque, tocando ? 1 : 0, dt)
+      if (objetivo === 0 && apertura < CERRADO && !tocando && toque < CERRADO) return cerrar()
+      const centroObjetivo = tocando && dedo !== null ? dedo : el.clientWidth / 2
+      centroVista = centroVista === null ? centroObjetivo : acercar(centroVista, centroObjetivo, dt, SEGUIR_CENTRO)
       aplicar()
       cuadro = requestAnimationFrame(paso)
     }
@@ -265,10 +277,31 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
       if (dt <= 0 || dt > ENTRE_EVENTOS || Math.abs(dx) > el.clientWidth) return
       velocidad = 0.6 * velocidad + (0.4 * dx) / dt
       ultimoMovimiento = t
-      if (!cuadro) {
-        tiempo = t
-        cuadro = requestAnimationFrame(paso)
-      }
+      arrancar(t)
+    }
+    const arrancar = (t) => {
+      if (cuadro) return
+      tiempo = t
+      cuadro = requestAnimationFrame(paso)
+    }
+
+    // Tocar el estante (el dedo, o el mouse apretado) separa los discos alrededor de donde se tocó.
+    const desdeBorde = (clientX) => clientX - el.getBoundingClientRect().left
+    const apoyar = (clientX) => {
+      tocando = true
+      dedo = desdeBorde(clientX)
+      arrancar(performance.now())
+    }
+    const alPonerDedo = (e) => apoyar(e.touches[0].clientX)
+    const alMoverDedo = (e) => {
+      if (tocando && e.touches.length) dedo = desdeBorde(e.touches[0].clientX)
+    }
+    // touchend llega aunque el navegador haya tomado el gesto para desplazar (pointercancel no sirve para esto).
+    const alLevantar = (e) => {
+      if (!e.touches.length) tocando = false
+    }
+    const alSoltarRaton = (e) => {
+      if (e.pointerType === 'mouse') tocando = false
     }
     const alDesplazar = () => {
       const t = performance.now()
@@ -286,9 +319,11 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
     let arrastre = null
     let arrastrado = false
     const alApoyar = (e) => {
+      if (e.pointerType === 'mouse' && e.button === 0) apoyar(e.clientX)
       arrastre = e.isPrimary && !desplazable() ? { x: e.clientX, t: performance.now(), recorrido: 0 } : null
     }
     const alArrastrar = (e) => {
+      if (e.pointerType === 'mouse' && tocando) dedo = desdeBorde(e.clientX)
       if (!arrastre || (e.pointerType === 'mouse' && !(e.buttons & 1))) return
       const t = performance.now()
       const dx = arrastre.x - e.clientX
@@ -322,6 +357,12 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
     el.addEventListener('pointerup', alSoltar)
     el.addEventListener('pointercancel', alSoltar)
     el.addEventListener('click', alTocar, true)
+    el.addEventListener('touchstart', alPonerDedo, { passive: true })
+    el.addEventListener('touchmove', alMoverDedo, { passive: true })
+    el.addEventListener('touchend', alLevantar)
+    el.addEventListener('touchcancel', alLevantar)
+    // El mouse se puede soltar fuera del estante.
+    addEventListener('pointerup', alSoltarRaton)
     addEventListener('resize', remedir)
     return () => {
       el.removeEventListener('scroll', alDesplazar)
@@ -330,6 +371,11 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
       el.removeEventListener('pointerup', alSoltar)
       el.removeEventListener('pointercancel', alSoltar)
       el.removeEventListener('click', alTocar, true)
+      el.removeEventListener('touchstart', alPonerDedo)
+      el.removeEventListener('touchmove', alMoverDedo)
+      el.removeEventListener('touchend', alLevantar)
+      el.removeEventListener('touchcancel', alLevantar)
+      removeEventListener('pointerup', alSoltarRaton)
       removeEventListener('resize', remedir)
       cancelAnimationFrame(cuadro)
       cerrar()

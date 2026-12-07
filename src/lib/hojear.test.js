@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANGULO_BORDE, ANGULO_MAXIMO, ASOMA, SEPARACION_MINIMA, VELOCIDAD_PLENA, aperturaDeVelocidad, primeroDesde, separacionPara, suavizar, transformarPieza } from './hojear.js'
+import { ANGULO_BORDE, ANGULO_MAXIMO, ASOMA, SEPARACION_MINIMA, SEPARACION_TOQUE, VELOCIDAD_PLENA, aperturaDeVelocidad, primeroDesde, separacionPara, suavizar, transformarPieza } from './hojear.js'
 
 describe('aperturaDeVelocidad', () => {
   it('quieto, cerrado; más rápido, más abierto; tope en 1; igual para los dos lados', () => {
@@ -31,37 +31,54 @@ describe('suavizar', () => {
 
 describe('transformarPieza', () => {
   it('cerrado, todo plano', () => {
-    const p = transformarPieza(-120, 400, 0)
+    const p = transformarPieza(-120, 400, { apertura: 0 })
     expect(p.angulo).toBe(0)
     expect(p.x).toBeCloseTo(0)
     expect(p.z).toBeCloseTo(0)
   })
   it('abierto: el del centro casi de frente y los de los bordes, menos, según dónde se ven ya separados', () => {
-    expect(transformarPieza(0, 400, 1).angulo).toBe(ANGULO_MAXIMO)
+    expect(transformarPieza(0, 400, { apertura: 1 }).angulo).toBe(ANGULO_MAXIMO)
     // Con separación 3, un disco a 50 px se ve a 200 px: a media pantalla.
-    const medio = transformarPieza(50, 400, 1, 3)
+    const medio = transformarPieza(50, 400, { apertura: 1 }, 3)
     expect(medio.x).toBe(150)
     expect(medio.angulo).toBeCloseTo(ANGULO_MAXIMO * (1 - (1 - ANGULO_BORDE) / 2))
-    expect(transformarPieza(-400, 400, 1).angulo).toBeCloseTo(ANGULO_MAXIMO * ANGULO_BORDE)
-    expect(transformarPieza(900, 400, 1).angulo).toBeCloseTo(ANGULO_MAXIMO * ANGULO_BORDE)
+    expect(transformarPieza(-400, 400, { apertura: 1 }).angulo).toBeCloseTo(ANGULO_MAXIMO * ANGULO_BORDE)
+    expect(transformarPieza(900, 400, { apertura: 1 }).angulo).toBeCloseTo(ANGULO_MAXIMO * ANGULO_BORDE)
   })
   it('las tapas miran al centro y los discos se alejan de él', () => {
-    expect(transformarPieza(-100, 400, 1).lado).toBe('derecha')
-    expect(transformarPieza(100, 400, 1).lado).toBe('izquierda')
-    expect(transformarPieza(-100, 400, 1).x).toBeLessThan(0)
-    expect(transformarPieza(100, 400, 1).x).toBeGreaterThan(0)
+    expect(transformarPieza(-100, 400, { apertura: 1 }).lado).toBe('derecha')
+    expect(transformarPieza(100, 400, { apertura: 1 }).lado).toBe('izquierda')
+    expect(transformarPieza(-100, 400, { apertura: 1 }).x).toBeLessThan(0)
+    expect(transformarPieza(100, 400, { apertura: 1 }).x).toBeGreaterThan(0)
   })
   it('curva: los bordes más lejos que el centro, igual de los dos lados', () => {
-    const centro = transformarPieza(0, 400, 1).z
-    const borde = transformarPieza(120, 400, 1).z
+    const centro = transformarPieza(0, 400, { apertura: 1 }).z
+    const borde = transformarPieza(120, 400, { apertura: 1 }).z
     expect(borde).toBeLessThan(centro)
-    expect(transformarPieza(-120, 400, 1).z).toBeCloseTo(borde)
+    expect(transformarPieza(-120, 400, { apertura: 1 }).z).toBeCloseTo(borde)
+  })
+  it('tocar solo separa, alrededor del dedo: no gira ni curva, y el de abajo del dedo no se mueve', () => {
+    const p = transformarPieza(-30, 400, { toque: 1 }, 9)
+    expect(p.x).toBeCloseTo(-30 * SEPARACION_TOQUE)
+    expect(p.angulo).toBe(0)
+    expect(p.z).toBeCloseTo(0)
+    expect(transformarPieza(0, 400, { toque: 1 }, 9).x).toBeCloseTo(0)
+  })
+  it('deslizando con el dedo apoyado, se separa lo que más separe', () => {
+    expect(transformarPieza(20, 400, { apertura: 1, toque: 1 }, 9).x).toBeCloseTo(180)
+    expect(transformarPieza(20, 400, { apertura: 0.01, toque: 1 }, 9).x).toBeCloseTo(20 * SEPARACION_TOQUE)
+  })
+  it('la curva aparece enseguida al deslizar, aunque sea despacio', () => {
+    // Sin separación, para comparar el mismo lugar: a un cuarto de la velocidad, ya la mitad de la curva.
+    const lleno = transformarPieza(200, 400, { apertura: 1 }, 0).z
+    expect(lleno).toBeLessThan(0)
+    expect(transformarPieza(200, 400, { apertura: 0.25 }, 0).z / lleno).toBeCloseTo(0.5)
   })
   it('a medio abrir: gira la mitad, pero ya se separó más de la mitad', () => {
-    expect(transformarPieza(0, 400, 0.5).angulo).toBeCloseTo(ANGULO_MAXIMO / 2)
-    const lleno = transformarPieza(20, 400, 1, 4).x
-    expect(transformarPieza(20, 400, 0.25, 4).x).toBeCloseTo(lleno / 2)
-    expect(transformarPieza(20, 400, 0.5, 4).x).toBeGreaterThan(lleno * 0.7)
+    expect(transformarPieza(0, 400, { apertura: 0.5 }).angulo).toBeCloseTo(ANGULO_MAXIMO / 2)
+    const lleno = transformarPieza(20, 400, { apertura: 1 }, 4).x
+    expect(transformarPieza(20, 400, { apertura: 0.25 }, 4).x).toBeCloseTo(lleno / 2)
+    expect(transformarPieza(20, 400, { apertura: 0.5 }, 4).x).toBeGreaterThan(lleno * 0.7)
   })
 })
 

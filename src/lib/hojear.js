@@ -1,24 +1,27 @@
-// Hojear el estante al desplazarlo: quieto son lomos rectos; al deslizarlo, los discos se separan, giran sobre un
-// canto y muestran la tapa (como al hojear una batea), y el estante se curva. Todo depende de la apertura (0 a 1),
-// que sale de la velocidad del scroll.
+// Hojear el estante: quieto son lomos rectos. Al tocarlo, los discos se separan alrededor del dedo, sin girar. Al
+// deslizarlo, se separan más, giran sobre un canto y muestran la tapa (como al hojear una batea), y el estante se curva.
+// Depende de dos valores de 0 a 1: el toque (si hay un dedo apoyado) y la apertura (la velocidad del scroll).
 
 export const VELOCIDAD_PLENA = 1.6 // px/ms: con esto o más, el estante se abre del todo
 export const ANGULO_MAXIMO = 85 // grados: el del centro queda casi de frente
 export const ANGULO_BORDE = 0.75 // en los bordes giran un poco menos: casi todo lo visible muestra la tapa y el lomo queda finito
-export const ASOMA = 0.8 // con todo abierto, de cada tapa se ve el 80 %: la siguiente apenas la tapa
+export const ASOMA = 1 // con todo abierto, entre dos vecinos entra una tapa entera
 export const SEPARACION_MINIMA = 2.2 // con todo abierto, cada disco se aleja del centro al menos 2,2 veces su distancia
-export const CURVA = 0.7 // con todo abierto, profundidad de los bordes, en medias pantallas
+export const CURVA = 1.2 // profundidad de los bordes, en medias pantallas: el estante se ve como un cilindro
+export const SEPARACION_TOQUE = 1.5 // al tocar, cada disco se aleja del dedo 1,5 veces su distancia: se abren huecos
 const SUBIDA = 80 // ms: abrir es rápido…
 const BAJADA = 160 // …y cerrar, un poco más lento, para que al frenar se vea volver
 export const CERRADO = 0.004 // por debajo de esto, el estante vuelve a ser plano
 
 export const aperturaDeVelocidad = (velocidad) => Math.min(1, Math.abs(velocidad) / VELOCIDAD_PLENA)
 
-// Acerca la apertura al objetivo según el tiempo transcurrido (dt, en ms), sin depender de los cuadros por segundo.
-// El tiempo de un cuadro puede ser anterior al del evento de scroll que lo pidió: un dt negativo no cuenta.
+// Acerca un valor al objetivo según el tiempo transcurrido (dt, en ms) y la constante tau, sin depender de los cuadros
+// por segundo. El tiempo de un cuadro puede ser anterior al del evento que lo pidió: un dt negativo no cuenta.
+export const acercar = (actual, objetivo, dt, tau) => objetivo + (actual - objetivo) * Math.exp(-Math.max(0, dt) / tau)
+
+// La apertura o el toque: abren rápido y cierran un poco más lento. Siempre entre 0 y 1.
 export function suavizar(actual, objetivo, dt) {
-  const tau = objetivo > actual ? SUBIDA : BAJADA
-  const a = objetivo + (actual - objetivo) * Math.exp(-Math.max(0, dt) / tau)
+  const a = acercar(actual, objetivo, dt, objetivo > actual ? SUBIDA : BAJADA)
   return Math.min(1, Math.max(0, a))
 }
 
@@ -35,22 +38,26 @@ export function separacionPara(alto, paso, { cantidad = 0, ancho = 0 } = {}) {
   return Math.max(base, Math.min(entera, lugar))
 }
 
-// Transformación de un disco. d: distancia de su centro al centro de la pantalla (px); mitad: media pantalla (px).
+// Transformación de un disco. d: distancia de su centro al centro (px), que es el dedo mientras se toca y si no, el
+// medio de la pantalla; mitad: media pantalla (px). estado: { apertura, toque }.
 //   angulo: cuánto gira (0, de lomo; 90, la tapa de frente): el del centro casi de frente, los de los bordes menos.
 //   lado: de qué canto sale la tapa; siempre hacia el centro, así todas las tapas miran al medio.
 //   x, z: separación del centro y profundidad (la curva), en px.
+// Tocar solo separa: el disco bajo el dedo queda quieto (así se puede tocar para sacarlo) y en los huecos se ven los
+// costados de las tapas. Deslizar separa más, gira y curva.
 // El ángulo y la curva dependen de dónde se ve el disco ya separado, no de dónde estaba.
-// Se separan primero y giran después: la separación crece con la raíz de la apertura y el giro, lineal. Si crecieran
-// juntos, al empezar a deslizar (o deslizando despacio) las tapas girarían antes de tener lugar y quedarían encimadas.
-export function transformarPieza(d, mitad, apertura, separacion = SEPARACION_MINIMA) {
-  const x = d * separacion * Math.sqrt(apertura)
+// Se separan y se curvan primero y giran después: la separación y la curva crecen con la raíz de la apertura y el
+// giro, lineal. Si no, al empezar a deslizar (o deslizando despacio) las tapas girarían antes de tener lugar.
+export function transformarPieza(d, mitad, { apertura = 0, toque = 0 } = {}, separacion = SEPARACION_MINIMA) {
+  const raiz = Math.sqrt(apertura)
+  const x = d * Math.max(SEPARACION_TOQUE * toque, separacion * raiz)
   const u = mitad > 0 ? (d + x) / mitad : 0
   const lejos = Math.min(1, Math.abs(u))
   return {
     angulo: apertura * ANGULO_MAXIMO * (1 - (1 - ANGULO_BORDE) * lejos),
     lado: d < 0 ? 'derecha' : 'izquierda',
     x,
-    z: -CURVA * mitad * lejos * lejos * apertura,
+    z: -CURVA * mitad * lejos * lejos * raiz,
   }
 }
 
