@@ -96,8 +96,8 @@ Se toma el color dominante y no el promedio porque el promedio de una tapa con m
 ```
 
 - **Marcas:** las mismas del índice, una por separador y en el mismo orden. Las letras van en círculo y los géneros y meses en píldora, como el índice y los chips.
-- **Resaltado:** la marca del último tramo que pasó el medio de la pantalla, que es donde se mira y desde donde se abre el estante al hojear. Antes se usaba el borde izquierdo: al hojear, la separación saca de la pantalla a los discos del borde, así que la letra resaltada no coincidía con los discos que se veían. Al principio del estante el punto se corre hacia el borde izquierdo, y al final hacia el derecho, sin saltos (`lib/guia.js`): si no, el primer y el último tramo no se podrían resaltar. Tocar una marca lleva el principio de su tramo a ese punto. Se actualiza con el scroll en un `requestAnimationFrame`, sin re-render por píxel.
-- **Tocar** una marca desplaza el estante hasta que su separador queda en el borde izquierdo, con `scrollTo({ behavior: 'smooth' })`, o instantáneo con movimiento reducido.
+- **Resaltado:** la marca del último tramo que pasó el medio de la pantalla (`m`, que el estante le pasa a la guía por un control), que es donde se mira y desde donde se abre el estante al hojear. Antes se usaba el borde izquierdo: al hojear, la separación saca de la pantalla a los discos del borde, así que la letra resaltada no coincidía con los discos que se veían. Al principio del estante el punto se corre hacia el borde izquierdo, y al final hacia el derecho, sin saltos (`lib/guia.js`): si no, el primer y el último tramo no se podrían resaltar. Abierto, el punto es siempre el medio. Tocar una marca lleva el primer disco de su tramo a ese punto. El estante avisa a la guía en cada cuadro; solo hay re-render cuando cambia la marca.
+- **Tocar** una marca desplaza el estante con una animación ease in-out, o instantáneo con movimiento reducido.
 - **Arrastrar** sobre la guía recorre el estante de forma proporcional y muestra una burbuja con la marca, como la manija del índice.
 - **Si las marcas no entran:** la guía se desplaza sola para mantener visible la resaltada.
 - **Con menos de dos marcas,** no se muestra la guía.
@@ -112,7 +112,17 @@ Se toma el color dominante y no el promedio porque el promedio de una tapa con m
 
 ### Hojear al desplazar
 
-Quieto, el estante son lomos rectos y planos, sin 3D. **Al tocarlo** (el dedo apoyado, o el mouse apretado), los discos se separan alrededor del dedo, sin girar ni curvarse: el que está abajo del dedo queda quieto, así se puede tocar para sacarlo, y en los huecos se ven los costados de las tapas en perspectiva. El centro de la separación sigue al dedo y, al levantarlo, vuelve al medio de la pantalla sin saltos (se usa `touchend`, que llega aunque el navegador haya tomado el gesto para desplazar). La perspectiva queda siempre en el medio de la pantalla. Al desplazarlo, los discos se separan, giran y muestran la tapa, y el estante se curva como un cilindro. Al frenar, vuelven a ser lomos.
+Quieto, el estante son lomos rectos y planos, sin 3D. Al arrastrarlo, se abre: los discos se separan, giran y muestran la tapa, y el estante se curva como un cilindro. Al soltarlo, sigue de largo, frena y se cierra.
+
+**El estante maneja su propia posición** (no usa el scroll del navegador). Las primeras versiones hojeaban sobre el scroll nativo y tenían cuatro problemas con la misma causa: la separación se sumaba al scroll, así que abiertas las tapas pasaban hasta 10 veces más rápido que el dedo; el scroll nativo y las transformaciones se dibujaban en momentos distintos, y cada cuadro de diferencia se veía como un salto; la guía miraba el scroll y la separación se centraba en el dedo, así que la letra no coincidía con lo que se veía; y el 3D dentro de un contenedor con scroll da parpadeos negros en Chrome de Android. Ahora:
+
+- `m` es el punto del estante que está en el medio de la pantalla. Un disco que quieto está en `p` se ve en `medio + (p − m)·k`, con `k = 1 + estiramiento`. Lo del medio es siempre `m`: la guía resalta ese tramo y nunca se desincroniza.
+- Arrastrar mueve `m` en `dx / k`: las tapas siguen al dedo, abiertas o no. Al soltar, la inercia frena con una constante de 325 ms.
+- Al abrirse, el punto bajo el dedo no se mueve (`anclar`); al soltar, el ancla pasa al medio, así lo que se estaba mirando no se mueve al cerrarse. Cambiar el ancla no produce saltos: la posición en pantalla no depende de ella.
+- Límites de `m`: quieto, como un scroll (de borde a borde; con pocos discos, centrado); abierto, hasta que el primer o el último disco quede en el medio; mezclados según la apertura.
+- La pista se corre con `translate3d` y todo se escribe en el mismo `requestAnimationFrame`, sin re-render. El contenedor es `overflow: clip` (ni el navegador ni el foco lo desplazan) y `touch-action: pan-y` (el gesto vertical sigue desplazando la página).
+- **Tocar y arrastrar no compiten:** tocar y levantar sin mover más de 8 px saca el disco y no mueve nada; arrastrar mueve y nunca saca un disco; tocar mientras sigue de largo o está abierto solo lo frena.
+- La rueda del mouse (vertical u horizontal) mueve el estante y lo abre; el foco del teclado trae al medio el disco enfocado.
 
 ```
  quieto:      ||||||||||||||||||||||
@@ -120,16 +130,16 @@ Quieto, el estante son lomos rectos y planos, sin 3D. **Al tocarlo** (el dedo ap
                                          los de los costados siguen de lomo
 ```
 
-- **Apertura** `a ∈ [0, 1]`: sale de la velocidad del scroll (px/ms) y se suaviza en cada cuadro, así sube al deslizar y baja sola al frenar. Con `a = 0` no se aplica ninguna transformación y no se dibujan las tapas: el estante quieto cuesta lo mismo que antes.
+- **Apertura** `a ∈ [0, 1]`: animación ease in-out que se abre en 700 ms mientras se arrastra (o sigue de largo, o gira la rueda) y se cierra en 900 ms al quedar quieto. Un progreso lineal en el tiempo avanza hacia 1 o 0 y la apertura es `easeInOut(progreso)`: si se suelta a mitad de camino, vuelve desde donde estaba. Antes salía de la velocidad del scroll y se abría y cerraba de golpe. Con `a = 0` no se aplica ninguna transformación a los discos y no se dibujan las tapas.
 - **Cada disco es una bisagra:** el lomo de frente y la tapa pegada a uno de sus cantos, perpendicular, hacia adentro de la pantalla. Girar la pieza sobre ese canto trae la tapa al frente, como al hojear una batea. Los discos a la izquierda del centro abren la tapa hacia la derecha, y los de la derecha, hacia la izquierda: todas miran al centro.
 - **Ángulo:** `a · 85° · (1 − |u|)`, con `u` la distancia al centro de la pantalla en medias pantallas. El del centro queda casi de frente y los de los bordes, de lomo.
 - **Separación:** cada disco se aleja del centro en proporción a su distancia y a `a`, con un factor que depende del tamaño de las tapas (el alto del estante): con todo abierto, entre dos vecinos entra una tapa entera. Con un factor fijo, en un estante alto las tapas quedaban encimadas y no se veía nada, y con media tapa, o el 80 %, seguían muy pegadas. **Se separan primero y giran después:** la separación crece con la raíz de `a` y el ángulo, lineal; si crecieran juntos, al empezar a deslizar (o deslizando despacio) las tapas giraban antes de tener lugar. El ángulo y la curva dependen de dónde se ve cada disco ya separado.
 - **Lo que la separación saca de la pantalla** queda escondido mientras dure: en una pantalla grande son muchas tapas.
 - **Curva:** los discos se alejan en profundidad según `u²`, hasta 1,2 medias pantallas en los bordes, así se ven más chicos y el estante parece un cilindro, como la primera imagen de referencia. Crece con la raíz de `a`, como la separación: aparece enseguida al deslizar.
-- **Solo transformaciones:** el scroll, la posición de los lomos, la guía y "sacar un disco" siguen sobre la secuencia de siempre. Se calcula solo para los discos visibles, en un `requestAnimationFrame`, escribiendo `style.transform` sin re-render. La cuenta está en `src/lib/hojear.js`, con tests.
-- **Sin nada que desplazar** (una banda con pocos discos), arrastrar sobre el estante hojea igual, según la velocidad del gesto, y los lomos van centrados. Un arrastre no saca el disco que quedó abajo del dedo.
+- **Solo transformaciones:** la posición de los lomos en la pista, la guía y "sacar un disco" siguen sobre la secuencia de siempre. Se calcula solo para los discos visibles. La cuenta está en `src/lib/hojear.js`, con tests.
+- **Pocos discos** (una banda con 3): quieto, el estante va centrado; arrastrar lo abre igual y al soltar vuelve a centrarse.
 - **Las tapas** se dibujan solo mientras el estante está abierto, con la URL ya firmada y la caché de imágenes. Sin tapa, la cara muestra el tono del lomo.
-- **Movimiento reducido:** no se hojea; el estante se desplaza recto.
+- **Movimiento reducido:** no se hojea ni sigue de largo; el estante se desplaza recto y los saltos de la guía son instantáneos.
 
 ### Pantalla completa apaisada
 
@@ -144,7 +154,7 @@ No se usa la Fullscreen API para el modo apaisado: pide un gesto, se comporta di
 
 ### Desplazamiento y rendimiento
 
-- **Scroll horizontal nativo** (`overflow-x: auto`, `scroll-snap` desactivado, `overscroll-behavior-x: contain`). La rueda vertical del mouse se traduce a horizontal en escritorio.
+- **Posición propia, no scroll nativo:** ver "Hojear al desplazar". La rueda del mouse (vertical u horizontal) mueve el estante en escritorio.
 - **Sin virtualización:** un lomo es un botón con un `div` y dos `span`, sin imágenes. 1.000 lomos están bien. Si hiciera falta, la secuencia plana permite virtualizar después sin cambiar la API.
 - **Al volver de un detalle,** la posición horizontal se recupera como hoy la vertical (`posiciones`), con una clave que incluye la vista.
 - **En vertical,** el estante usa la altura que queda debajo de la barra y la guía (`100dvh` menos el encabezado). La página no se desplaza verticalmente en esta vista, salvo los chips de género cuando hay muchos.
@@ -156,7 +166,7 @@ No se usa la Fullscreen API para el modo apaisado: pide un gesto, se comporta di
 - **[Muchos lomos iguales]** (discos sin tapa del mismo tono) → el tono depende de banda y título, así que varía. La guía también ayuda.
 - **[El texto vertical no entra en lomos de CD bajos]** → se corta con "…", y al sacar el disco se ve completo.
 - **[Conflicto de preferencias]** → `vista = 'estante'` vale en la principal y en la ficha. En la ficha no hay guía, pero el estante funciona igual.
-- **[Gestos que compiten]** → el scroll horizontal del estante es en el contenedor, y el deslizar entre discos solo existe en el detalle, así que no chocan. En la capa, deslizar entre lomos usa el mismo `deslizar.js` del detalle.
+- **[Gestos que compiten]** → en el estante, tocar sin mover saca un disco y arrastrar (más de 8 px) mueve; el arrastre nunca saca un disco y tocar algo en movimiento solo lo frena. El deslizar entre discos solo existe en el detalle y en la capa, así que no choca con el estante. En la capa, deslizar entre lomos usa el mismo `deslizar.js` del detalle.
 
 ## Migration Plan
 

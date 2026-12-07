@@ -1,28 +1,32 @@
-// Hojear el estante: quieto son lomos rectos. Al tocarlo, los discos se separan alrededor del dedo, sin girar. Al
-// deslizarlo, se separan más, giran sobre un canto y muestran la tapa (como al hojear una batea), y el estante se curva.
-// Depende de dos valores de 0 a 1: el toque (si hay un dedo apoyado) y la apertura (la velocidad del scroll).
+// Hojear el estante: quieto son lomos rectos. Al arrastrarlo, se abre: los discos se separan, giran sobre un canto y
+// muestran la tapa (como al hojear una batea), y el estante se curva. Al soltarlo, sigue de largo, frena y se cierra.
+// Abrir y cerrar son animaciones lentas, con aceleración y frenado (ease in-out). Tocar sin arrastrar no mueve nada:
+// saca el disco.
+//
+// El estante maneja su propia posición (no usa el scroll del navegador): m es el punto del estante, en px desde su
+// principio, que está en el medio de la pantalla. Un disco que quieto está en p se ve en
+//   medio + (p − m) × (1 + estiramiento)
+// así que lo que está en el medio de la pantalla es siempre m, y la guía resalta ese tramo. Arrastrar mueve m en
+// dx / (1 + estiramiento): las tapas siguen al dedo, abiertas o no, en vez de pasar a toda velocidad.
 
-export const VELOCIDAD_PLENA = 2.2 // px/ms: con esto o más, el estante se abre del todo; un scroll común lo abre a medias
 export const ANGULO_MAXIMO = 85 // grados: el del centro queda casi de frente
 export const ANGULO_BORDE = 0.75 // en los bordes giran un poco menos: casi todo lo visible muestra la tapa y el lomo queda finito
 export const ASOMA = 1 // con todo abierto, entre dos vecinos entra una tapa entera
 export const SEPARACION_MINIMA = 2.2 // con todo abierto, cada disco se aleja del centro al menos 2,2 veces su distancia
 export const CURVA = 1.2 // profundidad de los bordes, en medias pantallas: el estante se ve como un cilindro
-export const SEPARACION_TOQUE = 1.5 // al tocar, cada disco se aleja del dedo 1,5 veces su distancia: se abren huecos
-const SUBIDA = 200 // ms: abrir es suave…
-const BAJADA = 380 // …y cerrar, más lento, para que al frenar se vea volver
-export const CERRADO = 0.004 // por debajo de esto, el estante vuelve a ser plano
+export const ABRIR = 700 // ms que tarda en abrirse del todo…
+export const CERRAR = 900 // …y en cerrarse, un poco más, para que al soltar se vea volver
+export const INERCIA = 325 // ms: al soltar, el estante sigue de largo y frena con esta constante
+export const VELOCIDAD_MINIMA = 0.02 // px/ms: por debajo, la inercia terminó
 
-export const aperturaDeVelocidad = (velocidad) => Math.min(1, Math.abs(velocidad) / VELOCIDAD_PLENA)
+// Aceleración y frenado: lento al principio, rápido en el medio y lento al final.
+export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
-// Acerca un valor al objetivo según el tiempo transcurrido (dt, en ms) y la constante tau, sin depender de los cuadros
-// por segundo. El tiempo de un cuadro puede ser anterior al del evento que lo pidió: un dt negativo no cuenta.
-export const acercar = (actual, objetivo, dt, tau) => objetivo + (actual - objetivo) * Math.exp(-Math.max(0, dt) / tau)
-
-// La apertura o el toque: abren rápido y cierran un poco más lento. Siempre entre 0 y 1.
-export function suavizar(actual, objetivo, dt) {
-  const a = acercar(actual, objetivo, dt, objetivo > actual ? SUBIDA : BAJADA)
-  return Math.min(1, Math.max(0, a))
+// Avanza un progreso (de 0 a 1, lineal en el tiempo) hacia el objetivo, en dt ms, para recorrerlo entero en duracion
+// ms. La apertura que se ve es easeInOut(progreso): si se suelta a mitad de camino, vuelve desde donde estaba.
+export function avanzar(progreso, objetivo, dt, duracion) {
+  const paso = Math.max(0, dt) / duracion
+  return objetivo > progreso ? Math.min(objetivo, progreso + paso) : Math.max(objetivo, progreso - paso)
 }
 
 // Cuánto se aleja cada disco del centro (en proporción a su distancia) para que, con todo abierto, entre dos vecinos
@@ -38,26 +42,46 @@ export function separacionPara(alto, paso, { cantidad = 0, ancho = 0 } = {}) {
   return Math.max(base, Math.min(entera, lugar))
 }
 
-// Transformación de un disco. d: distancia de su centro al centro (px), que es el dedo mientras se toca y si no, el
-// medio de la pantalla; mitad: media pantalla (px). estado: { apertura, toque }.
+// Cuánto se estira el estante desde el medio de la pantalla: 0 quieto. Se separan primero y giran después: la
+// separación crece con la raíz de la apertura y el giro, lineal.
+export const estiramiento = (apertura, separacion) => separacion * Math.sqrt(apertura)
+
+// Al estirarse o encogerse, el punto del estante que está bajo el dedo (ancla, en px desde el borde izquierdo de la
+// pantalla) no se mueve: devuelve el m nuevo. k: 1 + estiramiento, antes y ahora.
+export function anclar(m, ancla, mitad, kAntes, kAhora) {
+  const bajoElDedo = m + (ancla - mitad) / kAntes
+  return bajoElDedo - (ancla - mitad) / kAhora
+}
+
+// Entre qué valores puede estar m. Quieto, como un scroll: de borde a borde del estante (y si entra entero en la
+// pantalla, centrado). Abierto, hasta que el primer o el último disco quede en el medio. En el medio, mezclado según la
+// apertura: al cerrarse cerca de un extremo, el estante vuelve solo a apoyarse en el borde.
+// total: el ancho del estante; primero, ultimo: el centro del primer y el último disco.
+export function limites({ ancho, total, primero, ultimo }, apertura) {
+  const mitad = ancho / 2
+  const [loQuieto, hiQuieto] = total <= ancho ? [total / 2, total / 2] : [mitad, total - mitad]
+  const [loAbierto, hiAbierto] = [Math.min(primero, loQuieto), Math.max(ultimo, hiQuieto)]
+  return [loQuieto + (loAbierto - loQuieto) * apertura, hiQuieto + (hiAbierto - hiQuieto) * apertura]
+}
+
+// La velocidad (px/ms) que queda después de dt ms de inercia.
+export const frenar = (velocidad, dt) => velocidad * Math.exp(-Math.max(0, dt) / INERCIA)
+
+// Transformación de un disco. d: distancia de su centro (quieto) a m, el medio de la pantalla (px); mitad: media
+// pantalla (px).
 //   angulo: cuánto gira (0, de lomo; 90, la tapa de frente): el del centro casi de frente, los de los bordes menos.
 //   lado: de qué canto sale la tapa; siempre hacia el centro, así todas las tapas miran al medio.
 //   x, z: separación del centro y profundidad (la curva), en px.
-// Tocar solo separa: el disco bajo el dedo queda quieto (así se puede tocar para sacarlo) y en los huecos se ven los
-// costados de las tapas. Deslizar separa más, gira y curva.
 // El ángulo y la curva dependen de dónde se ve el disco ya separado, no de dónde estaba.
-// Se separan y se curvan primero y giran después: la separación y la curva crecen con la raíz de la apertura y el
-// giro, lineal. Si no, al empezar a deslizar (o deslizando despacio) las tapas girarían antes de tener lugar.
-export function transformarPieza(d, mitad, { apertura = 0, toque = 0 } = {}, separacion = SEPARACION_MINIMA) {
-  const raiz = Math.sqrt(apertura)
-  const x = d * Math.max(SEPARACION_TOQUE * toque, separacion * raiz)
+export function transformarPieza(d, mitad, apertura, separacion = SEPARACION_MINIMA) {
+  const x = d * estiramiento(apertura, separacion)
   const u = mitad > 0 ? (d + x) / mitad : 0
   const lejos = Math.min(1, Math.abs(u))
   return {
     angulo: apertura * ANGULO_MAXIMO * (1 - (1 - ANGULO_BORDE) * lejos),
     lado: d < 0 ? 'derecha' : 'izquierda',
     x,
-    z: -CURVA * mitad * lejos * lejos * raiz,
+    z: -CURVA * mitad * lejos * lejos * Math.sqrt(apertura),
   }
 }
 
@@ -65,9 +89,9 @@ export function transformarPieza(d, mitad, { apertura = 0, toque = 0 } = {}, sep
 export function primeroDesde(bordes, x) {
   let [lo, hi] = [0, bordes.length]
   while (lo < hi) {
-    const m = (lo + hi) >> 1
-    if (bordes[m] < x) lo = m + 1
-    else hi = m
+    const mm = (lo + hi) >> 1
+    if (bordes[mm] < x) lo = mm + 1
+    else hi = mm
   }
   return lo
 }

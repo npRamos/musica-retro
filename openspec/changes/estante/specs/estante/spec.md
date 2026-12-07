@@ -94,35 +94,39 @@ Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía 
 - **THEN** no aparece el índice al costado derecho
 
 ### Requirement: Hojear al desplazar
-Quieto, el estante SHALL mostrar los lomos rectos. Al tocarlo, los discos SHALL separarse alrededor del dedo, sin girar, y el disco bajo el dedo MUST quedar en su lugar. Al desplazarlo, los discos SHALL separarse lo suficiente para que se vea buena parte de cada tapa, inclinarse y mostrar su tapa, más cuanto más rápido se desplaza, con los del centro de la pantalla más de frente y los de los bordes de lomo, y el estante SHALL curvarse. Al frenar, los discos MUST volver a ser lomos rectos. Hojear MUST NOT cambiar la posición del estante, la guía ni qué disco se saca al tocar. Con movimiento reducido, MUST NOT hojearse.
+Quieto, el estante SHALL mostrar los lomos rectos. Al arrastrarlo (con el dedo, el mouse o la rueda), SHALL abrirse: los discos se separan lo suficiente para que entre una tapa entre vecinos, se inclinan y muestran su tapa, con los del centro de la pantalla más de frente y los de los bordes de lomo, y el estante se curva. Abrirse y cerrarse MUST ser animaciones lentas, con aceleración y frenado (ease in-out). Abierto, las tapas MUST seguir al dedo, sin moverse más rápido que él. Al soltar, el estante SHALL seguir de largo y frenar, y después cerrarse sin que se mueva lo que está en el medio. Tocar un lomo sin arrastrar MUST sacar ese disco sin mover nada; arrastrar MUST NOT sacar un disco; tocar mientras el estante se mueve o está abierto MUST solo frenarlo. La guía MUST resaltar siempre el tramo de lo que se ve en el medio, también mientras se hojea. Con movimiento reducido, MUST NOT hojearse.
 
-#### Scenario: Tocar el estante
-- **WHEN** la usuaria apoya el dedo sobre el estante sin moverlo
-- **THEN** los discos se separan alrededor del dedo, el que está debajo queda quieto, y al levantarlo vuelven a juntarse
+#### Scenario: Arrastrar
+- **WHEN** la usuaria arrastra el estante con el dedo
+- **THEN** el estante se abre de a poco, los discos se separan y muestran las tapas inclinadas hacia el centro, el estante se curva, y las tapas siguen al dedo
 
-#### Scenario: Deslizar rápido
-- **WHEN** la usuaria desliza el estante con fuerza
-- **THEN** los discos se separan y muestran las tapas inclinadas hacia el centro, y el estante se curva
+#### Scenario: Soltar
+- **WHEN** la usuaria suelta el estante
+- **THEN** sigue de largo, frena y se cierra despacio, y el disco que estaba en el medio queda en el medio
 
-#### Scenario: Frenar
-- **WHEN** el estante deja de moverse
-- **THEN** los discos vuelven a ser lomos rectos, en el mismo lugar
+#### Scenario: Tocar sin arrastrar
+- **WHEN** la usuaria toca un lomo y levanta el dedo sin moverlo
+- **THEN** se saca ese disco y el estante no se mueve
 
-#### Scenario: Desplazar despacio
-- **WHEN** la usuaria desplaza el estante despacio
-- **THEN** los discos se abren apenas
+#### Scenario: Tocar mientras se mueve
+- **WHEN** el estante sigue de largo o está abierto y la usuaria lo toca
+- **THEN** el estante frena y no se saca ningún disco
+
+#### Scenario: La guía mientras se hojea
+- **WHEN** la usuaria hojea el estante
+- **THEN** la marca resaltada de la guía es la del disco que se ve en el medio de la pantalla
 
 #### Scenario: Pocos discos
 - **WHEN** la ficha de una banda con 3 discos se ve como estante y la usuaria arrastra el dedo sobre los lomos
-- **THEN** los discos se abren igual, aunque el estante no se desplace, y al soltar no se saca ningún disco
+- **THEN** los discos se abren igual y al soltar vuelven a quedar centrados, sin sacar ningún disco
 
 #### Scenario: Disco sin tapa
 - **WHEN** un disco sin tapa se abre al hojear
 - **THEN** su cara muestra el tono de su lomo
 
 #### Scenario: Movimiento reducido al hojear
-- **WHEN** el sistema operativo pide reducir el movimiento y la usuaria desliza el estante
-- **THEN** los lomos se desplazan rectos
+- **WHEN** el sistema operativo pide reducir el movimiento y la usuaria arrastra el estante
+- **THEN** los lomos se desplazan rectos, sin seguir de largo
 
 ### Requirement: Sacar un disco del estante
 Tocar un lomo SHALL sacar ese disco del estante y mostrar, en una capa sobre el estante, su tapa grande, la banda, el título, el año, el formato, las copias y "Ver disco". Tocar la tapa o "Ver disco" MUST abrir el detalle del disco. Al volver del detalle, el estante MUST estar en la misma posición. Con la capa abierta, deslizar hacia un costado SHALL pasar al disco anterior o siguiente del estante. La capa MUST comportarse como las demás capas (atrás, Escape, tocar fuera y la ✕ la cierran, y no suma historial). Con movimiento reducido, MUST NOT haber animación del lomo.

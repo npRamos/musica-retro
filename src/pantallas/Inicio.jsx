@@ -224,7 +224,7 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
               {!online && ' · sin conexión'}
             </span>
           </p>
-          <Guia contenedor={estante} marcas={marcas} secuencia={secuencia} className="min-w-0 flex-1" />
+          <Guia estante={estante} marcas={marcas} secuencia={secuencia} className="min-w-0 flex-1" />
           {pedida && (
             <BotonCirculo etiqueta="Salir de pantalla completa" className="mr-[max(0.5rem,env(safe-area-inset-right))] border-transparent" onClick={salirPantallaCompleta}>
               <IconoSalirPantallaCompleta />
@@ -296,8 +296,8 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
           </>
         ) : hayEstante ? (
           <>
-            {!inmersivo && <Guia contenedor={estante} marcas={marcas} secuencia={secuencia} />}
-            <Estante secuencia={secuencia} clave={claveEstante} contenedor={estante} bordesSeguros={inmersivo} llenar={inmersivo} />
+            {!inmersivo && <Guia estante={estante} marcas={marcas} secuencia={secuencia} />}
+            <Estante secuencia={secuencia} clave={claveEstante} control={estante} bordesSeguros={inmersivo} llenar={inmersivo} />
           </>
         ) : secciones.length > 0 ? (
           secciones.map((s) => (
