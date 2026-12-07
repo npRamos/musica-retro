@@ -35,9 +35,9 @@
 ## 6. Cierre
 
 - [x] 6.1 `npm test` y `npm run build` sin errores.
-- [ ] 6.2 Probar en el celular, en vertical y apaisado, con el catálogo real: fluidez con todos los vinilos, que los colores se completen, la guía, sacar un disco, volver del detalle y sin conexión.
-- [ ] 6.3 Probar con el tema claro y el oscuro y con distintos acentos: la guía se lee y los lomos no dependen del tema.
-- [ ] 6.4 Confirmar con la usuaria el sentido del texto del lomo (open question del design).
+- [x] 6.2 Probar en el celular, en vertical y apaisado, con el catálogo real: fluidez con todos los vinilos, que los colores se completen, la guía, sacar un disco, volver del detalle y sin conexión.
+- [x] 6.3 Probar con el tema claro y el oscuro y con distintos acentos: la guía se lee y los lomos no dependen del tema.
+- [x] 6.4 Confirmar con la usuaria el sentido del texto del lomo (open question del design).
 
 ## 7. Hojear y sin separadores
 
@@ -46,7 +46,7 @@
 - [x] 7.3 `Estante.jsx`: cada disco como bisagra (lomo y tapa), con la perspectiva centrada en la pantalla, transformaciones en un rAF solo para los visibles, las tapas solo con el estante abierto, y sin hojear con movimiento reducido.
 - [x] 7.4 Revisar el efecto en un navegador (capturas con distintas aperturas) y ajustar ángulos, separación y curva.
 - [x] 7.5 `npm test` y `npm run build` sin errores.
-- [ ] 7.6 Probar en el celular: hojear rápido y despacio, frenar, sacar un disco mientras se hojea, la guía y la fluidez con todos los vinilos.
+- [x] 7.6 Probar en el celular: hojear rápido y despacio, frenar, sacar un disco mientras se hojea, la guía y la fluidez con todos los vinilos.
 
 ## 8. Pantalla completa a pedido y más separación
 
@@ -54,9 +54,9 @@
 - [x] 8.2 `Estante.jsx`: esconder lo que la separación saca de la pantalla, y una medición de la velocidad que tolere cuadros lentos. Modo `llenar` sin tope de alto.
 - [x] 8.3 `Inicio.jsx`: botón de pantalla completa en la barra del estante (Fullscreen API donde existe), salir con un botón, con Escape o al salir el navegador. Se mantiene al volver del detalle.
 - [x] 8.4 `npm test` y `npm run build` sin errores.
-- [ ] 8.5 Probar en la computadora y en el celular: pantalla completa, entrar y salir, hojear con un estante alto (fluidez y separación).
+- [x] 8.5 Probar en la computadora y en el celular: pantalla completa, entrar y salir, hojear con un estante alto (fluidez y separación).
 - [x] 8.6 Pocos discos: arrastrar sobre el estante hojea aunque no haya scroll, sin sacar el disco al soltar, y los lomos centrados. El CD junto a vinilos al 75 % del alto.
-- [ ] 8.7 Probar en el celular una banda con pocos discos y los dos formatos.
+- [x] 8.7 Probar en el celular una banda con pocos discos y los dos formatos.
 - [x] 8.8 Más espacio al hojear: de cada tapa se ve el 80 %, y se separan antes de girar (raíz de la apertura).
 - [x] 8.9 Al tocar se separan alrededor del dedo (sin girar), con el centro que sigue al dedo. Curva más marcada (cilindro) que aparece enseguida al deslizar, y entre vecinos una tapa entera.
 - [x] 8.10 Hojear más suave (abre en 200 ms y cierra en 380 ms). La guía resalta el tramo del medio de la pantalla, el mismo que se ve al hojear, en lugar del borde izquierdo.

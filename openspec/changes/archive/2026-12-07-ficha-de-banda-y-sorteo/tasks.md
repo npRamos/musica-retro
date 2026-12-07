@@ -10,7 +10,7 @@
 
 - [x] 2.1 Leer `ver` de la consulta en `App.jsx` y pasarlo a `Banda`. Sin `ver`, usar el formato de la ruta. Un valor inválido o un formato que la banda no tiene cae en el formato que sí tiene.
 - [x] 2.2 Volver del detalle a la ficha sin perder `ver`: que `subir` no reemplace una entrada `banda/:id` que ya está, o que `Disco.jsx` suba a la ruta guardada. Con tests en `router.test.js`.
-- [ ] 2.3 Probar a mano los escenarios de navegación: Todos → CD → atrás, cambiar el selector → atrás, entrada directa.
+- [x] 2.3 Probar a mano los escenarios de navegación: Todos → CD → atrás, cambiar el selector → atrás, entrada directa.
 
 ## 3. Ficha de la banda
 
@@ -32,10 +32,10 @@
 - [x] 5.1 `Sorteo.jsx`: `Fab` con `IconoDado` y la etiqueta "Sortear otro". Visible con un resultado y la ronda sin agotar, y deshabilitado mientras se revela. Sumar espacio abajo en `main`.
 - [x] 5.2 `Resultado`: los botones de abajo pasan a ser "Ver disco" y "Ver banda". "Ver banda" navega a `…/banda/:id?ver=todos`.
 - [x] 5.3 Filtros plegables: con un resultado y los filtros abiertos, el título "Filtros" (con la flecha) los pliega.
-- [ ] 5.4 Probar: sortear, bajar hasta "Compartir", tocar el dado sin subir. Abrir los filtros, plegarlos y comprobar que el resultado sigue. Agotar la ronda.
+- [x] 5.4 Probar: sortear, bajar hasta "Compartir", tocar el dado sin subir. Abrir los filtros, plegarlos y comprobar que el resultado sigue. Agotar la ronda.
 
 ## 6. Cierre
 
 - [x] 6.1 `npm test` y `npm run build` sin errores.
-- [ ] 6.2 Probar en el celular, con el tema oscuro y el claro, una banda con los dos formatos y una con uno solo.
-- [ ] 6.3 Cerrar los issues #15 y #16 con el commit.
+- [x] 6.2 Probar en el celular, con el tema oscuro y el claro, una banda con los dos formatos y una con uno solo.
+- [x] 6.3 Cerrar los issues #15 y #16 con el commit.
