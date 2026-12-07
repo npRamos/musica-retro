@@ -52,12 +52,12 @@ Los separadores son elementos de la secuencia, no decoración, para que la guía
  │DA││DA││MO│               │ I ││ E ││ E │         │  ││CD ││  │
  │· ││· ││· │               │ O ││ G ││ G │         │  ││   ││  │
  │Si││Do││Fi│               └───┘└───┘└───┘         └──┘└───┘└──┘
- └──┘└──┘└──┘                ancho ≈ 1,4× vinilo    el CD mide ≈ 45 % del alto
+ └──┘└──┘└──┘                ancho ≈ 1,4× vinilo    el CD mide ≈ 75 % del alto
  alto = alto del estante                              apoyado abajo
 ```
 
 - **Ancho:** 24 px el vinilo y 34 px el CD. Es el mínimo para leer el texto vertical, no la proporción real.
-- **Alto:** el disponible, entre 220 y 520 px. Con los dos formatos juntos, el CD mide el 45 % del alto, como un estuche junto a un LP.
+- **Alto:** el disponible, entre 220 y 520 px. Con los dos formatos juntos, el CD mide el 75 % del alto: se nota el formato sin que parezca cortado (al 45 %, la proporción real de un estuche junto a un LP, se veía como un error).
 - **Texto:** vertical (`writing-mode: vertical-rl`), de arriba hacia abajo. Primero la banda, en la fuente `etiqueta`, y después el título, en peso normal. Lo que no entra se corta con "…".
 - **Color del texto:** blanco o casi negro, el de mayor contraste con el fondo, con un mínimo de 4,5:1. Va calculado en `color.js` y no se guarda.
 - **Sin tapa o sin color:** `TONOS[tonoDe(banda.nombre + titulo)]`.
@@ -123,9 +123,11 @@ Quieto, el estante son lomos rectos y planos, sin 3D. Al desplazarlo, los discos
 - **Apertura** `a ∈ [0, 1]`: sale de la velocidad del scroll (px/ms) y se suaviza en cada cuadro, así sube al deslizar y baja sola al frenar. Con `a = 0` no se aplica ninguna transformación y no se dibujan las tapas: el estante quieto cuesta lo mismo que antes.
 - **Cada disco es una bisagra:** el lomo de frente y la tapa pegada a uno de sus cantos, perpendicular, hacia adentro de la pantalla. Girar la pieza sobre ese canto trae la tapa al frente, como al hojear una batea. Los discos a la izquierda del centro abren la tapa hacia la derecha, y los de la derecha, hacia la izquierda: todas miran al centro.
 - **Ángulo:** `a · 85° · (1 − |u|)`, con `u` la distancia al centro de la pantalla en medias pantallas. El del centro queda casi de frente y los de los bordes, de lomo.
-- **Separación:** cada disco se aleja del centro en proporción a su distancia y a `a`.
+- **Separación:** cada disco se aleja del centro en proporción a su distancia y a `a`, con un factor que depende del tamaño de las tapas (el alto del estante): con todo abierto, entre dos vecinos se ve media tapa. Con un factor fijo, en un estante alto las tapas quedaban encimadas y no se veía nada. El ángulo y la curva dependen de dónde se ve cada disco ya separado.
+- **Lo que la separación saca de la pantalla** queda escondido mientras dure: en una pantalla grande son muchas tapas.
 - **Curva:** los discos se alejan en profundidad según `u²`, así los bordes se ven más chicos y el estante parece un cilindro.
 - **Solo transformaciones:** el scroll, la posición de los lomos, la guía y "sacar un disco" siguen sobre la secuencia de siempre. Se calcula solo para los discos visibles, en un `requestAnimationFrame`, escribiendo `style.transform` sin re-render. La cuenta está en `src/lib/hojear.js`, con tests.
+- **Sin nada que desplazar** (una banda con pocos discos), arrastrar sobre el estante hojea igual, según la velocidad del gesto, y los lomos van centrados. Un arrastre no saca el disco que quedó abajo del dedo.
 - **Las tapas** se dibujan solo mientras el estante está abierto, con la URL ya firmada y la caché de imágenes. Sin tapa, la cara muestra el tono del lomo.
 - **Movimiento reducido:** no se hojea; el estante se desplaza recto.
 
@@ -136,7 +138,9 @@ Con `matchMedia('(orientation: landscape) and (max-height: 500px)')`, solo en ce
 - Arriba queda una línea compacta con el formato ("Vinilos"), el orden ("A → Z · por banda") y la guía.
 - El estante ocupa el resto, respetando `safe-area-inset-*`, sobre todo el notch a los costados.
 
-No se usa la Fullscreen API: pide un gesto, se comporta distinto en cada navegador y la app instalada ya está en `standalone`. Para cambiar de formato u orden, se vuelve a vertical.
+No se usa la Fullscreen API para el modo apaisado: pide un gesto, se comporta distinto en cada navegador y la app instalada ya está en `standalone`. Para cambiar de formato u orden, se vuelve a vertical.
+
+**Pantalla completa a pedido:** la barra del estante tiene un botón que activa el mismo modo en cualquier pantalla, también en la computadora. Como lo pide un toque, ahí sí se pide la Fullscreen API cuando existe (en el iPhone no: solo se esconde lo de la app). El estante ocupa todo el alto, sin el tope de 520 px. Se sale con el botón de la línea compacta, con Escape o saliendo de la pantalla completa del navegador. La elección se mantiene al ir al detalle de un disco y volver.
 
 ### Desplazamiento y rendimiento
 

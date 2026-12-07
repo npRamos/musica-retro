@@ -16,7 +16,7 @@ La cuadrícula y la lista sirven para buscar, pero no se parecen a mirar la cole
   - con el celular apaisado, muestra también el orden ("A → Z · por banda").
 - **Hojear al desplazar:** quieto, el estante son lomos rectos. Al deslizarlo, los discos se separan, se inclinan y muestran la tapa, más cuanto más rápido, y el estante se curva. Al frenar, vuelven a ser lomos.
 - **Sacar un disco:** tocar un lomo saca el disco del estante y muestra su tapa con la banda, el título y el año. Tocar la tapa o "Ver disco" abre el detalle.
-- **Pantalla completa con el celular apaisado:** el estante ocupa toda la pantalla y se esconden el encabezado y las pestañas.
+- **Pantalla completa:** con el celular apaisado, el estante ocupa toda la pantalla y se esconden el encabezado y las pestañas. En cualquier pantalla, también la computadora, un botón del estante la activa a pedido.
 - **Color del lomo guardado:** se calcula una vez, al guardar la tapa. Los discos que ya tienen tapa se completan solos en segundo plano.
 
 ## Capabilities

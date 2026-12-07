@@ -94,7 +94,7 @@ Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía 
 - **THEN** no aparece el índice al costado derecho
 
 ### Requirement: Hojear al desplazar
-Quieto, el estante SHALL mostrar los lomos rectos. Al desplazarlo, los discos SHALL separarse, inclinarse y mostrar su tapa, más cuanto más rápido se desplaza, con los del centro de la pantalla más de frente y los de los bordes de lomo, y el estante SHALL curvarse. Al frenar, los discos MUST volver a ser lomos rectos. Hojear MUST NOT cambiar la posición del estante, la guía ni qué disco se saca al tocar. Con movimiento reducido, MUST NOT hojearse.
+Quieto, el estante SHALL mostrar los lomos rectos. Al desplazarlo, los discos SHALL separarse lo suficiente para que se vea buena parte de cada tapa, inclinarse y mostrar su tapa, más cuanto más rápido se desplaza, con los del centro de la pantalla más de frente y los de los bordes de lomo, y el estante SHALL curvarse. Al frenar, los discos MUST volver a ser lomos rectos. Hojear MUST NOT cambiar la posición del estante, la guía ni qué disco se saca al tocar. Con movimiento reducido, MUST NOT hojearse.
 
 #### Scenario: Deslizar rápido
 - **WHEN** la usuaria desliza el estante con fuerza
@@ -107,6 +107,10 @@ Quieto, el estante SHALL mostrar los lomos rectos. Al desplazarlo, los discos SH
 #### Scenario: Desplazar despacio
 - **WHEN** la usuaria desplaza el estante despacio
 - **THEN** los discos se abren apenas
+
+#### Scenario: Pocos discos
+- **WHEN** la ficha de una banda con 3 discos se ve como estante y la usuaria arrastra el dedo sobre los lomos
+- **THEN** los discos se abren igual, aunque el estante no se desplace, y al soltar no se saca ningún disco
 
 #### Scenario: Disco sin tapa
 - **WHEN** un disco sin tapa se abre al hojear
@@ -140,7 +144,7 @@ Tocar un lomo SHALL sacar ese disco del estante y mostrar, en una capa sobre el 
 - **THEN** la capa aparece sin animar el lomo
 
 ### Requirement: Estante apaisado
-En un celular apaisado, con la vista estante, la pantalla principal SHALL ocupar toda la pantalla con el estante. Se esconden el encabezado, la búsqueda, las pestañas, la barra, los chips de género y el botón de agregar. Arriba MUST quedar una línea con el formato, el orden y la agrupación (por ejemplo "Vinilos · A → Z · por banda") y la guía. El estante MUST respetar los bordes seguros de la pantalla. Al volver a vertical, la pantalla MUST verse como antes, en el mismo tramo del estante. En una computadora, el estante MUST NOT pasar a pantalla completa.
+En un celular apaisado, con la vista estante, la pantalla principal SHALL ocupar toda la pantalla con el estante. En cualquier pantalla, un botón de la barra del estante SHALL activar el mismo modo a pedido, con el estante ocupando todo el alto, y MUST poder salirse con un botón o con Escape. Se esconden el encabezado, la búsqueda, las pestañas, la barra, los chips de género y el botón de agregar. Arriba MUST quedar una línea con el formato, el orden y la agrupación (por ejemplo "Vinilos · A → Z · por banda") y la guía. El estante MUST respetar los bordes seguros de la pantalla. Al volver a vertical, la pantalla MUST verse como antes, en el mismo tramo del estante. En una computadora, el estante MUST NOT pasar a pantalla completa.
 
 #### Scenario: Girar el celular
 - **WHEN** la usuaria está en el estante de "Vinilos" y gira el celular
@@ -153,6 +157,14 @@ En un celular apaisado, con la vista estante, la pantalla principal SHALL ocupar
 #### Scenario: Computadora
 - **WHEN** la usuaria usa la app en una ventana ancha de computadora
 - **THEN** el estante se ve con el encabezado y las pestañas, como en vertical
+
+#### Scenario: Pantalla completa a pedido
+- **WHEN** la usuaria toca el botón de pantalla completa en la barra del estante
+- **THEN** el estante ocupa toda la pantalla, con la línea del formato y el orden, la guía y un botón para salir
+
+#### Scenario: Salir de la pantalla completa
+- **WHEN** con la pantalla completa pedida, la usuaria toca salir o usa Escape
+- **THEN** vuelven el encabezado, las pestañas y la barra, en el mismo tramo del estante
 
 ### Requirement: Color de cada lomo
 El sistema SHALL calcular el color de un disco a partir de su tapa, como el color dominante, y guardarlo con el disco en la base, para que todos los dispositivos lo vean sin calcularlo. El color MUST calcularse al guardar una tapa nueva, por cualquier camino (alta, edición, sumar copia o completar), y MUST borrarse al quitar la tapa. Los discos que tienen tapa y no tienen color SHALL completarse en segundo plano cuando hay conexión, sin bloquear el uso de la app. Si el color de un disco no se puede calcular, MUST reintentarse en la próxima sincronización. Sin conexión, el estante MUST mostrarse con los colores ya guardados.

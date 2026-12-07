@@ -47,3 +47,13 @@
 - [x] 7.4 Revisar el efecto en un navegador (capturas con distintas aperturas) y ajustar ángulos, separación y curva.
 - [x] 7.5 `npm test` y `npm run build` sin errores.
 - [ ] 7.6 Probar en el celular: hojear rápido y despacio, frenar, sacar un disco mientras se hojea, la guía y la fluidez con todos los vinilos.
+
+## 8. Pantalla completa a pedido y más separación
+
+- [x] 8.1 `hojear.js`: separación según el tamaño de las tapas (`separacionPara`), con el ángulo y la curva según dónde se ve cada disco ya separado. Que un dt negativo no deje la apertura fuera de 0 a 1. Con tests.
+- [x] 8.2 `Estante.jsx`: esconder lo que la separación saca de la pantalla, y una medición de la velocidad que tolere cuadros lentos. Modo `llenar` sin tope de alto.
+- [x] 8.3 `Inicio.jsx`: botón de pantalla completa en la barra del estante (Fullscreen API donde existe), salir con un botón, con Escape o al salir el navegador. Se mantiene al volver del detalle.
+- [x] 8.4 `npm test` y `npm run build` sin errores.
+- [ ] 8.5 Probar en la computadora y en el celular: pantalla completa, entrar y salir, hojear con un estante alto (fluidez y separación).
+- [x] 8.6 Pocos discos: arrastrar sobre el estante hojea aunque no haya scroll, sin sacar el disco al soltar, y los lomos centrados. El CD junto a vinilos al 75 % del alto.
+- [ ] 8.7 Probar en el celular una banda con pocos discos y los dos formatos.

@@ -4,7 +4,7 @@ import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { colorDeTexto } from '../lib/color.js'
 import { useDeslizar } from '../lib/deslizar.js'
 import { formatosMezclados } from '../lib/estante.js'
-import { CERRADO, aperturaDeVelocidad, primeroDesde, suavizar, transformarPieza } from '../lib/hojear.js'
+import { CERRADO, aperturaDeVelocidad, primeroDesde, separacionPara, suavizar, transformarPieza } from '../lib/hojear.js'
 import { navegar, posiciones } from '../lib/router.js'
 import { REDUCIR_MOVIMIENTO, useMedia } from '../lib/useMedia.js'
 import { IconoCerrar } from './Iconos.jsx'
@@ -20,8 +20,11 @@ import { Boton, BotonCirculo, Capa } from './ui.jsx'
 const ANCHO = { vinilo: 24, cd: 34 } // el mínimo para leer el texto vertical, no la proporción real
 const ALTO_MINIMO = 220
 const ALTO_MAXIMO = 520
-const ALTO_CD = 0.45 // junto a vinilos, el CD mide como un estuche al lado de un LP
+const ALTO_CD = 0.75 // junto a vinilos, el CD es un poco más bajo: se nota el formato sin parecer cortado
 const ESPERA_CAPA = 180 // la capa aparece cuando el lomo ya subió
+const QUIETO = 150 // ms sin moverse: el estante está quieto y se cierra
+const ENTRE_EVENTOS = 400 // ms: hasta acá, dos eventos de scroll seguidos son el mismo gesto
+const ARRASTRE = 8 // px: arrastrar más que esto sobre un estante sin scroll no cuenta como tocar un lomo
 
 const etiquetaLomo = (disco, banda) => [banda?.nombre, disco.titulo, disco.anio, NOMBRE_FORMATO_SINGULAR[disco.formato]].filter(Boolean).join(', ')
 
@@ -102,7 +105,8 @@ function DiscoAfuera({ lomo, alCerrar, alPasar }) {
   )
 }
 
-export default function Estante({ secuencia, clave, contenedor: contenedorExterno, bordesSeguros = false }) {
+// llenar: pantalla completa; el estante ocupa todo el alto que queda, sin el tope de ALTO_MAXIMO.
+export default function Estante({ secuencia, clave, contenedor: contenedorExterno, bordesSeguros = false, llenar = false }) {
   const propio = useRef(null)
   const contenedor = contenedorExterno ?? propio
   const pista = useRef(null)
@@ -168,7 +172,7 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
     if (reducido) return
     const el = contenedor.current
     const fila = pista.current
-    let piezas = null // { elementos, izquierda, ancho }: se mide al empezar a hojear
+    let piezas = null // { elementos, izquierda, ancho, separacion }: se mide al empezar a hojear
     let anterior = { x: el.scrollLeft, t: performance.now() }
     let velocidad = 0
     let ultimoMovimiento = 0
@@ -179,7 +183,12 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
 
     const medir = () => {
       const elementos = [...fila.querySelectorAll('[data-pieza]')]
-      piezas = { elementos, izquierda: elementos.map((p) => p.offsetLeft), ancho: elementos.map((p) => p.offsetWidth) }
+      const izquierda = elementos.map((p) => p.offsetLeft)
+      // Cuánto se separan depende del tamaño de las tapas (el alto del estante) y de la distancia entre lomos.
+      const paso = elementos.length > 1 ? (izquierda.at(-1) - izquierda[0]) / (elementos.length - 1) : 0
+      const alto = Math.max(0, ...elementos.map((p) => p.offsetHeight))
+      const separacion = separacionPara(alto, paso, { cantidad: elementos.length, ancho: el.clientWidth })
+      piezas = { elementos, izquierda, ancho: elementos.map((p) => p.offsetWidth), alto, separacion }
     }
     const soltar = (i) => {
       const pieza = piezas.elementos[i]
@@ -187,6 +196,7 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
       pieza.style.transformOrigin = ''
       pieza.style.transformStyle = ''
       pieza.style.zIndex = ''
+      pieza.style.visibility = ''
       pieza.lastElementChild.style.display = ''
     }
     const cerrar = () => {
@@ -199,18 +209,23 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
     }
     const aplicar = () => {
       if (!piezas) medir()
-      const { elementos, izquierda, ancho } = piezas
+      const { elementos, izquierda, ancho, alto, separacion } = piezas
       const mitad = el.clientWidth / 2
       const centro = el.scrollLeft + mitad
       fila.style.perspective = `${Math.round(el.clientWidth * 1.1)}px`
-      fila.style.perspectiveOrigin = `${centro}px 50%`
+      fila.style.perspectiveOrigin = `${centro - fila.offsetLeft}px 50%`
       const ahora = new Set()
       // Hojear solo aleja del centro: lo que no estaba en la pantalla no entra.
       for (let i = Math.max(0, primeroDesde(izquierda, el.scrollLeft) - 1); i < elementos.length && izquierda[i] < el.scrollLeft + el.clientWidth; i++) {
         const pieza = elementos[i]
         const cara = pieza.lastElementChild
         const d = izquierda[i] + ancho[i] / 2 - centro
-        const { angulo, lado, x, z } = transformarPieza(d, mitad, apertura)
+        const { angulo, lado, x, z } = transformarPieza(d, mitad, apertura, separacion)
+        ahora.add(i)
+        // La separación saca de la pantalla a la mayoría: esos no se dibujan (en una pantalla grande, son muchas tapas).
+        const fuera = Math.abs(d + x) > mitad + alto
+        pieza.style.visibility = fuera ? 'hidden' : ''
+        if (fuera) continue
         const derecha = lado === 'derecha'
         pieza.style.transformStyle = 'preserve-3d'
         pieza.style.transformOrigin = derecha ? '100% 50%' : '0 50%'
@@ -228,7 +243,6 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
         }
         if (cara.dataset.tapa && !cara.style.backgroundImage) cara.style.backgroundImage = `url("${cara.dataset.tapa}")`
         cara.style.display = 'block'
-        ahora.add(i)
       }
       tocadas.forEach((i) => ahora.has(i) || soltar(i))
       tocadas = ahora
@@ -237,21 +251,18 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
       cuadro = 0
       const dt = Math.min(64, t - tiempo)
       tiempo = t
-      if (t - ultimoMovimiento > 90) velocidad = 0
+      if (t - ultimoMovimiento > QUIETO) velocidad = 0
       const objetivo = aperturaDeVelocidad(velocidad)
       apertura = suavizar(apertura, objetivo, dt)
       if (objetivo === 0 && apertura < CERRADO) return cerrar()
       aplicar()
       cuadro = requestAnimationFrame(paso)
     }
-    const alDesplazar = () => {
-      const t = performance.now()
-      const x = el.scrollLeft
-      const dt = t - anterior.t
-      const dx = x - anterior.x
-      anterior = { x, t }
+    // Un movimiento de dx px en dt ms, del scroll o de un arrastre.
+    const moverse = (dx, dt, t) => {
       // Un salto (recuperar la posición, ir a una marca sin animación) no es deslizar.
-      if (dt <= 0 || dt > 120 || Math.abs(dx) > el.clientWidth) return
+      // Entre eventos de más de ENTRE_EVENTOS ms no hay una velocidad que medir (un celular que se trabó, por ejemplo).
+      if (dt <= 0 || dt > ENTRE_EVENTOS || Math.abs(dx) > el.clientWidth) return
       velocidad = 0.6 * velocidad + (0.4 * dx) / dt
       ultimoMovimiento = t
       if (!cuadro) {
@@ -259,19 +270,72 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
         cuadro = requestAnimationFrame(paso)
       }
     }
+    const alDesplazar = () => {
+      const t = performance.now()
+      const x = el.scrollLeft
+      moverse(x - anterior.x, t - anterior.t, t)
+      anterior = { x, t }
+    }
+
+    // Sin nada que desplazar (una banda con pocos discos), arrastrar sobre el estante hojea igual.
+    const desplazable = () => el.scrollWidth > el.clientWidth + 1
+    const ajustarGestos = () => {
+      // pan-y: el navegador no se queda con el gesto horizontal, y el vertical sigue desplazando la página.
+      el.style.touchAction = desplazable() ? '' : 'pan-y'
+    }
+    let arrastre = null
+    let arrastrado = false
+    const alApoyar = (e) => {
+      arrastre = e.isPrimary && !desplazable() ? { x: e.clientX, t: performance.now(), recorrido: 0 } : null
+    }
+    const alArrastrar = (e) => {
+      if (!arrastre || (e.pointerType === 'mouse' && !(e.buttons & 1))) return
+      const t = performance.now()
+      const dx = arrastre.x - e.clientX
+      moverse(dx, t - arrastre.t, t)
+      arrastre = { x: e.clientX, t, recorrido: arrastre.recorrido + Math.abs(dx) }
+    }
+    const alSoltar = () => {
+      if (arrastre?.recorrido > ARRASTRE) {
+        arrastrado = true
+        setTimeout(() => (arrastrado = false), 0)
+      }
+      arrastre = null
+    }
+    // Soltar después de arrastrar no saca el disco que quedó abajo del dedo.
+    const alTocar = (e) => {
+      if (!arrastrado) return
+      arrastrado = false
+      e.stopPropagation()
+      e.preventDefault()
+    }
+
     const remedir = () => {
       cerrar()
       piezas = null
+      ajustarGestos()
     }
+    ajustarGestos()
     el.addEventListener('scroll', alDesplazar, { passive: true })
+    el.addEventListener('pointerdown', alApoyar)
+    el.addEventListener('pointermove', alArrastrar)
+    el.addEventListener('pointerup', alSoltar)
+    el.addEventListener('pointercancel', alSoltar)
+    el.addEventListener('click', alTocar, true)
     addEventListener('resize', remedir)
     return () => {
       el.removeEventListener('scroll', alDesplazar)
+      el.removeEventListener('pointerdown', alApoyar)
+      el.removeEventListener('pointermove', alArrastrar)
+      el.removeEventListener('pointerup', alSoltar)
+      el.removeEventListener('pointercancel', alSoltar)
+      el.removeEventListener('click', alTocar, true)
       removeEventListener('resize', remedir)
       cancelAnimationFrame(cuadro)
       cerrar()
+      el.style.touchAction = ''
     }
-  }, [contenedor, secuencia, reducido])
+  }, [contenedor, secuencia, reducido, llenar])
 
   // ─── Sacar y guardar un disco ───
   const sacar = useCallback(
@@ -302,11 +366,16 @@ export default function Estante({ secuencia, clave, contenedor: contenedorExtern
     <>
       <div
         ref={contenedor}
-        style={{ height: `clamp(${ALTO_MINIMO}px, calc(100dvh - ${arriba}px - 1rem - env(safe-area-inset-bottom)), ${ALTO_MAXIMO}px)` }}
-        className="relative overflow-x-auto overflow-y-hidden overscroll-x-contain pt-4"
+        style={{
+          height: llenar
+            ? `max(${ALTO_MINIMO}px, calc(100dvh - ${arriba}px - 0.5rem - env(safe-area-inset-bottom)))`
+            : `clamp(${ALTO_MINIMO}px, calc(100dvh - ${arriba}px - 1rem - env(safe-area-inset-bottom)), ${ALTO_MAXIMO}px)`,
+        }}
+        className="relative overflow-x-auto overflow-y-hidden overscroll-x-contain pt-4 select-none"
       >
         {/* La repisa: los lomos se apoyan abajo. */}
-        <div ref={pista} className={`flex h-full w-max items-end gap-0.5 border-b-4 border-metal ${margen}`}>
+        {/* Con pocos discos, la pista va centrada (mx-auto); con muchos, ocupa más que la pantalla y no cambia nada. */}
+        <div ref={pista} className={`mx-auto flex h-full w-max items-end gap-0.5 border-b-4 border-metal ${margen}`}>
           {secuencia.map((e, i) =>
             e.tipo === 'separador' ? (
               <Ancla key={e.clave} indice={i} />

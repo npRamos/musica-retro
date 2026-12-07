@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANGULO_BORDE, ANGULO_MAXIMO, VELOCIDAD_PLENA, aperturaDeVelocidad, primeroDesde, suavizar, transformarPieza } from './hojear.js'
+import { ANGULO_BORDE, ANGULO_MAXIMO, SEPARACION_MINIMA, VELOCIDAD_PLENA, aperturaDeVelocidad, primeroDesde, separacionPara, suavizar, transformarPieza } from './hojear.js'
 
 describe('aperturaDeVelocidad', () => {
   it('quieto, cerrado; más rápido, más abierto; tope en 1; igual para los dos lados', () => {
@@ -18,6 +18,10 @@ describe('suavizar', () => {
     expect(abre).toBeLessThan(1)
     expect(abre).toBeGreaterThan(cierra)
   })
+  it('un dt negativo no se pasa de largo ni deja la apertura fuera de 0 a 1', () => {
+    expect(suavizar(0, 0.8, -12)).toBe(0)
+    expect(suavizar(0.5, 1, -30)).toBe(0.5)
+  })
   it('con el tiempo llega al objetivo', () => {
     let a = 1
     for (let i = 0; i < 200; i++) a = suavizar(a, 0, 16)
@@ -32,11 +36,13 @@ describe('transformarPieza', () => {
     expect(p.x).toBeCloseTo(0)
     expect(p.z).toBeCloseTo(0)
   })
-  it('abierto: el del centro casi de frente y los de los bordes, menos', () => {
+  it('abierto: el del centro casi de frente y los de los bordes, menos, según dónde se ven ya separados', () => {
     expect(transformarPieza(0, 400, 1).angulo).toBe(ANGULO_MAXIMO)
+    // Con separación 3, un disco a 50 px se ve a 200 px: a media pantalla.
+    const medio = transformarPieza(50, 400, 1, 3)
+    expect(medio.x).toBe(150)
+    expect(medio.angulo).toBeCloseTo(ANGULO_MAXIMO * (1 - (1 - ANGULO_BORDE) / 2))
     expect(transformarPieza(-400, 400, 1).angulo).toBeCloseTo(ANGULO_MAXIMO * ANGULO_BORDE)
-    expect(transformarPieza(200, 400, 1).angulo).toBeLessThan(ANGULO_MAXIMO)
-    expect(transformarPieza(200, 400, 1).angulo).toBeGreaterThan(ANGULO_MAXIMO * ANGULO_BORDE)
     expect(transformarPieza(900, 400, 1).angulo).toBeCloseTo(ANGULO_MAXIMO * ANGULO_BORDE)
   })
   it('las tapas miran al centro y los discos se alejan de él', () => {
@@ -47,12 +53,32 @@ describe('transformarPieza', () => {
   })
   it('curva: los bordes más lejos que el centro, igual de los dos lados', () => {
     const centro = transformarPieza(0, 400, 1).z
-    const borde = transformarPieza(400, 400, 1).z
+    const borde = transformarPieza(120, 400, 1).z
     expect(borde).toBeLessThan(centro)
-    expect(transformarPieza(-400, 400, 1).z).toBeCloseTo(borde)
+    expect(transformarPieza(-120, 400, 1).z).toBeCloseTo(borde)
   })
   it('a medio abrir, a mitad de camino', () => {
     expect(transformarPieza(0, 400, 0.5).angulo).toBeCloseTo(ANGULO_MAXIMO / 2)
+  })
+})
+
+describe('separacionPara', () => {
+  it('con tapas grandes se separan más: entre vecinos queda media tapa', () => {
+    // Lomos cada 26 px y tapas de 520 px: 26 × (1 + s) = 260.
+    expect(separacionPara(520, 26)).toBeCloseTo(9)
+    expect(separacionPara(260, 26)).toBeCloseTo(4)
+  })
+  it('con pocos discos, hasta una tapa entera si entran en la pantalla', () => {
+    // 3 lomos cada 26 px, tapas de 260 px, pantalla de 844: sobra lugar para tapas enteras (26 × (1 + 9) = 260).
+    expect(separacionPara(260, 26, { cantidad: 3, ancho: 844 })).toBeCloseTo(9)
+    // Pantalla angosta: lo que entre, y nunca menos que media tapa.
+    expect(separacionPara(260, 26, { cantidad: 3, ancho: 500 })).toBeCloseTo((500 - 260) / 52 - 1 > 4 ? (500 - 260) / 52 - 1 : 4)
+    // Muchos discos: media tapa, como siempre.
+    expect(separacionPara(260, 26, { cantidad: 300, ancho: 844 })).toBeCloseTo(4)
+  })
+  it('nunca menos que el mínimo', () => {
+    expect(separacionPara(60, 26)).toBe(SEPARACION_MINIMA)
+    expect(separacionPara(300, 0)).toBe(SEPARACION_MINIMA)
   })
 })
 

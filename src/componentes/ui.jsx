@@ -78,8 +78,8 @@ const VISTAS_LISTA = [
 
 // Controles de la lista, al principio de la lista y sin quedar fijos: el encabezado es para las acciones de la pantalla.
 // A la izquierda, cuánto se ve y el orden actual (abre sus opciones); a la derecha, cuadrícula, lista o estante.
-// onVista(vista) con la elegida.
-export function BarraLista({ cantidad, orden, onOrden, vista, onVista }) {
+// onVista(vista) con la elegida. acciones: botones de la vista, antes del selector (pantalla completa en el estante).
+export function BarraLista({ cantidad, orden, onOrden, vista, onVista, acciones }) {
   return (
     <div className="flex min-h-12 items-center gap-2 border-b border-metal/40 pr-2 pl-4">
       <button type="button" onClick={onOrden} className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-left">
@@ -88,6 +88,7 @@ export function BarraLista({ cantidad, orden, onOrden, vista, onVista }) {
         </span>
         <IconoSiguiente className="size-4 shrink-0 rotate-90 text-suave" />
       </button>
+      {acciones}
       <div role="group" aria-label="Vista" className="flex shrink-0">
         {VISTAS_LISTA.map(({ valor, nombre, Icono }) => (
           <BotonCirculo

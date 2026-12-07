@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BarraLista, BotonCirculo, Boton, Fab, Hoja, Vacio } from '../componentes/ui.jsx'
 import Estante from '../componentes/Estante.jsx'
 import { ChipsGeneros } from '../componentes/Generos.jsx'
 import Guia from '../componentes/Guia.jsx'
 import Indice from '../componentes/Indice.jsx'
-import { IconoAjustes, IconoBuscar, IconoCerrar, IconoDado, IconoMas, IconoSiguiente } from '../componentes/Iconos.jsx'
+import { IconoAjustes, IconoBuscar, IconoCerrar, IconoDado, IconoMas, IconoPantallaCompleta, IconoSalirPantallaCompleta, IconoSiguiente } from '../componentes/Iconos.jsx'
 import { Grilla, Lista, TarjetaBanda, TarjetaDisco } from '../componentes/Tarjetas.jsx'
 import {
   AGRUPACIONES,
@@ -36,6 +36,8 @@ import { SLUG_FORMATO, navegar } from '../lib/router.js'
 import { CELULAR_APAISADO, useMedia } from '../lib/useMedia.js'
 
 const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+// Pantalla completa pedida con el botón del estante. Fuera del componente: sigue al ir al detalle de un disco y volver.
+let pantallaCompletaPedida = false
 const ALTO_CHIPS = 69 // la fila de chips: botón de 44 px, márgenes y borde
 
 export default function Inicio({ formato, busqueda, setBusqueda }) {
@@ -49,6 +51,11 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
   const buscando = busqueda.trim() !== ''
   const enEstante = vista === 'estante'
   const apaisado = useMedia(CELULAR_APAISADO)
+  const [pedida, setPedidaEstado] = useState(pantallaCompletaPedida)
+  const setPedida = (v) => {
+    pantallaCompletaPedida = v
+    setPedidaEstado(v)
+  }
 
   const cuenta = useMemo(() => contarPorFormato(discos), [discos])
   const items = useMemo(() => ordenarBandas(bandasDeFormato(bandas, discos, formato), orden), [bandas, discos, formato, orden])
@@ -98,8 +105,35 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
   }, [enEstante, buscando, resultados, visibles, secciones, sonDiscos, criterio, bandasPorId])
   const marcas = useMemo(() => marcasDeGuia(secuencia), [secuencia])
   const hayEstante = enEstante && !buscando && secuencia.length > 0
-  // Con el celular apaisado, el estante ocupa toda la pantalla (no al buscar: la búsqueda quedaría escondida).
-  const inmersivo = hayEstante && apaisado
+  // Con el celular apaisado, o con el botón de pantalla completa, el estante ocupa toda la pantalla (no al buscar: la
+  // búsqueda quedaría escondida).
+  const inmersivo = hayEstante && (apaisado || pedida)
+  // Donde el navegador lo permite, también su pantalla completa (sin barras); si no (iPhone), solo se esconde lo de la app.
+  const entrarPantallaCompleta = () => {
+    setPedida(true)
+    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
+  }
+  const salirPantallaCompleta = () => {
+    setPedida(false)
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  }
+  useEffect(() => {
+    if (!pedida) return
+    // Si el navegador sale de su pantalla completa (Escape, el gesto del sistema), la app sale también.
+    const alCambiar = () => {
+      if (!document.fullscreenElement) setPedida(false)
+    }
+    // Sin la pantalla completa del navegador, Escape sale igual (salvo con una capa abierta, que se cierra ella).
+    const alTeclear = (e) => {
+      if (e.key === 'Escape' && !document.fullscreenElement && !document.querySelector('dialog[open]')) setPedida(false)
+    }
+    document.addEventListener('fullscreenchange', alCambiar)
+    addEventListener('keydown', alTeclear)
+    return () => {
+      document.removeEventListener('fullscreenchange', alCambiar)
+      removeEventListener('keydown', alTeclear)
+    }
+  }, [pedida])
   const claveEstante = `estante:${formato}|${buscando ? 'busqueda' : `${agrupar}|${orden}|${elegidos.join(',')}`}`
 
   const irAFormato = (f) => {
@@ -190,7 +224,13 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
               {!online && ' · sin conexión'}
             </span>
           </p>
-          <Guia contenedor={estante} marcas={marcas} secuencia={secuencia} className="min-w-0 flex-1 pr-[env(safe-area-inset-right)]" />
+          <Guia contenedor={estante} marcas={marcas} secuencia={secuencia} className="min-w-0 flex-1" />
+          {pedida && (
+            <BotonCirculo etiqueta="Salir de pantalla completa" className="mr-[max(0.5rem,env(safe-area-inset-right))] border-transparent" onClick={salirPantallaCompleta}>
+              <IconoSalirPantallaCompleta />
+            </BotonCirculo>
+          )}
+          {!pedida && <span className="pr-[env(safe-area-inset-right)]" />}
         </div>
       )}
 
@@ -208,6 +248,13 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
             onOrden={() => setEligiendoOrden(true)}
             vista={vista}
             onVista={(v) => cambiar('vista', v)}
+            acciones={
+              hayEstante && (
+                <BotonCirculo etiqueta="Pantalla completa" className="border-transparent" onClick={entrarPantallaCompleta}>
+                  <IconoPantallaCompleta />
+                </BotonCirculo>
+              )
+            }
           />
         )}
         {chips.length > 0 && !inmersivo && <ChipsGeneros chips={chips} elegidos={elegidos} onAlternar={alternarGenero} />}
@@ -250,7 +297,7 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
         ) : hayEstante ? (
           <>
             {!inmersivo && <Guia contenedor={estante} marcas={marcas} secuencia={secuencia} />}
-            <Estante secuencia={secuencia} clave={claveEstante} contenedor={estante} bordesSeguros={inmersivo} />
+            <Estante secuencia={secuencia} clave={claveEstante} contenedor={estante} bordesSeguros={inmersivo} llenar={inmersivo} />
           </>
         ) : secciones.length > 0 ? (
           secciones.map((s) => (
