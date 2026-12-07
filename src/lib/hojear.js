@@ -5,7 +5,7 @@
 export const VELOCIDAD_PLENA = 1.6 // px/ms: con esto o más, el estante se abre del todo
 export const ANGULO_MAXIMO = 85 // grados: el del centro queda casi de frente
 export const ANGULO_BORDE = 0.75 // en los bordes giran un poco menos: casi todo lo visible muestra la tapa y el lomo queda finito
-export const ASOMA = 0.5 // con todo abierto, entre un disco y el siguiente se ve media tapa
+export const ASOMA = 0.8 // con todo abierto, de cada tapa se ve el 80 %: la siguiente apenas la tapa
 export const SEPARACION_MINIMA = 2.2 // con todo abierto, cada disco se aleja del centro al menos 2,2 veces su distancia
 export const CURVA = 0.7 // con todo abierto, profundidad de los bordes, en medias pantallas
 const SUBIDA = 80 // ms: abrir es rápido…
@@ -40,8 +40,10 @@ export function separacionPara(alto, paso, { cantidad = 0, ancho = 0 } = {}) {
 //   lado: de qué canto sale la tapa; siempre hacia el centro, así todas las tapas miran al medio.
 //   x, z: separación del centro y profundidad (la curva), en px.
 // El ángulo y la curva dependen de dónde se ve el disco ya separado, no de dónde estaba.
+// Se separan primero y giran después: la separación crece con la raíz de la apertura y el giro, lineal. Si crecieran
+// juntos, al empezar a deslizar (o deslizando despacio) las tapas girarían antes de tener lugar y quedarían encimadas.
 export function transformarPieza(d, mitad, apertura, separacion = SEPARACION_MINIMA) {
-  const x = d * separacion * apertura
+  const x = d * separacion * Math.sqrt(apertura)
   const u = mitad > 0 ? (d + x) / mitad : 0
   const lejos = Math.min(1, Math.abs(u))
   return {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANGULO_BORDE, ANGULO_MAXIMO, SEPARACION_MINIMA, VELOCIDAD_PLENA, aperturaDeVelocidad, primeroDesde, separacionPara, suavizar, transformarPieza } from './hojear.js'
+import { ANGULO_BORDE, ANGULO_MAXIMO, ASOMA, SEPARACION_MINIMA, VELOCIDAD_PLENA, aperturaDeVelocidad, primeroDesde, separacionPara, suavizar, transformarPieza } from './hojear.js'
 
 describe('aperturaDeVelocidad', () => {
   it('quieto, cerrado; más rápido, más abierto; tope en 1; igual para los dos lados', () => {
@@ -57,24 +57,27 @@ describe('transformarPieza', () => {
     expect(borde).toBeLessThan(centro)
     expect(transformarPieza(-120, 400, 1).z).toBeCloseTo(borde)
   })
-  it('a medio abrir, a mitad de camino', () => {
+  it('a medio abrir: gira la mitad, pero ya se separó más de la mitad', () => {
     expect(transformarPieza(0, 400, 0.5).angulo).toBeCloseTo(ANGULO_MAXIMO / 2)
+    const lleno = transformarPieza(20, 400, 1, 4).x
+    expect(transformarPieza(20, 400, 0.25, 4).x).toBeCloseTo(lleno / 2)
+    expect(transformarPieza(20, 400, 0.5, 4).x).toBeGreaterThan(lleno * 0.7)
   })
 })
 
 describe('separacionPara', () => {
-  it('con tapas grandes se separan más: entre vecinos queda media tapa', () => {
-    // Lomos cada 26 px y tapas de 520 px: 26 × (1 + s) = 260.
-    expect(separacionPara(520, 26)).toBeCloseTo(9)
-    expect(separacionPara(260, 26)).toBeCloseTo(4)
+  it('con tapas grandes se separan más: entre vecinos queda ASOMA de tapa', () => {
+    // Lomos cada 26 px y tapas de 520 px: 26 × (1 + s) = ASOMA × 520.
+    expect(separacionPara(520, 26)).toBeCloseTo((ASOMA * 520) / 26 - 1)
+    expect(separacionPara(520, 26)).toBeGreaterThan(separacionPara(260, 26))
   })
   it('con pocos discos, hasta una tapa entera si entran en la pantalla', () => {
     // 3 lomos cada 26 px, tapas de 260 px, pantalla de 844: sobra lugar para tapas enteras (26 × (1 + 9) = 260).
     expect(separacionPara(260, 26, { cantidad: 3, ancho: 844 })).toBeCloseTo(9)
-    // Pantalla angosta: lo que entre, y nunca menos que media tapa.
-    expect(separacionPara(260, 26, { cantidad: 3, ancho: 500 })).toBeCloseTo((500 - 260) / 52 - 1 > 4 ? (500 - 260) / 52 - 1 : 4)
-    // Muchos discos: media tapa, como siempre.
-    expect(separacionPara(260, 26, { cantidad: 300, ancho: 844 })).toBeCloseTo(4)
+    // Pantalla angosta: lo que entre, y nunca menos que ASOMA de tapa.
+    expect(separacionPara(260, 26, { cantidad: 3, ancho: 500 })).toBeCloseTo(separacionPara(260, 26))
+    // Muchos discos: ASOMA de tapa, como siempre.
+    expect(separacionPara(260, 26, { cantidad: 300, ancho: 844 })).toBeCloseTo(separacionPara(260, 26))
   })
   it('nunca menos que el mínimo', () => {
     expect(separacionPara(60, 26)).toBe(SEPARACION_MINIMA)

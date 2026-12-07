@@ -57,3 +57,4 @@
 - [ ] 8.5 Probar en la computadora y en el celular: pantalla completa, entrar y salir, hojear con un estante alto (fluidez y separación).
 - [x] 8.6 Pocos discos: arrastrar sobre el estante hojea aunque no haya scroll, sin sacar el disco al soltar, y los lomos centrados. El CD junto a vinilos al 75 % del alto.
 - [ ] 8.7 Probar en el celular una banda con pocos discos y los dos formatos.
+- [x] 8.8 Más espacio al hojear: de cada tapa se ve el 80 %, y se separan antes de girar (raíz de la apertura).
