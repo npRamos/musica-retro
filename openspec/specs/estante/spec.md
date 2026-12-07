@@ -97,7 +97,7 @@ Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía 
 - **THEN** no aparece el índice al costado derecho
 
 ### Requirement: Hojear al desplazar
-Quieto, el estante SHALL mostrar los lomos rectos. Al arrastrarlo (con el dedo, el mouse o la rueda), SHALL abrirse: los discos se separan lo suficiente para que entre una tapa entre vecinos, se inclinan y muestran su tapa, y el estante se curva. Mientras se pasa, ninguna tapa MUST quedar de frente: todas van inclinadas hacia el mismo lado. Con el dedo apretado y quieto un momento, la tapa del medio SHALL ponerse de frente, con las de los costados mirando hacia ella. Abrirse y cerrarse MUST ser animaciones lentas, con aceleración y frenado (ease in-out). Abierto, las tapas MUST seguir al dedo, sin moverse más rápido que él. Al soltar, el estante SHALL seguir de largo y frenar, y después cerrarse sin que se mueva lo que está en el medio. Tocar un lomo sin arrastrar MUST sacar ese disco sin mover nada; arrastrar MUST NOT sacar un disco; tocar mientras el estante se mueve o está abierto MUST solo frenarlo. La guía MUST resaltar siempre el tramo de lo que se ve en el medio, también mientras se hojea. Con movimiento reducido, MUST NOT hojearse.
+Quieto, el estante SHALL mostrar los lomos rectos. Al arrastrarlo (con el dedo, el mouse o la rueda), SHALL abrirse: los discos se separan lo suficiente para que entre una tapa entre vecinos, se inclinan y muestran su tapa, y el estante se curva. Mientras se pasa, ninguna tapa MUST quedar de frente: todas van inclinadas hacia el mismo lado. Con el dedo apretado y quieto un momento, la tapa del medio SHALL ponerse de frente, con las de los costados mirando hacia ella. Al soltar, MUST seguir de frente mientras el estante se cierra; solo volver a moverlo la inclina otra vez. Abrirse y cerrarse MUST ser animaciones lentas, con aceleración y frenado (ease in-out). Abierto, las tapas MUST seguir al dedo, sin moverse más rápido que él. Al soltar, el estante SHALL seguir de largo y frenar, y después cerrarse sin que se mueva lo que está en el medio. Tocar un lomo sin arrastrar MUST sacar ese disco sin mover nada; arrastrar MUST NOT sacar un disco; tocar una vez mientras el estante se mueve o está abierto MUST solo frenarlo (el doble toque sobre una tapa casi de frente saca el disco: ver "Sacar un disco del estante"). La guía MUST resaltar siempre el tramo de lo que se ve en el medio, también mientras se hojea. Con movimiento reducido, MUST NOT hojearse.
 
 #### Scenario: Arrastrar
 - **WHEN** la usuaria arrastra el estante con el dedo
@@ -105,7 +105,7 @@ Quieto, el estante SHALL mostrar los lomos rectos. Al arrastrarlo (con el dedo, 
 
 #### Scenario: Detenerse con el dedo apretado
 - **WHEN** la usuaria, arrastrando, deja el dedo apretado y quieto un momento
-- **THEN** la tapa del medio gira de a poco hasta quedar de frente, y al volver a mover se inclina otra vez
+- **THEN** la tapa del medio gira de a poco hasta quedar de frente, sigue de frente al soltar mientras el estante se cierra, y al volver a mover se inclina otra vez
 
 #### Scenario: Soltar
 - **WHEN** la usuaria suelta el estante
@@ -136,11 +136,19 @@ Quieto, el estante SHALL mostrar los lomos rectos. Al arrastrarlo (con el dedo, 
 - **THEN** los lomos se desplazan rectos, sin seguir de largo
 
 ### Requirement: Sacar un disco del estante
-Tocar un lomo SHALL sacar ese disco del estante y mostrar, en una capa sobre el estante, su tapa grande, la banda, el título, el año, el formato, las copias y "Ver disco". Tocar la tapa o "Ver disco" MUST abrir el detalle del disco. Al volver del detalle, el estante MUST estar en la misma posición. Con la capa abierta, deslizar hacia un costado SHALL pasar al disco anterior o siguiente del estante. La capa MUST comportarse como las demás capas (atrás, Escape, tocar fuera y la ✕ la cierran, y no suma historial). Con movimiento reducido, MUST NOT haber animación del lomo.
+Tocar un lomo, o tocar dos veces seguidas una tapa casi de frente con el estante abierto, SHALL sacar ese disco del estante y mostrar, en una capa sobre el estante, su tapa grande, la banda, el título, el año, el formato, las copias y "Ver disco". Tocar la tapa o "Ver disco" MUST abrir el detalle del disco. Al volver del detalle, el estante MUST estar en la misma posición. Con la capa abierta, deslizar hacia un costado SHALL pasar al disco anterior o siguiente del estante. La capa MUST comportarse como las demás capas (atrás, Escape, tocar fuera y la ✕ la cierran, y no suma historial). Con movimiento reducido, MUST NOT haber animación del lomo.
 
 #### Scenario: Sacar un disco
 - **WHEN** la usuaria toca el lomo de "Rust in Peace"
 - **THEN** el lomo sale del estante y aparece la tapa de "Rust in Peace" con "Megadeth", "1990", el formato y "Ver disco"
+
+#### Scenario: Doble toque sobre una tapa de frente
+- **WHEN** la usuaria hojea, se detiene con "Rust in Peace" de frente y toca dos veces seguidas su tapa
+- **THEN** aparece la capa de "Rust in Peace" con "Ver disco"
+
+#### Scenario: Doble toque sobre una tapa inclinada
+- **WHEN** con el estante abierto, la usuaria toca dos veces seguidas una tapa que no está casi de frente
+- **THEN** no se saca ningún disco
 
 #### Scenario: Ir al detalle y volver
 - **WHEN** la usuaria saca "Rust in Peace", toca "Ver disco" y usa atrás
