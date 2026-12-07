@@ -9,8 +9,12 @@ import { supabase } from './supabase.js'
 // indice: si se muestra el índice al costado de las listas largas (manija y marcas).
 // generosFiltro: los géneros elegidos para filtrar la lista por género; vacío, se ve toda.
 const POR_DEFECTO = { tema: 'sistema', acento: 'violeta', vista: 'grilla', agrupar: 'bandas', orden: 'az', ordenBanda: 'anio', formato: 'vinilo', sorteoFormato: 'todos', sorteoGeneros: [], sorteoSonido: true, indice: true, generosFiltro: [] }
+// Cómo se ven las listas (la pantalla principal y la ficha de la banda).
+export const VISTAS = ['grilla', 'lista', 'estante']
 const oyentes = new Set()
 let estado = { ...POR_DEFECTO, ...leer('preferencias', {}) }
+// Una vista desconocida (por ejemplo, si se deja de ofrecer una) cae en la cuadrícula.
+if (!VISTAS.includes(estado.vista)) estado.vista = POR_DEFECTO.vista
 // indice fue 'completo' | 'manija' | 'no' por un día: pasa a sí o no.
 if (typeof estado.indice === 'string') estado.indice = estado.indice !== 'no'
 

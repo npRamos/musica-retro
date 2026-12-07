@@ -1,0 +1,155 @@
+## ADDED Requirements
+
+### Requirement: Vista estante
+Además de cuadrícula y lista, la pantalla principal y la ficha de la banda SHALL ofrecer la vista "Estante". El cambio de vista de la barra de la lista MUST ofrecer las tres vistas y marcar la actual. La elección SHALL recordarse en el dispositivo, como las demás vistas. En el estante, la barra MUST contar discos, aunque se muestre por banda o por género.
+
+#### Scenario: Elegir el estante
+- **WHEN** la usuaria elige "Estante" en la barra de la pestaña "Vinilos"
+- **THEN** los vinilos se ven como lomos en una fila horizontal, y la barra muestra, por ejemplo, "214 discos · A → Z"
+
+#### Scenario: Recordar la vista
+- **WHEN** la usuaria eligió el estante y vuelve a abrir la app
+- **THEN** la pestaña se muestra como estante
+
+#### Scenario: Estante en la ficha
+- **WHEN** la vista elegida es el estante y la usuaria entra a la ficha de Soda Stereo
+- **THEN** los discos de la ficha se ven como lomos, en el orden de la banda
+
+### Requirement: Lomos
+En el estante, cada disco SHALL verse como un lomo vertical del color de su tapa, con la banda y el título escritos en vertical. El texto MUST tener al menos 4,5:1 de contraste con el color del lomo, y lo que no entra MUST cortarse con "…". Un disco sin tapa, o sin color calculado todavía, MUST tomar un tono sobrio que depende de la banda y el título. El lomo de un vinilo MUST ser más angosto que el de un CD. Cuando hay vinilos y CDs en el mismo estante, el lomo del CD MUST ser más bajo, apoyado abajo. Cada lomo MUST poder leerse con un lector de pantalla como banda, título, año y formato.
+
+#### Scenario: Color de la tapa
+- **WHEN** la tapa de "Signos" es mayormente blanca
+- **THEN** su lomo es blanco, con el texto oscuro
+
+#### Scenario: Tapa oscura
+- **WHEN** la tapa de "Master of Puppets" es mayormente oscura
+- **THEN** su lomo es oscuro, con el texto claro
+
+#### Scenario: Sin tapa
+- **WHEN** un disco no tiene tapa
+- **THEN** su lomo tiene un tono sobrio, el mismo cada vez que se abre la app
+
+#### Scenario: Vinilos y CDs juntos
+- **WHEN** la usuaria ve la ficha de Soda Stereo en "Todos" como estante y tiene "Signos" en vinilo y en CD
+- **THEN** ve dos lomos de "Signos" juntos: el del vinilo alto y angosto, y el del CD más bajo y más ancho
+
+#### Scenario: Título largo
+- **WHEN** el título no entra en el lomo
+- **THEN** se corta con "…"
+
+### Requirement: Orden y separadores del estante
+El estante SHALL mostrar los discos en el orden que corresponde a "Mostrar" y "Ordenar":
+- **Por banda:** las bandas en el orden elegido y, dentro de cada una, sus discos por año (los discos sin año al final) y título, con un espacio angosto entre bandas.
+- **Por género:** las secciones de género en el orden de la cuadrícula, con cada disco en la sección de cada género de su banda.
+- **Todos los discos:** los discos en el orden elegido.
+
+El filtro por género MUST aplicarse igual que en la cuadrícula. Entre tramos, el estante SHALL mostrar separadores con su marca: la letra, el mes o el género, según el orden y la agrupación, con las mismas reglas que el índice. Al buscar, el estante MUST mostrar los resultados sin separadores. En la ficha de la banda, el estante MUST NOT mostrar separadores.
+
+#### Scenario: Por banda, A → Z
+- **WHEN** la vista es "Por banda", A → Z, y la usuaria tiene en vinilo "Holy Diver" (1983) y "The Last in Line" (1984) de Dio, y "Rust in Peace" de Megadeth
+- **THEN** el estante muestra el separador "D", los dos lomos de Dio en ese orden, después el separador "M" y el lomo de Megadeth
+
+#### Scenario: Por género
+- **WHEN** la vista es "Por género" y Megadeth tiene "thrash metal" y "heavy metal"
+- **THEN** los discos de Megadeth aparecen después del separador "heavy metal" y también después del separador "thrash metal"
+
+#### Scenario: Última compra
+- **WHEN** el orden es "Última compra"
+- **THEN** los separadores son meses, como "dic 2026" y "nov 2026", y el disco cargado más recientemente es el primer lomo
+
+#### Scenario: Con filtro de género
+- **WHEN** la lista está filtrada por "thrash metal"
+- **THEN** el estante solo muestra los discos de bandas con ese género
+
+#### Scenario: Buscando
+- **WHEN** la usuaria busca "signos" con la vista estante
+- **THEN** el estante muestra los lomos de los resultados, sin separadores ni guía
+
+### Requirement: Guía del estante
+Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía con las marcas de los separadores, en el mismo orden. Las marcas MUST verse redondas, como en el índice. La marca del tramo que se está viendo MUST resaltarse y actualizarse al desplazar el estante. Si las marcas no entran a lo ancho, la guía MUST mantener visible la resaltada. Tocar una marca MUST llevar el estante a su separador. Arrastrar sobre la guía SHALL recorrer el estante y mostrar la marca donde se está. Con menos de dos marcas, la guía MUST NOT mostrarse. En el estante, el índice al costado MUST NOT aparecer.
+
+#### Scenario: Tramo actual
+- **WHEN** la usuaria desplaza el estante hasta los discos de bandas con D
+- **THEN** la "D" de la guía queda resaltada
+
+#### Scenario: Ir a una letra
+- **WHEN** la usuaria toca la "S" en la guía
+- **THEN** el estante se desplaza hasta el separador "S"
+
+#### Scenario: Recorrer arrastrando
+- **WHEN** la usuaria arrastra el dedo sobre la guía de izquierda a derecha
+- **THEN** el estante se desplaza a la par y una burbuja muestra la marca donde está
+
+#### Scenario: Géneros
+- **WHEN** la vista es "Por género"
+- **THEN** la guía muestra los nombres de los géneros
+
+#### Scenario: Una sola marca
+- **WHEN** todos los discos del estante caen bajo la misma marca
+- **THEN** no se muestra la guía
+
+#### Scenario: Sin índice vertical
+- **WHEN** la vista es el estante y la usuaria lo desplaza
+- **THEN** no aparece el índice al costado derecho
+
+### Requirement: Sacar un disco del estante
+Tocar un lomo SHALL sacar ese disco del estante y mostrar, en una capa sobre el estante, su tapa grande, la banda, el título, el año, el formato, las copias y "Ver disco". Tocar la tapa o "Ver disco" MUST abrir el detalle del disco. Al volver del detalle, el estante MUST estar en la misma posición. Con la capa abierta, deslizar hacia un costado SHALL pasar al disco anterior o siguiente del estante. La capa MUST comportarse como las demás capas (atrás, Escape, tocar fuera y la ✕ la cierran, y no suma historial). Con movimiento reducido, MUST NOT haber animación del lomo.
+
+#### Scenario: Sacar un disco
+- **WHEN** la usuaria toca el lomo de "Rust in Peace"
+- **THEN** el lomo sale del estante y aparece la tapa de "Rust in Peace" con "Megadeth", "1990", el formato y "Ver disco"
+
+#### Scenario: Ir al detalle y volver
+- **WHEN** la usuaria saca "Rust in Peace", toca "Ver disco" y usa atrás
+- **THEN** vuelve al estante, en la misma posición
+
+#### Scenario: Hojear con la capa abierta
+- **WHEN** con "Rust in Peace" afuera, la usuaria desliza hacia la izquierda
+- **THEN** la capa muestra el disco del lomo siguiente
+
+#### Scenario: Guardar el disco
+- **WHEN** la usuaria usa atrás con un disco afuera
+- **THEN** el disco vuelve al estante y la pantalla queda igual
+
+#### Scenario: Movimiento reducido
+- **WHEN** el sistema operativo pide reducir el movimiento y la usuaria toca un lomo
+- **THEN** la capa aparece sin animar el lomo
+
+### Requirement: Estante apaisado
+En un celular apaisado, con la vista estante, la pantalla principal SHALL ocupar toda la pantalla con el estante. Se esconden el encabezado, la búsqueda, las pestañas, la barra, los chips de género y el botón de agregar. Arriba MUST quedar una línea con el formato, el orden y la agrupación (por ejemplo "Vinilos · A → Z · por banda") y la guía. El estante MUST respetar los bordes seguros de la pantalla. Al volver a vertical, la pantalla MUST verse como antes, en el mismo tramo del estante. En una computadora, el estante MUST NOT pasar a pantalla completa.
+
+#### Scenario: Girar el celular
+- **WHEN** la usuaria está en el estante de "Vinilos" y gira el celular
+- **THEN** el estante ocupa toda la pantalla, con "Vinilos · A → Z · por banda" y la guía arriba
+
+#### Scenario: Volver a vertical
+- **WHEN** la usuaria está en la "M" con el celular apaisado y lo vuelve a vertical
+- **THEN** ve el encabezado, las pestañas y la barra, con el estante en la "M"
+
+#### Scenario: Computadora
+- **WHEN** la usuaria usa la app en una ventana ancha de computadora
+- **THEN** el estante se ve con el encabezado y las pestañas, como en vertical
+
+### Requirement: Color de cada lomo
+El sistema SHALL calcular el color de un disco a partir de su tapa, como el color dominante, y guardarlo con el disco en la base, para que todos los dispositivos lo vean sin calcularlo. El color MUST calcularse al guardar una tapa nueva, por cualquier camino (alta, edición, sumar copia o completar), y MUST borrarse al quitar la tapa. Los discos que tienen tapa y no tienen color SHALL completarse en segundo plano cuando hay conexión, sin bloquear el uso de la app. Si el color de un disco no se puede calcular, MUST reintentarse en la próxima sincronización. Sin conexión, el estante MUST mostrarse con los colores ya guardados.
+
+#### Scenario: Tapa nueva
+- **WHEN** la usuaria agrega un disco con tapa
+- **THEN** el disco queda guardado con el color de su tapa, y su lomo tiene ese color en todos los dispositivos
+
+#### Scenario: Reemplazar la tapa
+- **WHEN** la usuaria reemplaza la tapa de "Signos" por otra de otro color
+- **THEN** el lomo de "Signos" pasa al color de la tapa nueva
+
+#### Scenario: Discos cargados antes
+- **WHEN** la usuaria abre la app con conexión por primera vez después del cambio y tiene 200 discos con tapa
+- **THEN** la app se usa normalmente mientras los lomos pasan de su tono al color de su tapa
+
+#### Scenario: Sin conexión
+- **WHEN** la usuaria abre el estante sin conexión
+- **THEN** los lomos se ven con los colores guardados, y los que no tienen color, con su tono
+
+#### Scenario: Falla al leer una tapa
+- **WHEN** no se puede leer la tapa de un disco para calcular su color
+- **THEN** el lomo usa su tono, y el color se vuelve a intentar en la próxima sincronización

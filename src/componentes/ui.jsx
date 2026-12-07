@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import { volver } from '../lib/router.js'
-import { IconoAtras, IconoGrilla, IconoLista, IconoSiguiente } from './Iconos.jsx'
+import { IconoAtras, IconoEstante, IconoGrilla, IconoLista, IconoSiguiente } from './Iconos.jsx'
 
 const VARIANTES = {
   primario: 'bg-acento text-sobre-acento shadow-[3px_3px_0_0_var(--metal)] active:translate-x-px active:translate-y-px active:shadow-[2px_2px_0_0_var(--metal)]',
@@ -70,8 +70,15 @@ export function Encabezado({ titulo, subtitulo, atras, display = true, acciones 
   )
 }
 
+const VISTAS_LISTA = [
+  { valor: 'grilla', nombre: 'cuadrícula', Icono: IconoGrilla },
+  { valor: 'lista', nombre: 'lista', Icono: IconoLista },
+  { valor: 'estante', nombre: 'estante', Icono: IconoEstante },
+]
+
 // Controles de la lista, al principio de la lista y sin quedar fijos: el encabezado es para las acciones de la pantalla.
-// A la izquierda, cuánto se ve y el orden actual (abre sus opciones); a la derecha, cuadrícula o lista.
+// A la izquierda, cuánto se ve y el orden actual (abre sus opciones); a la derecha, cuadrícula, lista o estante.
+// onVista(vista) con la elegida.
 export function BarraLista({ cantidad, orden, onOrden, vista, onVista }) {
   return (
     <div className="flex min-h-12 items-center gap-2 border-b border-metal/40 pr-2 pl-4">
@@ -81,9 +88,20 @@ export function BarraLista({ cantidad, orden, onOrden, vista, onVista }) {
         </span>
         <IconoSiguiente className="size-4 shrink-0 rotate-90 text-suave" />
       </button>
-      <BotonCirculo etiqueta={vista === 'grilla' ? 'Ver como lista' : 'Ver como cuadrícula'} className="border-transparent" onClick={onVista}>
-        {vista === 'grilla' ? <IconoLista /> : <IconoGrilla />}
-      </BotonCirculo>
+      <div role="group" aria-label="Vista" className="flex shrink-0">
+        {VISTAS_LISTA.map(({ valor, nombre, Icono }) => (
+          <BotonCirculo
+            key={valor}
+            etiqueta={`Ver como ${nombre}`}
+            activo={vista === valor}
+            aria-pressed={vista === valor}
+            className={vista === valor ? '' : 'border-transparent'}
+            onClick={() => onVista(valor)}
+          >
+            <Icono />
+          </BotonCirculo>
+        ))}
+      </div>
     </div>
   )
 }

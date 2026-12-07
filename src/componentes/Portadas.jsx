@@ -4,7 +4,7 @@ import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { IconoFormato } from './Iconos.jsx'
 
 // Tonos sobrios para las tarjetas sin imagen: acero, óxido, musgo, ciruela, ceniza.
-const TONOS = ['#8a8f98', '#9c5b3a', '#5c6b5a', '#6b5a7a', '#7d7470']
+export const TONOS = ['#8a8f98', '#9c5b3a', '#5c6b5a', '#6b5a7a', '#7d7470']
 
 const AJUSTES = { cover: 'object-cover', contain: 'object-contain' }
 

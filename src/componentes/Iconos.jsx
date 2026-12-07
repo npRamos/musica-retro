@@ -78,6 +78,15 @@ export const IconoLista = (p) => (
   </Icono>
 )
 
+// Lomos en una repisa: tres derechos y uno apoyado.
+export const IconoEstante = (p) => (
+  <Icono {...p}>
+    <path d="M3 20h18" />
+    <path d="M5 20V6h3v14M9.5 20V8h3v12" />
+    <path d="m14 9.3 2.9-.8 3.1 11.5" />
+  </Icono>
+)
+
 export const IconoOrden = (p) => (
   <Icono {...p}>
     <path d="M7 4v16M3.5 7.5 7 4l3.5 3.5" />

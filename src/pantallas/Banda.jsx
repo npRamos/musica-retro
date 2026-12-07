@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { AccionesTexto } from '../componentes/Compartir.jsx'
+import Estante from '../componentes/Estante.jsx'
 import { FilaGeneros } from '../componentes/Generos.jsx'
 import { BarraLista, Boton, BotonCirculo, Dialogo, Encabezado, Fab, Hoja, Segmentado, Vacio } from '../componentes/ui.jsx'
 import { IconoCompartir, IconoDeseado, IconoEditar, IconoMas, IconoSiguiente } from '../componentes/Iconos.jsx'
@@ -8,6 +9,7 @@ import { BadgeFormato, Grilla, Lista, TarjetaDisco } from '../componentes/Tarjet
 import { NOMBRE_FORMATO, ORDENES_BANDA, discosDeBanda, ordenarDiscos, resumenDeBanda, titulosDeBanda, verDeFicha } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { pendientesDeBanda, rutaCargar } from '../lib/deseados.js'
+import { lomosDeFicha } from '../lib/estante.js'
 import { textoBanda } from '../lib/exportar.js'
 import { usePreferencias } from '../lib/preferencias.js'
 import { SLUG_FORMATO, navegar } from '../lib/router.js'
@@ -47,6 +49,8 @@ export default function Banda({ id, formato, ver: verPedido }) {
     [discos, id],
   )
   const pendientes = useMemo(() => pendientesDeBanda(deseados, id, ver), [deseados, id, ver])
+  // Estante: los discos del selector en el orden de la ficha, sin separadores ni guía.
+  const secuencia = useMemo(() => (vista === 'estante' ? lomosDeFicha(items, banda) : []), [vista, items, banda])
 
   if (!banda) {
     return (
@@ -114,10 +118,12 @@ export default function Banda({ id, formato, ver: verPedido }) {
             orden={ORDENES_BANDA[orden]}
             onOrden={() => setEligiendoOrden(true)}
             vista={vista}
-            onVista={() => cambiar('vista', vista === 'grilla' ? 'lista' : 'grilla')}
+            onVista={(v) => cambiar('vista', v)}
           />
         )}
-        {items.length ? (
+        {items.length && vista === 'estante' ? (
+          <Estante secuencia={secuencia} clave={`estante:banda/${id}|${ver}|${orden}`} />
+        ) : items.length ? (
           <Contenedor>
             {items.map(({ clave, discos: [primero, ...resto] }) => (
               <TarjetaDisco

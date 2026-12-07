@@ -1,0 +1,148 @@
+## Context
+
+**Lo que ya existe y se reusa:**
+- `Inicio.jsx` calcula lo que se lista según `agrupar` (bandas, géneros, discos), `orden` y `generosFiltro`. Los helpers están en `catalogo.js`: `ordenarBandas`, `ordenarDiscos`, `agruparPorGenero`, `seccionesPorOrden`, `filtrarPorGenero` y `buscar`.
+- `indice.js` decide las marcas: `criterioDe(orden, agrupar)` devuelve letra, mes o `null` (por género, las marcas son los títulos de sección); `marcaDe` y `primerasMarcas`.
+- `Indice.jsx` es el índice vertical. Se guía por `data-marca` en el DOM.
+- `PortadaBanda` usa `TONOS` y `tonoDe(nombre)` para las tarjetas sin imagen.
+- `Batea.jsx` precarga las tapas con `crossOrigin = 'anonymous'` y respeta `prefers-reduced-motion`.
+- `sincronizar` firma todas las imágenes y las precarga en segundo plano (`precargarImagenes`). El service worker las guarda con `CacheFirst`. Las tapas, en la práctica, ya están en el dispositivo.
+- `ponerImagen(disco, 'tapa_path', blob)` en `catalogoContexto.jsx` es el único camino por el que se guarda una tapa: alta, edición, sumar copia y completar.
+- `vista` es una preferencia compartida por la pantalla principal y la de banda.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Recorrer la colección como en un estante, reconociendo los discos por el color.
+- Que el estante respete todo lo que ya se eligió: formato, mostrar, ordenar, filtro y búsqueda.
+- Que funcione sin conexión y sin bajar imágenes para dibujar los lomos.
+- Que sea fluido con cientos de discos en un celular de gama media.
+
+**Non-Goals:**
+- Las tapas inclinadas en 3D que se hojean con el dedo (segunda vuelta).
+- Elegir a mano el color de un lomo.
+- Un lomo por copia: es un lomo por disco, y la cantidad de copias se ve al sacarlo.
+- El índice vertical en el estante: lo reemplaza la guía.
+
+## Decisions
+
+### Qué es un lomo y en qué orden van
+
+Un lomo es una fila de `discos`. `src/lib/estante.js` arma una secuencia plana `[{ tipo: 'separador', marca } | { tipo: 'lomo', disco, banda, nuevaBanda }]` a partir de la misma lista que ve la pantalla:
+
+| Mostrar | Secuencia de lomos | Separadores |
+|---|---|---|
+| Por banda | las bandas en el orden elegido; dentro de cada una, sus discos por año (como "Todos los discos" A→Z) | las marcas de `criterioDe`: letra, mes o género principal. Entre bandas, un espacio angosto (`nuevaBanda`) |
+| Por género | cada sección de `agruparPorGenero`, y dentro, igual que "Por banda". Un disco aparece en cada género de su banda, como en la cuadrícula | el nombre del género |
+| Todos los discos | `ordenarDiscos(…, orden)` | las marcas de `criterioDe` |
+
+- **El filtro por género** se aplica igual que en la cuadrícula, y los chips se siguen viendo en vertical.
+- **Al buscar,** el estante muestra los resultados sin separadores ni guía.
+- **En la ficha de la banda,** los lomos son los discos del selector en el orden de la banda, sin separadores ni guía. En "Todos", un título que está en los dos formatos tiene dos lomos, uno al lado del otro.
+- **La barra** cuenta lomos: "214 discos".
+
+Los separadores son elementos de la secuencia, no decoración, para que la guía los encuentre por posición (`offsetLeft`), igual que el índice usa `data-marca`.
+
+### Forma del lomo
+
+```
+ vinilo (solo vinilos)       CD (solo CDs)          mezclados (ficha, Todos)
+ ┌──┐┌──┐┌──┐               ┌───┐┌───┐┌───┐         ┌──┐     ┌──┐
+ │SO││SO││SU│               │ D ││ M ││ M │         │  │┌───┐│  │
+ │DA││DA││MO│               │ I ││ E ││ E │         │  ││CD ││  │
+ │· ││· ││· │               │ O ││ G ││ G │         │  ││   ││  │
+ │Si││Do││Fi│               └───┘└───┘└───┘         └──┘└───┘└──┘
+ └──┘└──┘└──┘                ancho ≈ 1,4× vinilo    el CD mide ≈ 45 % del alto
+ alto = alto del estante                              apoyado abajo
+```
+
+- **Ancho:** 24 px el vinilo y 34 px el CD. Es el mínimo para leer el texto vertical, no la proporción real.
+- **Alto:** el disponible, entre 220 y 520 px. Con los dos formatos juntos, el CD mide el 45 % del alto, como un estuche junto a un LP.
+- **Texto:** vertical (`writing-mode: vertical-rl`), de arriba hacia abajo. Primero la banda, en la fuente `etiqueta`, y después el título, en peso normal. Lo que no entra se corta con "…".
+- **Color del texto:** blanco o casi negro, el de mayor contraste con el fondo, con un mínimo de 4,5:1. Va calculado en `color.js` y no se guarda.
+- **Sin tapa o sin color:** `TONOS[tonoDe(banda.nombre + titulo)]`.
+- **Detalles:** un borde de 1 px en `metal` y un leve degradé vertical para que se lea como cartón. Nada de sombras pesadas.
+- **Accesibilidad:** cada lomo es un `<button>` con `aria-label="Soda Stereo, Signos, 1986, vinilo"`.
+
+### Color del lomo: se guarda en la base
+
+**Migración:** `alter table discos add column color text check (color ~ '^#[0-9a-f]{6}$')`. Se lee en `sincronizar` y se guarda en la caché del catálogo. La caché vieja sin `color` se tolera.
+
+**Cálculo** (`color.js`, función pura sobre RGBA para poder testearla):
+1. Dibujar la tapa en un canvas de 32×32.
+2. Hacer un histograma con 4 bits por canal, ignorando los píxeles transparentes.
+3. Tomar el bin con más píxeles y devolver el promedio de sus píxeles como `#rrggbb`.
+
+Se toma el color dominante y no el promedio porque el promedio de una tapa con mucho contraste da un gris barroso. Los lomos de verdad suelen tener el color de fondo de la tapa, que es el dominante.
+
+**Cuándo se calcula:**
+- **Tapa nueva:** en `ponerImagen` con campo `tapa_path`, a partir del blob ya procesado. Se guarda junto con `tapa_path` en el mismo `update`. Al quitar la tapa, `color = null`.
+- **Discos que ya tienen tapa:** después de `sincronizar`, si hay conexión y alguno tiene `tapa_path` y no tiene `color`, se completan en segundo plano (`requestIdleCallback`), de a 2 en paralelo. La tapa sale de la caché de imágenes. Se guarda con un `update` por disco y se actualiza el estado local sin volver a sincronizar. Lo puede hacer cualquier miembro: si dos lo hacen a la vez, escriben lo mismo.
+- **Si una tapa no se puede leer** (falla la red o el canvas), el disco queda sin color y se reintenta en la próxima sincronización. Mientras tanto, el lomo usa su tono.
+
+**Alternativas descartadas:**
+- Calcularlo en cada dispositivo y guardarlo en la caché local: cada dispositivo repite el trabajo, y un dispositivo nuevo ve los lomos grises hasta terminar.
+- Calcularlo en la base: Postgres no decodifica imágenes, y una Edge Function es otra pieza que mantener.
+
+### La guía
+
+`Guia.jsx` es una fila horizontal arriba del estante:
+
+```
+ ┌──────────────────────────────────────────────────────────┐
+ │ #  A  B  C (D) E  F  G  H  I  J  K  L  M  N  O  P  Q  R  S │  ← marcas en píldora/círculo (como el índice)
+ └──────────────────────────────────────────────────────────┘
+       la (D) resaltada = el tramo que está a la izquierda de la pantalla
+```
+
+- **Marcas:** las mismas del índice, una por separador y en el mismo orden. Las letras van en círculo y los géneros y meses en píldora, como el índice y los chips.
+- **Resaltado:** la marca del último separador que pasó el borde izquierdo de la pantalla. Se actualiza con el scroll en un `requestAnimationFrame`, sin re-render por píxel.
+- **Tocar** una marca desplaza el estante hasta que su separador queda en el borde izquierdo, con `scrollTo({ behavior: 'smooth' })`, o instantáneo con movimiento reducido.
+- **Arrastrar** sobre la guía recorre el estante de forma proporcional y muestra una burbuja con la marca, como la manija del índice.
+- **Si las marcas no entran:** la guía se desplaza sola para mantener visible la resaltada.
+- **Con menos de dos marcas,** no se muestra la guía.
+- **En el estante no se muestra el índice vertical.** La preferencia de Ajustes sigue valiendo para la cuadrícula y la lista.
+
+### Sacar un disco
+
+- **Tocar un lomo** lo sube un 30 % de su alto con una transición corta, y abre sobre el estante una **capa** con la tapa grande, la banda, el título, el año, el formato, las copias y "Ver disco". Es una capa como las demás: atrás, Escape, tocar fuera y la ✕ la cierran, y no suma historial.
+- **Tocar la tapa o "Ver disco"** abre el detalle (salto hacia abajo, como tocar una tarjeta). Al volver, el estante está en la misma posición.
+- **Con la capa abierta**, deslizar hacia los costados pasa al lomo anterior o siguiente. Así se "hojea" sin cerrar.
+- **Movimiento reducido:** sin la subida del lomo ni transiciones. Aparece la capa.
+
+**Alternativa descartada para esta vuelta:** las tapas inclinadas en 3D según la posición del dedo. Exige otro modo de scroll y otra precarga. Se puede sumar sobre la misma secuencia y el mismo `Estante.jsx`.
+
+### Pantalla completa apaisada
+
+Con `matchMedia('(orientation: landscape) and (max-height: 500px)')`, solo en celulares, y la vista estante en la pantalla principal, `Inicio` pasa a un modo inmersivo:
+- Se esconden el encabezado (título, búsqueda, pestañas), la barra, los chips y el `Fab`.
+- Arriba queda una línea compacta con el formato ("Vinilos"), el orden ("A → Z · por banda") y la guía.
+- El estante ocupa el resto, respetando `safe-area-inset-*`, sobre todo el notch a los costados.
+
+No se usa la Fullscreen API: pide un gesto, se comporta distinto en cada navegador y la app instalada ya está en `standalone`. Para cambiar de formato u orden, se vuelve a vertical.
+
+### Desplazamiento y rendimiento
+
+- **Scroll horizontal nativo** (`overflow-x: auto`, `scroll-snap` desactivado, `overscroll-behavior-x: contain`). La rueda vertical del mouse se traduce a horizontal en escritorio.
+- **Sin virtualización:** un lomo es un botón con un `div` y dos `span`, sin imágenes. 1.000 lomos están bien. Si hiciera falta, la secuencia plana permite virtualizar después sin cambiar la API.
+- **Al volver de un detalle,** la posición horizontal se recupera como hoy la vertical (`posiciones`), con una clave que incluye la vista.
+- **En vertical,** el estante usa la altura que queda debajo de la barra y la guía (`100dvh` menos el encabezado). La página no se desplaza verticalmente en esta vista, salvo los chips de género cuando hay muchos.
+
+## Risks / Trade-offs
+
+- **[El color dominante no representa la tapa]** (por ejemplo, una tapa blanca con un detalle chico) → es lo esperable: el lomo de verdad también sería blanco. El texto oscuro mantiene la lectura. Si molesta, el siguiente paso es elegir el color a mano.
+- **[Completar colores en segundo plano consume datos]** → las tapas ya están en la caché por la precarga actual, y cada `update` es de unos bytes. Se hace en `requestIdleCallback` y de a 2.
+- **[Muchos lomos iguales]** (discos sin tapa del mismo tono) → el tono depende de banda y título, así que varía. Los separadores también ayudan.
+- **[El texto vertical no entra en lomos de CD bajos]** → se corta con "…", y al sacar el disco se ve completo.
+- **[Conflicto de preferencias]** → `vista = 'estante'` vale en la principal y en la ficha. En la ficha no hay guía, pero el estante funciona igual.
+- **[Gestos que compiten]** → el scroll horizontal del estante es en el contenedor, y el deslizar entre discos solo existe en el detalle, así que no chocan. En la capa, deslizar entre lomos usa el mismo `deslizar.js` del detalle.
+
+## Migration Plan
+
+1. La usuaria corre la migración (`discos.color`).
+2. Deploy. La primera sincronización con conexión completa los colores en segundo plano. Mientras tanto, los lomos usan su tono y se van coloreando.
+3. **Rollback:** la columna puede quedar. La vista se deja de ofrecer quitando la opción de la barra, y `vista = 'estante'` guardada cae en cuadrícula.
+
+## Open Questions
+
+- **Sentido del texto en el lomo:** de arriba hacia abajo (la convención anglosajona) o de abajo hacia arriba (la europea, que también usan muchas ediciones nacionales). La propuesta arranca con **de arriba hacia abajo**. Es un cambio de una línea de CSS.

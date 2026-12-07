@@ -17,12 +17,14 @@ export function direccionDeslizar(inicio, fin, ancho) {
 }
 
 // Props para el contenedor, que necesita touch-action: pan-y para que el navegador no se quede con el gesto.
-export function useDeslizar(alDeslizar) {
+// enCapa: el contenedor está dentro de una capa (sacar un disco del estante), así que lo de la capa sí cuenta.
+export function useDeslizar(alDeslizar, { enCapa = false } = {}) {
   const inicio = useRef(null)
+  const excluir = enCapa ? '[data-sin-deslizar]' : '[data-sin-deslizar], dialog'
   return {
     onPointerDown: (e) => {
       // Un segundo dedo (pellizcar para hacer zoom) cancela el gesto; con el mouse se selecciona texto.
-      const cuenta = e.isPrimary && e.pointerType !== 'mouse' && !e.target.closest('[data-sin-deslizar], dialog')
+      const cuenta = e.isPrimary && e.pointerType !== 'mouse' && !e.target.closest(excluir)
       inicio.current = cuenta ? { x: e.clientX, y: e.clientY } : null
     },
     onPointerUp: (e) => {

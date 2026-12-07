@@ -1,3 +1,4 @@
+import { colorDominante } from './color.js'
 import { debeInvertirse } from './logo.js'
 import { musicbrainz } from './musicbrainz.js'
 import { BUCKET, supabase } from './supabase.js'
@@ -67,6 +68,25 @@ export async function procesarLogo(archivo) {
   if (!blob || blob.type !== 'image/webp') blob = await aBlob(canvas, 'image/png')
   if (!blob) throw new Error('No se pudo procesar el logo')
   return { blob, invertir }
+}
+
+// Color del lomo: la tapa (Blob o URL) reducida a 32×32, y su color dominante (#rrggbb, o null si no hay nada visible).
+// Una URL firmada sale de la caché de imágenes del service worker si ya se precargó.
+export async function colorDeImagen(blobOUrl) {
+  let blob = blobOUrl
+  if (typeof blobOUrl === 'string') {
+    const res = await fetch(blobOUrl, { mode: 'cors' })
+    if (!res.ok) throw new Error(`No se pudo leer la tapa (${res.status})`)
+    blob = await res.blob()
+  }
+  const bitmap = await createImageBitmap(blob)
+  const canvas = document.createElement('canvas')
+  canvas.width = 32
+  canvas.height = 32
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  ctx.drawImage(bitmap, 0, 0, 32, 32)
+  bitmap.close?.()
+  return colorDominante(ctx.getImageData(0, 0, 32, 32).data)
 }
 
 const EXTENSION = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' }

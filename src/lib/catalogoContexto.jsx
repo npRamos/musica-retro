@@ -3,7 +3,7 @@ import { borrar, borrarImagenesCacheadas, guardar, leer, pedirAlmacenamientoPers
 import { elegirGeneros } from './discografia.js'
 import { esErrorDeRed } from './errores.js'
 import { GENEROS_POR_DEFECTO, generosDelCatalogo, resolverGenero } from './generos.js'
-import { borrarImagenes, firmarImagenes, procesarImagen, procesarLogo, subirImagen } from './imagen.js'
+import { borrarImagenes, colorDeImagen, firmarImagenes, procesarImagen, procesarLogo, subirImagen } from './imagen.js'
 import { musicbrainz } from './musicbrainz.js'
 import { supabase } from './supabase.js'
 import { formatearTitulo, normalizar } from './texto.js'
@@ -12,6 +12,14 @@ const Contexto = createContext(null)
 const CLAVE_CACHE = 'catalogo'
 // maximoGeneros: null mientras no se pudo leer (sin migrar, por ejemplo); se usa el valor por defecto.
 const VACIO = { bandas: [], discos: [], deseados: [], urls: {}, maximoGeneros: null, actualizadoEn: null }
+const EN_PARALELO = 2 // colores de lomo que se calculan a la vez en segundo plano
+const TANDA = 8 // cada cuántos colores calculados se actualiza la pantalla y la copia del dispositivo
+
+// Los colores calculados (id → { tapa_path, color }), en los discos que siguen con esa tapa.
+// La copia del dispositivo puede venir de antes del color: esos discos quedan sin color hasta sincronizar.
+function conColores(datos, colores) {
+  return { ...datos, discos: datos.discos.map((d) => (colores.get(d.id)?.tapa_path === d.tapa_path && d.tapa_path ? { ...d, color: colores.get(d.id).color } : d)) }
+}
 
 export function CatalogoProvider({ sesion, children }) {
   const uid = sesion.user.id
@@ -23,6 +31,50 @@ export function CatalogoProvider({ sesion, children }) {
   const enCurso = useRef(null)
   const logosVistos = useRef(new Set()) // bandas cuyo logo ya se buscó en esta sesión
   const generosVistos = useRef(new Set()) // bandas cuyos géneros ya se buscaron en esta sesión
+  const completandoColores = useRef(false)
+
+  // Discos con tapa y sin color (cargados antes del estante): se calcula el color de su tapa, que ya suele estar en la
+  // caché de imágenes, y se guarda. De a EN_PARALELO, sin bloquear nada; lo que falla se reintenta en la próxima
+  // sincronización. Actualiza el estado sin volver a sincronizar. Si dos miembros lo hacen a la vez, escriben lo mismo.
+  const completarColores = useCallback(async ({ discos, urls }) => {
+    if (completandoColores.current) return
+    const faltan = discos.filter((d) => d.tapa_path && !d.color && urls[d.tapa_path])
+    if (!faltan.length) return
+    completandoColores.current = true
+    let hechos = new Map()
+    const volcar = () => {
+      if (!hechos.size) return
+      const tanda = hechos
+      hechos = new Map()
+      setDatos((previos) => {
+        const nuevos = conColores(previos, tanda)
+        guardar(CLAVE_CACHE, nuevos)
+        return nuevos
+      })
+    }
+    const trabajador = async () => {
+      while (faltan.length) {
+        const disco = faltan.shift()
+        try {
+          const color = await colorDeImagen(urls[disco.tapa_path])
+          if (!color) continue
+          // Solo si sigue con la misma tapa: si se cambió mientras tanto, ya se guardó el color de la nueva.
+          const { error: err } = await supabase.from('discos').update({ color }).eq('id', disco.id).eq('tapa_path', disco.tapa_path)
+          if (err) continue
+          hechos.set(disco.id, { tapa_path: disco.tapa_path, color })
+          if (hechos.size >= TANDA) volcar()
+        } catch {
+          // Sin red o la tapa no se pudo leer: el lomo sigue con su tono.
+        }
+      }
+    }
+    try {
+      await Promise.all(Array.from({ length: EN_PARALELO }, trabajador))
+    } finally {
+      volcar()
+      completandoColores.current = false
+    }
+  }, [])
 
   const sincronizar = useCallback(async () => {
     if (enCurso.current) return enCurso.current
@@ -34,7 +86,7 @@ export function CatalogoProvider({ sesion, children }) {
           supabase
             .from('discos')
             .select(
-              'id, banda_id, titulo, titulo_norm, formato, copias, fecha_carga, spotify_url, tapa_path, contratapa_path, anio, temas, mb_estado, mb_release_group, mb_release, estado, observacion',
+              'id, banda_id, titulo, titulo_norm, formato, copias, fecha_carga, spotify_url, tapa_path, contratapa_path, color, anio, temas, mb_estado, mb_release_group, mb_release, estado, observacion',
             ),
           supabase.from('deseados').select('id, banda_id, titulo, titulo_norm, formato, anio, mb_release_group, creado_en'),
           supabase.rpc('es_miembro'),
@@ -54,8 +106,14 @@ export function CatalogoProvider({ sesion, children }) {
         setOnline(true)
         setError(null)
         const precargar = () => precargarImagenes(Object.values(urls))
-        if ('requestIdleCallback' in window) requestIdleCallback(precargar)
-        else setTimeout(precargar, 500)
+        const colores = () => completarColores(nuevos)
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(precargar)
+          requestIdleCallback(colores)
+        } else {
+          setTimeout(precargar, 500)
+          setTimeout(colores, 1000)
+        }
       } catch (e) {
         if (esErrorDeRed(e)) setOnline(false)
         else setError(e.message)
@@ -65,7 +123,7 @@ export function CatalogoProvider({ sesion, children }) {
       }
     })()
     return enCurso.current
-  }, [])
+  }, [completarColores])
 
   useEffect(() => {
     pedirAlmacenamientoPersistente()
@@ -97,12 +155,15 @@ export function CatalogoProvider({ sesion, children }) {
   }
 
   // campo: 'tapa_path' | 'contratapa_path'. imagen: Blob nuevo | null (quitar) | undefined (sin cambios)
+  // Con la tapa se guarda el color del lomo; si no se puede calcular, queda sin color y se completa en segundo plano.
   const ponerImagen = async (disco, campo, imagen) => {
     if (imagen === undefined) return
     const anterior = disco[campo]
     const nombre = campo === 'contratapa_path' ? `${disco.id}-contratapa` : disco.id
     const ruta = imagen ? await subirImagen(uid, 'discos', nombre, imagen) : null
-    const { error: err } = await supabase.from('discos').update({ [campo]: ruta }).eq('id', disco.id)
+    const cambios = { [campo]: ruta }
+    if (campo === 'tapa_path') cambios.color = imagen ? await colorDeImagen(imagen).catch(() => null) : null
+    const { error: err } = await supabase.from('discos').update(cambios).eq('id', disco.id)
     if (err) throw err
     if (anterior) await borrarImagenes([anterior]).catch(() => {})
   }

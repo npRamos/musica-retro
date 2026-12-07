@@ -1,0 +1,40 @@
+## 1. Color en la base
+
+- [x] 1.1 Migración `supabase/migrations/2026120X000000_color_de_lomo.sql`: `discos.color text` con `check (color ~ '^#[0-9a-f]{6}$')`. Usar la fecha que corresponda después de la migración de `logos-y-keepalive`.
+- [x] 1.2 La usuaria corre la migración en Supabase.
+- [x] 1.3 `catalogoContexto.jsx`: leer `color` en `sincronizar` y tolerar la caché vieja sin `color`.
+
+## 2. Cálculo del color
+
+- [x] 2.1 `src/lib/color.js`: `colorDominante(rgba)` (histograma de 4 bits por canal, ignorando lo transparente, y el promedio del bin mayor) y `colorDeTexto(hex)`, el de mayor contraste, con un mínimo de 4,5:1. Con tests: tapa blanca, tapa oscura, dos colores, imagen transparente.
+- [x] 2.2 `imagen.js`: `colorDeImagen(blobOUrl)`, que dibuja en un canvas de 32×32 y llama a `colorDominante`.
+- [x] 2.3 `ponerImagen` con `tapa_path`: calcular el color del blob y guardarlo en el mismo `update`. Al quitar la tapa, `color = null`.
+- [x] 2.4 Completar en segundo plano: después de `sincronizar`, con conexión, los discos con tapa y sin color, en `requestIdleCallback` y de a 2. Actualizar el estado local sin volver a sincronizar. Ignorar los errores, que se reintentan en la próxima sincronización.
+
+## 3. Secuencia del estante
+
+- [x] 3.1 `src/lib/estante.js`: armar la secuencia de lomos y separadores para "Por banda", "Por género" y "Todos los discos", con el filtro de género. Usa `catalogo.js` e `indice.js`. Con tests: los escenarios de la spec (Dio y Megadeth, género repetido, meses, filtro).
+- [x] 3.2 Variantes sin separadores: búsqueda y ficha (incluida "Todos" con los dos formatos).
+- [x] 3.3 `marcasDeGuia(secuencia)`: las marcas en orden y el índice de su separador. Con tests.
+
+## 4. Componentes
+
+- [x] 4.1 `src/componentes/Estante.jsx`: contenedor con scroll horizontal, lomos (ancho, alto y alto del CD mezclado, texto vertical, color, tono de respaldo, `aria-label`) y separadores. Rueda vertical a horizontal en escritorio.
+- [x] 4.2 `src/componentes/Guia.jsx`: marcas redondas, la resaltada según el scroll (con rAF), tocar para ir, arrastrar con burbuja y desplazarse sola para mostrar la resaltada.
+- [x] 4.3 Capa "sacar el disco": subida del lomo, tapa grande con los datos y "Ver disco", deslizar entre lomos con `deslizar.js`, capa estándar y movimiento reducido.
+- [x] 4.4 Recuperar la posición horizontal al volver del detalle, con `posiciones` y una clave que incluya la vista.
+
+## 5. Integración
+
+- [x] 5.1 `preferencias.js`: `vista` admite `'estante'`. Un valor desconocido cae en `'grilla'`.
+- [x] 5.2 `ui.jsx` (`BarraLista`): selector de tres vistas con íconos (cuadrícula, lista, estante) y la actual marcada. Sumar `IconoEstante` en `Iconos.jsx`.
+- [x] 5.3 `Inicio.jsx`: con la vista estante, usar `Estante` y `Guia`, contar discos en la barra y no montar `Indice`.
+- [x] 5.4 `Inicio.jsx`: modo apaisado con `matchMedia('(orientation: landscape) and (max-height: 500px)')`. Esconder el encabezado, la barra, los chips y el `Fab`. Línea compacta con el formato, el orden, la agrupación y la guía, y bordes seguros. Mantener el tramo al girar.
+- [x] 5.5 `Banda.jsx`: con la vista estante, `Estante` sin guía ni separadores, según el selector.
+
+## 6. Cierre
+
+- [x] 6.1 `npm test` y `npm run build` sin errores.
+- [ ] 6.2 Probar en el celular, en vertical y apaisado, con el catálogo real: fluidez con todos los vinilos, que los colores se completen, la guía, sacar un disco, volver del detalle y sin conexión.
+- [ ] 6.3 Probar con el tema claro y el oscuro y con distintos acentos: los separadores y la guía se leen, y los lomos no dependen del tema.
+- [ ] 6.4 Confirmar con la usuaria el sentido del texto del lomo (open question del design).
