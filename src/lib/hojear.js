@@ -15,6 +15,17 @@ export const ESPERA_FRENTE = 300 // ms con el dedo apretado y quieto antes de qu
 export const PONER_DE_FRENTE = 500 // ms que tarda en ponerse de frente…
 export const VOLVER_A_PASAR = 300 // …y en volver a inclinarse al moverse otra vez
 export const CAMBIAR_SENTIDO = 350 // ms que tardan en inclinarse hacia el otro lado al cambiar de dirección
+export const DOBLE_TOQUE = 350 // ms: hasta acá entre dos toques, es un doble toque…
+export const DOBLE_TOQUE_DISTANCIA = 30 // …si además están a menos de 30 px
+export const CASI_DE_FRENTE = 25 // grados: una tapa a menos de esto de quedar de frente
+export const APERTURA_DOBLE_TOQUE = 0.3 // el estante tiene que estar abierto al menos esto para el doble toque
+
+// Una tapa casi de frente, con el estante abierto: un doble toque sobre ella saca el disco.
+export const casiDeFrente = (angulo, apertura) => apertura >= APERTURA_DOBLE_TOQUE && Math.abs(angulo - 90) < CASI_DE_FRENTE
+
+// Dos toques ({ t, x }: ms y px) son un doble toque si están cerca en el tiempo y en la pantalla.
+export const esDobleToque = (anterior, actual) =>
+  !!anterior && actual.t - anterior.t >= 0 && actual.t - anterior.t < DOBLE_TOQUE && Math.abs(actual.x - anterior.x) < DOBLE_TOQUE_DISTANCIA
 export const ASOMA = 0.75 // con todo abierto, de cada tapa se ven tres cuartos: se superponen un poco, en abanico
 export const TAPA_PANTALLA = 0.5 // abiertas, las tapas miden como mucho media pantalla de ancho: en un celular vertical entran varias
 export const SEPARACION_MINIMA = 2.2 // con todo abierto, cada disco se aleja del centro al menos 2,2 veces su distancia

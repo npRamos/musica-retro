@@ -5,7 +5,7 @@ import { colorDeTexto } from '../lib/color.js'
 import { useDeslizar } from '../lib/deslizar.js'
 import { formatosMezclados } from '../lib/estante.js'
 import { referenciaGuia } from '../lib/guia.js'
-import { ABRIR, CAMBIAR_SENTIDO, CERRAR, ESPERA_FRENTE, PONER_DE_FRENTE, VELOCIDAD_MINIMA, VOLVER_A_PASAR, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from '../lib/hojear.js'
+import { ABRIR, CAMBIAR_SENTIDO, CERRAR, ESPERA_FRENTE, casiDeFrente, esDobleToque, PONER_DE_FRENTE, VELOCIDAD_MINIMA, VOLVER_A_PASAR, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from '../lib/hojear.js'
 import { navegar, posiciones } from '../lib/router.js'
 import { REDUCIR_MOVIMIENTO, useMedia } from '../lib/useMedia.js'
 import { IconoCerrar } from './Iconos.jsx'
@@ -120,6 +120,7 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
   const contenedor = useRef(null)
   const pista = useRef(null)
   const motor = useRef(null)
+  const sacarRef = useRef(null) // el motor saca un disco con el doble toque
   const { urls } = useCatalogo()
   const reducido = useMedia(REDUCIR_MOVIMIENTO)
   const [arriba, setArriba] = useState(0)
@@ -173,6 +174,8 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
     let cuadro = 0
     let tiempo = 0
     let transformadas = new Set()
+    let angulos = new Map() // el ángulo de cada disco dibujado, para saber si una tapa está casi de frente
+    let ultimoToque = null // { t, x }: el último toque con el estante abierto, para el doble toque
     const oyentes = new Set()
 
     const medir = () => {
@@ -223,6 +226,7 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
     const aplanar = () => {
       transformadas.forEach(soltar)
       transformadas = new Set()
+      angulos = new Map()
       fila.style.perspective = ''
       fila.style.perspectiveOrigin = ''
     }
@@ -238,6 +242,7 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
         fila.style.perspective = `${Math.round(Math.max(med.ancho * 1.1, PERSPECTIVA_MINIMA))}px`
         fila.style.perspectiveOrigin = `${m.toFixed(1)}px 50%`
         const ahora = new Set()
+        angulos = new Map()
         // Abrir solo aleja del medio: lo que no estaba en la pantalla no entra.
         for (let i = Math.max(0, primeroDesde(izquierda, m - medio) - 1); i < elementos.length && izquierda[i] < m + medio; i++) {
           const pieza = elementos[i]
@@ -245,6 +250,7 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
           const d = izquierda[i] + anchos[i] / 2 - m
           const { angulo, x, z, centrar, escala } = transformarPieza(d, medio, apertura, separacion, achicar, alturas[i], giro)
           ahora.add(i)
+          angulos.set(i, angulo)
           // La separación saca de la pantalla a la mayoría: esos no se dibujan.
           const fuera = Math.abs(d + x) > medio + tapa
           pieza.style.visibility = fuera ? 'hidden' : ''
@@ -277,8 +283,11 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
       const moviendo = !!arrastre?.abierto || inercia || t - ultimaRueda < QUIETO
       if (!reducido) progreso = avanzar(progreso, moviendo ? 1 : 0, dt, moviendo ? ABRIR : CERRAR)
       // De frente solo si el dedo sigue apretado y quieto un rato; pasando, inclinadas.
+      // Al soltar sigue de frente mientras se cierra (así se puede tocar dos veces): solo pasar la vuelve a inclinar.
       const detenido = !!arrastre?.abierto && t - arrastre.quieto > ESPERA_FRENTE
-      progresoFrente = avanzar(progresoFrente, detenido ? 1 : 0, dt, detenido ? PONER_DE_FRENTE : VOLVER_A_PASAR)
+      const pasando = (!!arrastre?.movido && !detenido) || inercia || t - ultimaRueda < QUIETO
+      if (detenido) progresoFrente = avanzar(progresoFrente, 1, dt, PONER_DE_FRENTE)
+      else if (pasando) progresoFrente = avanzar(progresoFrente, 0, dt, VOLVER_A_PASAR)
       // Hacia dónde se inclinan: hacia donde va el dedo (con la inercia, hacia donde iba).
       if (Math.abs(velocidad) > VELOCIDAD_MINIMA * 2 && (arrastre?.movido || inercia || t - ultimaRueda < QUIETO)) {
         const objetivo = velocidad > 0 ? 1 : 0
@@ -305,7 +314,11 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
       acotar()
       dibujar()
       if (arrastre || inercia || salto || progreso > 0 || t - ultimaRueda < QUIETO) cuadro = requestAnimationFrame(paso)
-      else ancla = null
+      else {
+        // Cerrado del todo: la próxima vez se abre pasando, no de frente.
+        ancla = null
+        progresoFrente = 0
+      }
     }
     const despertar = () => {
       if (cuadro) return
@@ -371,6 +384,15 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
         suprimirClic = true
         // Si el dedo seguía moviéndose al soltar, el estante sigue de largo.
         inercia = !reducido && performance.now() - arrastre.t < 80 && Math.abs(velocidad) > VELOCIDAD_MINIMA * 5
+      } else if (arrastre.abierto) {
+        // Un toque con el estante abierto solo lo frena; dos seguidos sobre una tapa casi de frente sacan ese disco.
+        const toque = { t: performance.now(), x: e.clientX }
+        if (esDobleToque(ultimoToque, toque)) {
+          ultimoToque = null
+          const pieza = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-pieza]')
+          const i = pieza && fila.contains(pieza) ? med.elementos.indexOf(pieza) : -1
+          if (i !== -1 && casiDeFrente(angulos.get(i) ?? 0, apertura)) sacarRef.current?.(pieza.querySelector('button').dataset.clave)
+        } else ultimoToque = toque
       }
       arrastre = null
       // Al soltar, se cierra hacia el medio: lo que se estaba mirando queda donde está (y la guía no cambia de marca).
@@ -495,6 +517,9 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
     },
     [reducido],
   )
+  useEffect(() => {
+    sacarRef.current = sacar
+  }, [sacar])
   const guardarDisco = () => {
     clearTimeout(espera.current)
     setCapa(false)

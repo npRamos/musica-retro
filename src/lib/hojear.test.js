@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ASOMA, INCLINACION, INCLINACION_PASANDO, SEPARACION_MINIMA, TAPA_PANTALLA, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from './hojear.js'
+import { APERTURA_DOBLE_TOQUE, ASOMA, CASI_DE_FRENTE, DOBLE_TOQUE, INCLINACION, INCLINACION_PASANDO, casiDeFrente, esDobleToque, SEPARACION_MINIMA, TAPA_PANTALLA, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from './hojear.js'
 
 describe('easeInOut', () => {
   it('lento al principio y al final, rápido en el medio, de 0 a 1', () => {
@@ -160,5 +160,21 @@ describe('primeroDesde', () => {
     expect(primeroDesde(bordes, 60)).toBe(3)
     expect(primeroDesde(bordes, 500)).toBe(5)
     expect(primeroDesde([], 10)).toBe(0)
+  })
+})
+
+describe('doble toque', () => {
+  it('casi de frente: cerca de 90° y con el estante bastante abierto', () => {
+    expect(casiDeFrente(90, 1)).toBe(true)
+    expect(casiDeFrente(90 + CASI_DE_FRENTE - 1, 1)).toBe(true)
+    expect(casiDeFrente(90 - CASI_DE_FRENTE - 1, 1)).toBe(false)
+    expect(casiDeFrente(90 - INCLINACION_PASANDO, 1)).toBe(false)
+    expect(casiDeFrente(90, APERTURA_DOBLE_TOQUE / 2)).toBe(false)
+  })
+  it('dos toques seguidos y cerca; ni lejos, ni tarde, ni sin uno anterior', () => {
+    expect(esDobleToque({ t: 1000, x: 200 }, { t: 1200, x: 210 })).toBe(true)
+    expect(esDobleToque({ t: 1000, x: 200 }, { t: 1000 + DOBLE_TOQUE + 1, x: 200 })).toBe(false)
+    expect(esDobleToque({ t: 1000, x: 200 }, { t: 1200, x: 260 })).toBe(false)
+    expect(esDobleToque(null, { t: 1200, x: 200 })).toBe(false)
   })
 })
