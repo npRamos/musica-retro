@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SIN_GENERO, agruparPorGenero, bandasDeFormato, buscar, chipsDeGeneros, discosDeBanda, discosVecinos, fechaLocal, filtrarPorGenero, filtrarSecciones, generosVigentes, leerAnio, limpiarLinkSpotify, linkSpotify, mediodiaLocal, ordenarBandas, ordenarDiscos, pendientesDeGeneros, seccionesPorOrden } from './catalogo.js'
+import { SIN_GENERO, agruparPorGenero, bandasDeFormato, buscar, chipsDeGeneros, discosDeBanda, discosVecinos, enOtroFormato, fechaLocal, filtrarPorGenero, filtrarSecciones, generosVigentes, leerAnio, limpiarLinkSpotify, linkSpotify, mediodiaLocal, ordenarBandas, ordenarDiscos, pendientesDeGeneros, resumenDeBanda, seccionesPorOrden, titulosDeBanda, verDeFicha } from './catalogo.js'
 
 const bandas = [
   { id: 'b1', nombre: 'Soda Stereo' },
@@ -248,5 +248,60 @@ describe('géneros', () => {
     expect(secciones.map((s) => s.genero)).toEqual(['hard rock', 'heavy metal', 'thrash metal', null])
     expect(secciones[2].items.map((i) => i.banda.nombre)).toEqual(['Megadeth', 'Anthrax'])
     expect(secciones[3].items.map((i) => i.banda.nombre)).toEqual(['Sumo'])
+  })
+})
+
+describe('ficha de la banda', () => {
+  const lista = [
+    { id: 'sv', banda_id: 'soda', formato: 'vinilo', titulo: 'Signos', titulo_norm: 'signos', anio: 1986, fecha_carga: '2026-01-01' },
+    { id: 'sc', banda_id: 'soda', formato: 'cd', titulo: 'Signos', titulo_norm: 'signos', anio: 1986, fecha_carga: '2026-06-01' },
+    { id: 'dc', banda_id: 'soda', formato: 'cd', titulo: 'Doble Vida', titulo_norm: 'doble vida', anio: 1988, fecha_carga: '2026-03-01' },
+    { id: 'cc', banda_id: 'soda', formato: 'cd', titulo: 'Comfort y Música para Volar', titulo_norm: 'comfort y musica para volar', anio: null, fecha_carga: '2026-02-01' },
+    { id: 'yv', banda_id: 'soda', formato: 'vinilo', titulo: 'Dynamo', titulo_norm: 'dynamo', anio: 1992, fecha_carga: '2026-04-01' },
+    { id: 'x', banda_id: 'sumo', formato: 'cd', titulo: 'Signos', titulo_norm: 'signos', anio: 1986, fecha_carga: '2026-07-01' },
+  ]
+  const ids = (titulos) => titulos.map((t) => t.discos.map((d) => d.id).join('+'))
+
+  it('un título en los dos formatos es un solo elemento, con el vinilo primero', () => {
+    expect(ids(titulosDeBanda(lista, 'soda', 'anio'))).toEqual(['sv+sc', 'dc', 'yv', 'cc'])
+  })
+  it('los discos sin año van al final', () => {
+    expect(ids(titulosDeBanda(lista, 'soda', 'anio')).at(-1)).toBe('cc')
+  })
+  it('A→Z y Z→A por título', () => {
+    expect(ids(titulosDeBanda(lista, 'soda', 'az'))).toEqual(['cc', 'dc', 'yv', 'sv+sc'])
+    expect(ids(titulosDeBanda(lista, 'soda', 'za'))).toEqual(['sv+sc', 'yv', 'dc', 'cc'])
+  })
+  it('última compra usa la carga más reciente del título', () => {
+    expect(ids(titulosDeBanda(lista, 'soda', 'reciente'))).toEqual(['sv+sc', 'yv', 'dc', 'cc'])
+  })
+
+  it('resume por formato y cuenta los títulos en los dos', () => {
+    expect(resumenDeBanda(lista, 'soda')).toEqual({ vinilo: 2, cd: 3, titulos: 4, enLosDos: 1 })
+    expect(resumenDeBanda(lista, 'sumo')).toEqual({ vinilo: 0, cd: 1, titulos: 1, enLosDos: 0 })
+    expect(resumenDeBanda(lista, 'nadie')).toEqual({ vinilo: 0, cd: 0, titulos: 0, enLosDos: 0 })
+  })
+
+  it('el selector: lo pedido con los dos formatos; con uno solo, ese', () => {
+    const dos = { vinilo: 2, cd: 3 }
+    expect(verDeFicha(null, 'cd', dos)).toBe('cd')
+    expect(verDeFicha('todos', 'cd', dos)).toBe('todos')
+    expect(verDeFicha('vinilo', 'cd', dos)).toBe('vinilo')
+    expect(verDeFicha('cualquiera', 'vinilo', dos)).toBe('vinilo')
+    expect(verDeFicha('todos', 'cd', { vinilo: 4, cd: 0 })).toBe('vinilo')
+    expect(verDeFicha('cd', 'cd', { vinilo: 4, cd: 0 })).toBe('vinilo')
+    expect(verDeFicha('todos', 'cd', { vinilo: 0, cd: 0 })).toBe('cd')
+  })
+
+  it('el mismo título en el otro formato, sin importar tildes ni mayúsculas', () => {
+    const sinNorm = [
+      { id: 'a', banda_id: 'soda', formato: 'vinilo', titulo: 'Canción Animal' },
+      { id: 'b', banda_id: 'soda', formato: 'cd', titulo: 'CANCION  animal' },
+      { id: 'c', banda_id: 'otra', formato: 'cd', titulo: 'Canción Animal' },
+    ]
+    expect(enOtroFormato(sinNorm, sinNorm[0])?.id).toBe('b')
+    expect(enOtroFormato(sinNorm, sinNorm[1])?.id).toBe('a')
+    expect(enOtroFormato(sinNorm, sinNorm[2])).toBeNull()
+    expect(enOtroFormato(lista, lista.find((d) => d.id === 'dc'))).toBeNull()
   })
 })

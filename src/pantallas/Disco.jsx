@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Boton, Dialogo, Encabezado, Vacio } from '../componentes/ui.jsx'
-import { IconoBorrar, IconoEditar, IconoSpotify } from '../componentes/Iconos.jsx'
+import { IconoBorrar, IconoEditar, IconoSiguiente, IconoSpotify } from '../componentes/Iconos.jsx'
 import Carrusel from '../componentes/Carrusel.jsx'
 import { ListaTemas } from '../componentes/Temas.jsx'
 import { FilaEstado } from '../componentes/Estado.jsx'
 import { BadgeFormato } from '../componentes/Tarjetas.jsx'
-import { discosDeBanda, discosVecinos, linkSpotify } from '../lib/catalogo.js'
+import { NOMBRE_FORMATO_SINGULAR, discosDeBanda, discosVecinos, enOtroFormato, linkSpotify } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { useDeslizar } from '../lib/deslizar.js'
 import { estadoDe, tieneEstado } from '../lib/estado.js'
@@ -28,12 +28,15 @@ export default function Disco({ id }) {
     () => (disco ? discosVecinos(discosDeBanda(discos, disco.banda_id, disco.formato, ordenBanda), disco.id) : {}),
     [discos, disco, ordenBanda],
   )
-  const gestos = useDeslizar((direccion) => {
-    const destino = vecinos[direccion]
-    if (!destino) return
+  // Pasar a otro disco reemplaza la entrada: atrás sigue volviendo a donde se estaba antes del detalle.
+  const irA = (destino) => {
     posiciones.delete(`disco/${destino.id}`)
     navegar(`disco/${destino.id}`, { reemplazar: true })
+  }
+  const gestos = useDeslizar((direccion) => {
+    if (vecinos[direccion]) irA(vecinos[direccion])
   })
+  const otro = useMemo(() => (disco ? enOtroFormato(discos, disco) : null), [discos, disco])
 
   if (!disco) {
     return (
@@ -47,8 +50,8 @@ export default function Disco({ id }) {
   const rutaBanda = `${SLUG_FORMATO[disco.formato]}/banda/${disco.banda_id}`
   const confirmarBorrado = async () => {
     setBorrando(true)
-    // Si era el último de la banda en ese formato, la banda deja de estar en la pestaña.
-    const quedanEnBanda = discos.some((d) => d.id !== disco.id && d.banda_id === disco.banda_id && d.formato === disco.formato)
+    // La ficha muestra los dos formatos: se vuelve a ella si le queda algún disco. Si no, la banda deja de estar en la pestaña.
+    const quedanEnBanda = discos.some((d) => d.id !== disco.id && d.banda_id === disco.banda_id)
     try {
       await borrarDisco(disco)
       subir(quedanEnBanda ? rutaBanda : SLUG_FORMATO[disco.formato])
@@ -66,8 +69,13 @@ export default function Disco({ id }) {
       <main className="mx-auto max-w-md px-4 pt-4 pb-16">
         <Carrusel disco={disco} />
         <h2 className="mt-5 text-3xl leading-tight font-semibold">{disco.titulo}</h2>
-        <button type="button" onClick={() => subir(rutaBanda)} className="etiqueta mt-1 min-h-11 text-left text-lg tracking-[0.08em] text-acento-texto">
+        <button
+          type="button"
+          onClick={() => subir(rutaBanda)}
+          className="etiqueta mt-1 inline-flex min-h-11 items-center gap-1 text-left text-lg tracking-[0.08em] text-acento-texto"
+        >
           {banda?.nombre}
+          <IconoSiguiente className="size-4 shrink-0" />
         </button>
 
         <dl className="mt-3 divide-y divide-metal/40 border-y border-metal/40">
@@ -92,6 +100,12 @@ export default function Disco({ id }) {
             <dd className="font-light">{new Date(disco.fecha_carga).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
           </div>
         </dl>
+        {otro && (
+          <button type="button" onClick={() => irA(otro)} className="flex min-h-12 w-full items-center gap-2 border-b border-metal/40 text-left">
+            <span className="etiqueta flex-1 text-sm text-acento-texto">También en {NOMBRE_FORMATO_SINGULAR[otro.formato]}</span>
+            <IconoSiguiente className="size-4 text-acento-texto" />
+          </button>
+        )}
 
         {tieneEstado(disco) && (
           <details className="border-b border-metal/40">

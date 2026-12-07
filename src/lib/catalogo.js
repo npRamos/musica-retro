@@ -82,6 +82,56 @@ export function pendientesDeGeneros(bandas, discos) {
 export const discosDeBanda = (discos, bandaId, formato, orden) =>
   ordenarDiscos(discos.filter((d) => d.banda_id === bandaId && d.formato === formato), orden)
 
+// Un mismo título de una banda en vinilo y en CD: misma banda y mismo título normalizado.
+const claveTitulo = (d) => `${d.banda_id}|${d.titulo_norm ?? normalizar(d.titulo)}`
+
+// Agrupa por título: [{ clave, banda_id, discos }], con el vinilo primero (es el que se abre cuando hay dos).
+export function agruparTitulos(discos) {
+  const grupos = new Map()
+  for (const d of discos) {
+    const clave = claveTitulo(d)
+    if (!grupos.has(clave)) grupos.set(clave, { clave, banda_id: d.banda_id, discos: [] })
+    grupos.get(clave).discos.push(d)
+  }
+  for (const g of grupos.values()) g.discos.sort((a, b) => (a.formato === b.formato ? 0 : a.formato === 'vinilo' ? -1 : 1))
+  return [...grupos.values()]
+}
+
+const ultimaCarga = (discos) => discos.reduce((max, d) => (d.fecha_carga > max ? d.fecha_carga : max), '')
+
+// "Todos" en la ficha de una banda: un elemento por título, en el orden de la pantalla. Se ordena por los datos del
+// primer disco (el vinilo) y, en "Última compra", por la carga más reciente de los dos.
+export function titulosDeBanda(discos, bandaId, orden) {
+  const titulos = agruparTitulos(discos.filter((d) => d.banda_id === bandaId))
+  const porRepresentante = new Map(titulos.map((t) => [{ ...t.discos[0], fecha_carga: ultimaCarga(t.discos) }, t]))
+  return ordenarDiscos([...porRepresentante.keys()], orden).map((r) => porRepresentante.get(r))
+}
+
+// Cuántos discos tiene la banda en cada formato, cuántos títulos en total y cuántos en los dos formatos.
+export function resumenDeBanda(discos, bandaId) {
+  const titulos = agruparTitulos(discos.filter((d) => d.banda_id === bandaId))
+  const resumen = { vinilo: 0, cd: 0, titulos: titulos.length, enLosDos: 0 }
+  for (const t of titulos) {
+    for (const d of t.discos) resumen[d.formato] += 1
+    if (FORMATOS.every((f) => t.discos.some((d) => d.formato === f))) resumen.enLosDos += 1
+  }
+  return resumen
+}
+
+// Qué muestra la ficha: lo pedido en `ver` si la banda tiene los dos formatos; con uno solo, ese; sin discos, el de la ruta.
+export function verDeFicha(ver, formatoRuta, resumen) {
+  const tiene = FORMATOS.filter((f) => resumen[f] > 0)
+  if (tiene.length === 1) return tiene[0]
+  if (tiene.length === 2 && (ver === 'todos' || FORMATOS.includes(ver))) return ver
+  return formatoRuta
+}
+
+// El mismo título de la misma banda en el otro formato, o null.
+export function enOtroFormato(discos, disco) {
+  const clave = claveTitulo(disco)
+  return discos.find((d) => d.formato !== disco.formato && claveTitulo(d) === clave) ?? null
+}
+
 // El anterior y el siguiente de un disco dentro de la lista; en los extremos, null.
 export function discosVecinos(lista, id) {
   const i = lista.findIndex((d) => d.id === id)

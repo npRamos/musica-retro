@@ -61,6 +61,16 @@ export function navegar(destino, { reemplazar = false } = {}) {
   dispatchEvent(new HashChangeEvent('hashchange'))
 }
 
+// Con qué ruta queda la entrada a la que se sube, o null si queda como está. La ficha de una banda queda como estaba
+// (con su formato de ruta y su selector): volver a ella muestra lo que se había elegido. Las pestañas sí cambian.
+export function reemplazoAlSubir(llegada, destino) {
+  const limpio = destino.replace(/^\/+/, '')
+  if (llegada === limpio) return null
+  const clave = claveDe(limpio)
+  if (/^banda\/[^/]+$/.test(clave) && claveDe(llegada) === clave) return null
+  return limpio
+}
+
 // Subir en la jerarquía: retrocede hasta la entrada del destino si está detrás; si no, reemplaza la actual.
 // Con `en`, la entrada a la que se retrocede es otra pantalla (por ejemplo, la banda que se unió) y se cambia por el destino.
 export function subir(destino, { en = destino } = {}) {
@@ -68,8 +78,8 @@ export function subir(destino, { en = destino } = {}) {
   const pila = pilaActual()
   const pasos = pasosHasta(pila, clave)
   if (pasos === null) return navegar(destino, { reemplazar: true })
-  const llegada = pila[pila.length - pasos]
-  pendiente = llegada === destino.replace(/^\/+/, '') ? null : { clave, destino }
+  const reemplazo = reemplazoAlSubir(pila[pila.length - pasos], destino)
+  pendiente = reemplazo === null ? null : { clave, destino: reemplazo }
   history.go(-pasos)
 }
 

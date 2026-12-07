@@ -10,10 +10,10 @@ export function ordenarDeseados(deseados, bandasPorId) {
   return [...deseados].sort((a, b) => comparar(banda(a), banda(b)) || comparar(a.titulo, b.titulo))
 }
 
-// Los de una banda con el formato de la pestaña o sin formato, por año (los que no tienen, al final) y título.
+// Los de una banda con el formato elegido o sin formato ('todos': cualquiera), por año (los que no tienen, al final) y título.
 export function pendientesDeBanda(deseados, bandaId, formato) {
   return deseados
-    .filter((d) => d.banda_id === bandaId && (!d.formato || d.formato === formato))
+    .filter((d) => d.banda_id === bandaId && (formato === 'todos' || !d.formato || d.formato === formato))
     .sort((a, b) => (a.anio ?? 9999) - (b.anio ?? 9999) || comparar(a.titulo, b.titulo))
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORMATO_DE_SLUG, SLUG_FORMATO, claveDe, pasosHasta } from './router.js'
+import { FORMATO_DE_SLUG, SLUG_FORMATO, claveDe, pasosHasta, reemplazoAlSubir } from './router.js'
 
 describe('claveDe', () => {
   it('trata las pestañas como el inicio', () => {
@@ -47,5 +47,23 @@ describe('pasosHasta', () => {
 describe('slugs de formato', () => {
   it('cada pestaña vuelve a su formato: la pantalla de una banda en vinilo depende de esto', () => {
     for (const [formato, slug] of Object.entries(SLUG_FORMATO)) expect(FORMATO_DE_SLUG[slug]).toBe(formato)
+  })
+})
+
+describe('reemplazoAlSubir', () => {
+  it('si la entrada ya es el destino, no la toca', () => {
+    expect(reemplazoAlSubir('disco/3', 'disco/3')).toBeNull()
+    expect(reemplazoAlSubir('cd/banda/7', '/cd/banda/7')).toBeNull()
+  })
+  it('la ficha de la banda conserva su formato y su selector', () => {
+    expect(reemplazoAlSubir('vinilos/banda/7?ver=todos', 'cd/banda/7')).toBeNull()
+    expect(reemplazoAlSubir('cd/banda/7?ver=vinilo', 'cd/banda/7')).toBeNull()
+    expect(reemplazoAlSubir('vinilos/banda/7', 'cd/banda/7')).toBeNull()
+  })
+  it('subir a otra banda (la que quedó de una unión) cambia la entrada', () => {
+    expect(reemplazoAlSubir('vinilos/banda/7?ver=todos', 'vinilos/banda/9')).toBe('vinilos/banda/9')
+  })
+  it('las pestañas cambian al formato del destino', () => {
+    expect(reemplazoAlSubir('vinilos', 'cd')).toBe('cd')
   })
 })

@@ -46,7 +46,19 @@ function Copias({ copias }) {
 
 const Anio = ({ anio }) => (anio ? <span className="text-suave">{anio} ·</span> : null)
 
-export function TarjetaDisco({ disco, banda, vista, mostrarBanda = false, marca, onClick }) {
+// Las etiquetas de los formatos en que se tiene un título ("Todos" en la ficha de la banda).
+function Formatos({ formatos, className = '' }) {
+  if (!formatos?.length) return null
+  return (
+    <span className={`flex flex-wrap gap-1 ${className}`}>
+      {formatos.map((f) => (
+        <BadgeFormato key={f} formato={f} chico />
+      ))}
+    </span>
+  )
+}
+
+export function TarjetaDisco({ disco, banda, vista, mostrarBanda = false, formatos, marca, onClick }) {
   if (vista === 'lista') {
     return (
       <li data-marca={marca}>
@@ -55,6 +67,7 @@ export function TarjetaDisco({ disco, banda, vista, mostrarBanda = false, marca,
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{disco.titulo}</span>
             {mostrarBanda && <span className="etiqueta block truncate text-xs text-suave">{banda?.nombre}</span>}
+            <Formatos formatos={formatos} className="mt-1" />
           </span>
           <span className="text-sm font-light">
             <Anio anio={disco.anio} /> <Copias copias={disco.copias} />
@@ -74,15 +87,16 @@ export function TarjetaDisco({ disco, banda, vista, mostrarBanda = false, marca,
           <Anio anio={disco.anio} />
           <Copias copias={disco.copias} />
         </p>
+        <Formatos formatos={formatos} className="mt-1.5" />
       </button>
     </li>
   )
 }
 
-export function BadgeFormato({ formato }) {
+export function BadgeFormato({ formato, chico = false }) {
   return (
-    <span className="etiqueta inline-flex items-center gap-1.5 border border-metal px-2 py-1 text-xs">
-      <IconoFormato formato={formato} className="size-4" />
+    <span className={`etiqueta inline-flex items-center border border-metal ${chico ? 'gap-1 px-1.5 py-0.5 text-[0.65rem]' : 'gap-1.5 px-2 py-1 text-xs'}`}>
+      <IconoFormato formato={formato} className={chico ? 'size-3.5' : 'size-4'} />
       {NOMBRE_FORMATO_SINGULAR[formato]}
     </span>
   )

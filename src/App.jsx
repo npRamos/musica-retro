@@ -82,7 +82,7 @@ function Rutas({ mail }) {
   if (!primera || (formatoDeRuta && !segunda)) {
     pantalla = <Inicio formato={formatoDeRuta ?? prefs.formato} busqueda={busqueda} setBusqueda={setBusqueda} />
   } else if (formatoDeRuta && segunda === 'banda') {
-    pantalla = <Banda key={tercera} id={tercera} formato={formatoDeRuta} />
+    pantalla = <Banda key={tercera} id={tercera} formato={formatoDeRuta} ver={consulta.get('ver')} />
   } else if (primera === 'banda' && tercera === 'editar') {
     pantalla = <EditarBanda key={segunda} id={segunda} />
   } else if (primera === 'disco' && tercera === 'editar') {

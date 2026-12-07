@@ -106,11 +106,11 @@ export function Campo({ etiqueta, ayuda, error, className = '', ...props }) {
 }
 
 // Selector segmentado (formato, tema, acento…)
-export function Segmentado({ etiqueta, opciones, valor, onChange, deshabilitado = false }) {
+export function Segmentado({ etiqueta, opciones, valor, onChange, deshabilitado = false, ocultarEtiqueta = false }) {
   return (
     <fieldset disabled={deshabilitado} className="disabled:opacity-60">
-      <legend className="etiqueta text-xs text-suave">{etiqueta}</legend>
-      <div className="mt-2 flex border border-metal">
+      <legend className={ocultarEtiqueta ? 'sr-only' : 'etiqueta text-xs text-suave'}>{etiqueta}</legend>
+      <div className={`flex border border-metal ${ocultarEtiqueta ? '' : 'mt-2'}`}>
         {opciones.map((o) => (
           <button
             key={o.valor}

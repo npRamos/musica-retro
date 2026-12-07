@@ -1,25 +1,52 @@
 import { useMemo, useState } from 'react'
 import { AccionesTexto } from '../componentes/Compartir.jsx'
 import { FilaGeneros } from '../componentes/Generos.jsx'
-import { BarraLista, Boton, BotonCirculo, Dialogo, Encabezado, Fab, Hoja, Vacio } from '../componentes/ui.jsx'
+import { BarraLista, Boton, BotonCirculo, Dialogo, Encabezado, Fab, Hoja, Segmentado, Vacio } from '../componentes/ui.jsx'
 import { IconoCompartir, IconoDeseado, IconoEditar, IconoMas, IconoSiguiente } from '../componentes/Iconos.jsx'
-import { Grilla, Lista, TarjetaDisco } from '../componentes/Tarjetas.jsx'
-import { NOMBRE_FORMATO, ORDENES_BANDA, discosDeBanda } from '../lib/catalogo.js'
+import { PortadaBanda } from '../componentes/Portadas.jsx'
+import { BadgeFormato, Grilla, Lista, TarjetaDisco } from '../componentes/Tarjetas.jsx'
+import { NOMBRE_FORMATO, ORDENES_BANDA, discosDeBanda, ordenarDiscos, resumenDeBanda, titulosDeBanda, verDeFicha } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { pendientesDeBanda, rutaCargar } from '../lib/deseados.js'
 import { textoBanda } from '../lib/exportar.js'
 import { usePreferencias } from '../lib/preferencias.js'
 import { SLUG_FORMATO, navegar } from '../lib/router.js'
 
-export default function Banda({ id, formato }) {
+const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+
+// "8 vinilos · 5 CDs · 2 en los dos", sin los formatos que no tiene.
+function textoResumen({ vinilo, cd, enLosDos }) {
+  const partes = []
+  if (vinilo) partes.push(cuantos(vinilo, 'vinilo', 'vinilos'))
+  if (cd) partes.push(cuantos(cd, 'CD', 'CDs'))
+  if (enLosDos) partes.push(`${enLosDos} en los dos`)
+  return partes.join(' · ')
+}
+
+const Cantidad = ({ n }) => <span className="font-light opacity-70">{n}</span>
+
+// formato: el de la ruta (la pestaña desde donde se entró). ver: lo elegido en el selector, en la consulta.
+export default function Banda({ id, formato, ver: verPedido }) {
   const { bandasPorId, discos, deseados, online } = useCatalogo()
   // El orden de esta pantalla es propio (por año por defecto), independiente del de la grilla de bandas.
   const [{ vista, ordenBanda: orden }, cambiar] = usePreferencias()
   const [eligiendoOrden, setEligiendoOrden] = useState(false)
   const [compartiendo, setCompartiendo] = useState(false)
   const banda = bandasPorId.get(id)
-  const suyos = useMemo(() => discosDeBanda(discos, id, formato, orden), [discos, id, formato, orden])
-  const pendientes = useMemo(() => pendientesDeBanda(deseados, id, formato), [deseados, id, formato])
+  const resumen = useMemo(() => resumenDeBanda(discos, id), [discos, id])
+  const ver = verDeFicha(verPedido, formato, resumen)
+  const todos = ver === 'todos'
+  const dosFormatos = resumen.vinilo > 0 && resumen.cd > 0
+  // Un elemento por tarjeta: en "Todos", un título con sus discos (el vinilo primero); si no, un disco.
+  const items = useMemo(
+    () => (todos ? titulosDeBanda(discos, id, orden) : discosDeBanda(discos, id, ver, orden).map((d) => ({ clave: d.id, discos: [d] }))),
+    [discos, id, ver, todos, orden],
+  )
+  const tapas = useMemo(
+    () => ordenarDiscos(discos.filter((d) => d.banda_id === id), 'reciente').map((d) => d.tapa_path).filter(Boolean).slice(0, 4),
+    [discos, id],
+  )
+  const pendientes = useMemo(() => pendientesDeBanda(deseados, id, ver), [deseados, id, ver])
 
   if (!banda) {
     return (
@@ -31,12 +58,14 @@ export default function Banda({ id, formato }) {
   }
 
   const Contenedor = vista === 'lista' ? Lista : Grilla
+  // Cambiar el selector no suma historial: atrás sigue llevando a la pestaña (o adonde se saltó).
+  const elegirVer = (v) => navegar(`${SLUG_FORMATO[formato]}/banda/${id}${v === formato ? '' : `?ver=${v}`}`, { reemplazar: true })
+  const formatoAlta = todos ? formato : ver
   return (
     <>
       <Encabezado
         titulo={banda.nombre}
         display={false}
-        subtitulo={NOMBRE_FORMATO[formato]}
         atras={SLUG_FORMATO[formato]}
         acciones={
           <BotonCirculo etiqueta="Editar banda" className="border-transparent" disabled={!online} onClick={() => navegar(`banda/${id}/editar`)}>
@@ -45,24 +74,64 @@ export default function Banda({ id, formato }) {
         }
       />
       <main className="pb-28">
-        <FilaGeneros generos={banda.generos} className="px-4 pt-4" />
-        {suyos.length > 0 && (
+        <section className="flex gap-4 px-4 pt-4">
+          <div className="w-24 shrink-0">
+            <PortadaBanda banda={banda} tapas={tapas} formato={formato} chica />
+          </div>
+          <div className="min-w-0 flex-1 space-y-2">
+            <FilaGeneros generos={banda.generos} />
+            {resumen.titulos > 0 && <p className="text-sm font-light text-suave">{textoResumen(resumen)}</p>}
+            {banda.mbid && (
+              <a
+                href={`https://musicbrainz.org/artist/${banda.mbid}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="etiqueta inline-flex min-h-11 items-center text-xs text-acento-texto"
+              >
+                Ver en MusicBrainz ↗
+              </a>
+            )}
+          </div>
+        </section>
+        {dosFormatos && (
+          <div className="px-4 pt-4">
+            <Segmentado
+              etiqueta="Qué discos ver"
+              ocultarEtiqueta
+              valor={ver}
+              onChange={elegirVer}
+              opciones={[
+                { valor: 'todos', texto: <>Todos <Cantidad n={resumen.titulos} /></> },
+                { valor: 'vinilo', texto: <>Vinilos <Cantidad n={resumen.vinilo} /></> },
+                { valor: 'cd', texto: <>CDs <Cantidad n={resumen.cd} /></> },
+              ]}
+            />
+          </div>
+        )}
+        {items.length > 0 && (
           <BarraLista
-            cantidad={`${suyos.length} ${suyos.length === 1 ? 'disco' : 'discos'}`}
+            cantidad={cuantos(items.length, 'disco', 'discos')}
             orden={ORDENES_BANDA[orden]}
             onOrden={() => setEligiendoOrden(true)}
             vista={vista}
             onVista={() => cambiar('vista', vista === 'grilla' ? 'lista' : 'grilla')}
           />
         )}
-        {suyos.length ? (
+        {items.length ? (
           <Contenedor>
-            {suyos.map((d) => (
-              <TarjetaDisco key={d.id} disco={d} banda={banda} vista={vista} onClick={() => navegar(`disco/${d.id}`)} />
+            {items.map(({ clave, discos: [primero, ...resto] }) => (
+              <TarjetaDisco
+                key={clave}
+                disco={primero}
+                banda={banda}
+                vista={vista}
+                formatos={todos ? [...new Set([primero, ...resto].map((d) => d.formato))] : undefined}
+                onClick={() => navegar(`disco/${primero.id}`)}
+              />
             ))}
           </Contenedor>
         ) : (
-          <Vacio titulo={`Sin ${NOMBRE_FORMATO[formato].toLowerCase()} de ${banda.nombre}`} />
+          <Vacio titulo={`Sin ${todos ? 'discos' : NOMBRE_FORMATO[ver].toLowerCase()} de ${banda.nombre}`} />
         )}
         {pendientes.length > 0 && (
           <details className="mx-4 mt-2 border-y border-metal/40">
@@ -77,6 +146,7 @@ export default function Banda({ id, formato }) {
                     className="flex min-h-12 w-full items-center gap-3 border-t border-metal/40 text-left disabled:opacity-60"
                   >
                     <span className="min-w-0 flex-1 truncate">{d.titulo}</span>
+                    {todos && d.formato && <BadgeFormato formato={d.formato} chico />}
                     {d.anio && <span className="text-sm font-light text-suave">{d.anio}</span>}
                     <IconoSiguiente className="size-4 text-suave" />
                   </button>
@@ -111,7 +181,7 @@ export default function Banda({ id, formato }) {
       <Fab
         etiqueta={online ? 'Agregar disco de esta banda' : 'Sin conexión'}
         disabled={!online}
-        onClick={() => navegar(`agregar?banda=${encodeURIComponent(banda.nombre)}&formato=${formato}`)}
+        onClick={() => navegar(`agregar?banda=${encodeURIComponent(banda.nombre)}&formato=${formatoAlta}`)}
       >
         <IconoMas className="size-7" />
       </Fab>

@@ -35,6 +35,10 @@ describe('pendientesDeBanda', () => {
   it('un deseado de otro formato no aparece', () => {
     expect(pendientesDeBanda(lista, 'sumo', 'vinilo')).toEqual([])
   })
+  it('con todos, los de cualquier formato', () => {
+    expect(pendientesDeBanda(lista, 'soda', 'todos').map((d) => d.id)).toEqual(['vinilo', 'cd', 'libre', 'sinAnio'])
+    expect(pendientesDeBanda(lista, 'sumo', 'todos').map((d) => d.id)).toEqual(['otra'])
+  })
 })
 
 describe('motivoParaNoAgregar', () => {

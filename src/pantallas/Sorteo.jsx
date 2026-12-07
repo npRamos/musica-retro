@@ -3,7 +3,7 @@ import Batea from '../componentes/Batea.jsx'
 import { FilaGeneros } from '../componentes/Generos.jsx'
 import { IconoCompartir, IconoDado, IconoSiguiente, IconoSilencio, IconoSonido, IconoSpotify } from '../componentes/Iconos.jsx'
 import { BadgeFormato } from '../componentes/Tarjetas.jsx'
-import { Boton, BotonCirculo, Encabezado, Segmentado } from '../componentes/ui.jsx'
+import { Boton, BotonCirculo, Encabezado, Fab, Segmentado } from '../componentes/ui.jsx'
 import { linkSpotify } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { compartirArchivo } from '../lib/compartir.js'
@@ -11,7 +11,7 @@ import { mismoGenero } from '../lib/generos.js'
 import { generarImagenDisco } from '../lib/imagenCompartir.js'
 import { usePreferencias } from '../lib/preferencias.js'
 import { prepararSonido } from '../lib/sonido.js'
-import { navegar } from '../lib/router.js'
+import { SLUG_FORMATO, navegar } from '../lib/router.js'
 import { FORMATOS_SORTEO, armarBombo, claveFiltros, contarGeneros, discoVisible, empezarDeNuevo, rondaDe, sacar } from '../lib/sorteo.js'
 
 // Chips de género visibles antes de "Ver todos".
@@ -64,9 +64,20 @@ export default function Sorteo() {
           </BotonCirculo>
         }
       />
-      <main className="mx-auto max-w-md px-5 pt-5 pb-16">
+      <main className="mx-auto max-w-md px-5 pt-5 pb-28">
         {verFiltros ? (
           <section className="space-y-5">
+            {conResultado && (
+              <button
+                type="button"
+                aria-expanded="true"
+                onClick={() => setFiltrosAbiertos(false)}
+                className="flex min-h-11 w-full items-center gap-2 border-b border-metal/40 text-left"
+              >
+                <span className="etiqueta flex-1 text-xs text-suave">Filtros</span>
+                <IconoSiguiente className="size-4 shrink-0 -rotate-90 text-suave" />
+              </button>
+            )}
             <Segmentado
               etiqueta="Formato"
               valor={formato}
@@ -111,7 +122,7 @@ export default function Sorteo() {
             <p className="etiqueta text-sm">{bombo.length ? `Entran ${contarDiscos(bombo.length)}` : 'No hay discos con esos filtros'}</p>
           </section>
         ) : (
-          <button type="button" onClick={() => setFiltrosAbiertos(true)} className="flex min-h-11 w-full items-center gap-2 border-b border-metal/40 text-left">
+          <button type="button" aria-expanded="false" onClick={() => setFiltrosAbiertos(true)} className="flex min-h-11 w-full items-center gap-2 border-b border-metal/40 text-left">
             <span className="etiqueta min-w-0 flex-1 truncate text-xs text-suave">{resumen}</span>
             <IconoSiguiente className="size-4 shrink-0 rotate-90 text-suave" />
           </button>
@@ -127,7 +138,7 @@ export default function Sorteo() {
             </div>
           ) : actual ? (
             <Batea key={actual.clave} bombo={bombo} elegida={actual} activa={revelando} sonar={sorteoSonido} alTerminar={() => setRevelando(false)}>
-              <Resultado bola={actual} banda={bandasPorId.get(actual.banda_id)} ocupado={revelando} onOtro={sortear} />
+              <Resultado bola={actual} banda={bandasPorId.get(actual.banda_id)} ocupado={revelando} />
             </Batea>
           ) : (
             <Boton className="min-h-14 w-full text-base" disabled={!bombo.length} onClick={sortear}>
@@ -136,6 +147,12 @@ export default function Sorteo() {
           )}
         </section>
       </main>
+      {/* Sortear otro sin volver arriba: solo con un resultado y discos por salir. */}
+      {actual && !ronda.agotada && (
+        <Fab etiqueta="Sortear otro" disabled={revelando} onClick={sortear}>
+          <IconoDado className="size-7" />
+        </Fab>
+      )}
     </>
   )
 }
@@ -174,7 +191,7 @@ function Compartir({ bola, banda, ocupado }) {
   )
 }
 
-function Resultado({ bola, banda, ocupado, onOtro }) {
+function Resultado({ bola, banda, ocupado }) {
   const [disco] = bola.discos
   return (
     <article>
@@ -202,8 +219,8 @@ function Resultado({ bola, banda, ocupado, onOtro }) {
         <Boton variante="secundario" disabled={ocupado} onClick={() => navegar(`disco/${disco.id}`)}>
           Ver disco
         </Boton>
-        <Boton variante="secundario" disabled={ocupado} onClick={onOtro}>
-          <IconoDado /> Otro
+        <Boton variante="secundario" disabled={ocupado} onClick={() => navegar(`${SLUG_FORMATO[disco.formato]}/banda/${bola.banda_id}?ver=todos`)}>
+          Ver banda
         </Boton>
       </div>
     </article>

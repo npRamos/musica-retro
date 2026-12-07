@@ -1,3 +1,4 @@
+import { agruparTitulos } from './catalogo.js'
 import { mismoGenero } from './generos.js'
 import { normalizar } from './texto.js'
 
@@ -11,17 +12,8 @@ const comparar = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base', numer
 const delFormato = (discos, formato) => (formato === 'todos' ? discos : discos.filter((d) => d.formato === formato))
 const generosDe = (bola, bandasPorId) => bandasPorId.get(bola.banda_id)?.generos ?? []
 
-function agrupar(discos) {
-  const bolas = new Map()
-  for (const d of discos) {
-    const clave = `${d.banda_id}|${d.titulo_norm ?? normalizar(d.titulo)}`
-    if (!bolas.has(clave)) bolas.set(clave, { clave, banda_id: d.banda_id, discos: [] })
-    bolas.get(clave).discos.push(d)
-  }
-  // El vinilo primero: es el que abre "Ver disco" cuando hay dos.
-  for (const bola of bolas.values()) bola.discos.sort((a, b) => (a.formato === b.formato ? 0 : a.formato === 'vinilo' ? -1 : 1))
-  return [...bolas.values()]
-}
+// Cada bola es un título, con el vinilo primero: es el que abre "Ver disco" cuando hay dos.
+const agrupar = agruparTitulos
 
 // Con géneros elegidos entra la bola cuya banda tenga alguno; las bandas sin géneros quedan afuera.
 export function armarBombo(discos, bandasPorId, { formato = 'todos', generos = [] } = {}) {
