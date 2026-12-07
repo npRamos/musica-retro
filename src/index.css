@@ -166,6 +166,12 @@ html:has(dialog[open]) {
     letter-spacing: 0.14em;
     font-weight: 600;
   }
+
+  /* Logo oscuro sobre el fondo oscuro de la tarjeta: invierte la luz y conserva el tono
+     (negro → blanco, rojo oscuro → rojo claro; con invert solo, el rojo se vería cian). */
+  .logo-invertido {
+    filter: invert(1) hue-rotate(180deg);
+  }
 }
 
 /* Resultado del sorteo: aparece con un fundido breve. */

@@ -70,7 +70,15 @@ Si el repo tiene otro nombre, cambiar `base` en `vite.config.js` y las rutas `/m
 
 ## Keep-alive
 
-Supabase pausa los proyectos gratuitos sin actividad. `.github/workflows/keepalive.yml` llama cada 3 días a la función `ping()` (lo único accesible sin sesión). Si falla, GitHub manda un mail.
+Supabase pausa los proyectos gratuitos que no reciben unas pocas consultas por día. `.github/workflows/keepalive.yml` llama cada 6 horas a la función `registrar_actividad()`, que escribe en la tabla `public.actividad` (una sola fila: fecha de la última corrida y cantidad de corridas). Es lo único accesible sin sesión: `anon` puede ejecutar la función, pero no leer ni escribir la tabla. Si falla, GitHub manda un mail.
+
+Para comprobar que llega, en el SQL Editor de Supabase:
+
+```sql
+select ultima, veces from public.actividad;
+```
+
+`ultima` debería tener menos de unas horas y `veces` sube con cada corrida.
 
 **GitHub desactiva los workflows programados después de 60 días sin actividad en el repo.** Para evitarlo, el mismo workflow hace un commit de "latido" (actualiza `.github/latido`) cuando el último commit tiene 50 días o más. En uso normal no genera commits. Si aun así se desactivara, GitHub avisa por mail y se reactiva con **Actions → Keep-alive de Supabase → Enable workflow**. Si el proyecto llegara a pausarse, se reactiva desde el panel de Supabase con **Restore**, sin perder datos.
 

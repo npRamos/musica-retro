@@ -24,6 +24,8 @@ export default function EditarBanda({ id }) {
   const [artistaMb, setArtistaMb] = useState(null) // artista de MusicBrainz elegido en el nombre
   const [imagen, setImagen] = useState(undefined)
   const [logo, setLogo] = useState(undefined) // { blob, invertir } nuevo | null (quitar) | undefined (sin cambios)
+  // "Invertir colores del logo": arranca con lo guardado y toma lo detectado cada vez que cambia el logo.
+  const [invertirLogo, setInvertirLogo] = useState(banda?.logo_invertir ?? false)
   const [generos, setGeneros] = useState(banda?.generos ?? [])
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState(null)
@@ -61,7 +63,8 @@ export default function EditarBanda({ id }) {
     setError(null)
     try {
       if (imagen !== undefined) await catalogo.cambiarImagenBanda(banda, imagen)
-      if (logo !== undefined) await catalogo.cambiarLogoBanda(banda, logo)
+      if (logo !== undefined) await catalogo.cambiarLogoBanda(banda, logo && { ...logo, invertir: invertirLogo })
+      else if (banda.logo_path && invertirLogo !== banda.logo_invertir) await catalogo.cambiarInvertirLogo(banda, invertirLogo)
       // Solo si cambiaron: así guardar otra cosa no da por revisados unos géneros pendientes.
       if (!mismosGeneros(generos, banda.generos ?? [])) await catalogo.cambiarGenerosBanda(banda, generos)
       if (nombre.trim() !== banda.nombre) {
@@ -112,7 +115,18 @@ export default function EditarBanda({ id }) {
           onChange={setImagen}
           deshabilitado={guardando}
         />
-        <SelectorLogo banda={banda} mbid={mbid} valor={logo} onChange={setLogo} deshabilitado={guardando} />
+        <SelectorLogo
+          banda={banda}
+          mbid={mbid}
+          valor={logo}
+          onChange={(nuevo) => {
+            setLogo(nuevo)
+            setInvertirLogo(nuevo ? nuevo.invertir : banda.logo_invertir)
+          }}
+          invertir={invertirLogo}
+          onInvertir={setInvertirLogo}
+          deshabilitado={guardando}
+        />
         {error && <p className="text-sm text-acento-texto">{error}</p>}
         <Boton type="submit" className="w-full" disabled={guardando || !online}>
           {!online ? 'Sin conexión' : guardando ? 'Guardando…' : 'Guardar'}
@@ -194,8 +208,8 @@ function SelectorGeneros({ mbid, valor, onChange, deshabilitado }) {
 }
 
 // Logo: vista previa sobre fondo oscuro (como en la tarjeta), buscar en Wikidata (con el artista enlazado
-// o el recién elegido), elegir un archivo o quitar.
-function SelectorLogo({ banda, mbid, valor, onChange, deshabilitado }) {
+// o el recién elegido), elegir un archivo o quitar. Con logo, el interruptor para mostrarlo invertido.
+function SelectorLogo({ banda, mbid, valor, onChange, invertir, onInvertir, deshabilitado }) {
   const { buscarLogo, online } = useCatalogo()
   const archivo = useRef(null)
   const [trabajando, setTrabajando] = useState(false)
@@ -224,7 +238,6 @@ function SelectorLogo({ banda, mbid, valor, onChange, deshabilitado }) {
   }
 
   const actual = valor === undefined && banda.logo_path
-  const invertir = valor ? valor.invertir : banda.logo_invertir
   const hayLogo = Boolean(vistaPrevia || actual)
 
   return (
@@ -232,8 +245,8 @@ function SelectorLogo({ banda, mbid, valor, onChange, deshabilitado }) {
       <p className="etiqueta text-xs text-suave">Logo</p>
       <div className="mt-2 flex items-start gap-4">
         <div className="relative size-28 shrink-0 overflow-hidden border border-metal/60 bg-[#141218]">
-          {vistaPrevia && <img src={vistaPrevia} alt="Logo" className={`absolute inset-0 size-full object-contain p-2 ${invertir ? 'invert' : ''}`} />}
-          {actual && <Imagen ruta={banda.logo_path} ajuste="contain" className={`p-2 ${invertir ? 'invert' : ''}`} />}
+          {vistaPrevia && <img src={vistaPrevia} alt="Logo" className={`absolute inset-0 size-full object-contain p-2 ${invertir ? 'logo-invertido' : ''}`} />}
+          {actual && <Imagen ruta={banda.logo_path} ajuste="contain" className={`p-2 ${invertir ? 'logo-invertido' : ''}`} />}
           {!hayLogo && <p className="absolute inset-0 grid place-items-center text-xs font-light text-[#9b95a3]">Sin logo</p>}
           {trabajando && <p className="absolute inset-0 grid place-items-center bg-black/70 text-xs text-[#ebe5f0]">Buscando…</p>}
         </div>
@@ -253,6 +266,12 @@ function SelectorLogo({ banda, mbid, valor, onChange, deshabilitado }) {
           )}
         </div>
       </div>
+      {hayLogo && (
+        <label className="mt-3 flex min-h-11 items-center gap-3">
+          <input type="checkbox" checked={invertir} disabled={deshabilitado} onChange={(e) => onInvertir(e.target.checked)} className="size-5 accent-[var(--acento)]" />
+          <span>Invertir colores del logo</span>
+        </label>
+      )}
       <p className="mt-2 text-sm font-light text-suave">{aviso ?? 'Ideal: un PNG con fondo transparente.'}</p>
       <input ref={archivo} type="file" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden onChange={elegir} />
     </div>

@@ -271,6 +271,13 @@ export function CatalogoProvider({ sesion, children }) {
     if (recargar) await sincronizar()
   }
 
+  // Solo cambia si el logo guardado se muestra invertido: no lo vuelve a subir ni toca logo_buscado_en.
+  const cambiarInvertirLogo = async (banda, invertir, { recargar = true } = {}) => {
+    const { error: err } = await supabase.from('bandas').update({ logo_invertir: invertir }).eq('id', banda.id)
+    if (err) throw err
+    if (recargar) await sincronizar()
+  }
+
   // Logo de Wikidata para el artista, procesado (o null si no tiene).
   const buscarLogo = async (mbid, opciones) => {
     const blob = await musicbrainz.logoDeArtista(mbid, opciones)
@@ -380,6 +387,7 @@ export function CatalogoProvider({ sesion, children }) {
     fusionarBandas,
     cambiarImagenBanda,
     cambiarLogoBanda,
+    cambiarInvertirLogo,
     buscarLogo,
     cambiarGenerosBanda,
     enlazarBanda,

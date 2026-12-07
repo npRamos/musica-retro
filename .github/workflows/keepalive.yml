@@ -1,11 +1,12 @@
 name: Keep-alive de Supabase
 
-# El free tier de Supabase pausa los proyectos sin actividad. Este ping ejecuta SQL cada 3 días.
+# El free tier de Supabase pausa los proyectos sin actividad (unas pocas consultas por día).
+# Cada 6 horas se llama a registrar_actividad(), que escribe en public.actividad.
 # GitHub, a su vez, pausa los workflows programados tras 60 días sin actividad en el repo:
 # por eso, si el último commit tiene 50 días o más, se hace un commit de "latido".
 on:
   schedule:
-    - cron: '17 9 */3 * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       forzar_latido:
@@ -20,7 +21,7 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Llamar a public.ping()
+      - name: Llamar a public.registrar_actividad()
         env:
           SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           SUPABASE_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
@@ -29,7 +30,7 @@ jobs:
           auth=()
           if [[ "$SUPABASE_KEY" != sb_* ]]; then auth=(-H "Authorization: Bearer $SUPABASE_KEY"); fi
           curl --fail-with-body --silent --show-error \
-            -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/registrar_actividad" \
             -H "apikey: $SUPABASE_KEY" \
             "${auth[@]}" \
             -H "Content-Type: application/json" \

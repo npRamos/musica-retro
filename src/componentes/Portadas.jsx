@@ -93,7 +93,7 @@ export function PortadaBanda({ banda, tapas = [], formato, chica = false }) {
             ruta={banda.logo_path}
             alt={`Logo de ${banda.nombre}`}
             ajuste="contain"
-            className={`${chica ? 'p-[8%]' : 'p-[12%]'} ${banda.logo_invertir ? 'invert' : ''}`}
+            className={`${chica ? 'p-[8%]' : 'p-[12%]'} ${banda.logo_invertir ? 'logo-invertido' : ''}`}
           />
         </>
       )}
