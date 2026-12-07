@@ -61,3 +61,4 @@
 - [x] 8.9 Al tocar se separan alrededor del dedo (sin girar), con el centro que sigue al dedo. Curva más marcada (cilindro) que aparece enseguida al deslizar, y entre vecinos una tapa entera.
 - [x] 8.10 Hojear más suave (abre en 200 ms y cierra en 380 ms). La guía resalta el tramo del medio de la pantalla, el mismo que se ve al hojear, en lugar del borde izquierdo.
 - [x] 8.11 El estante maneja su propia posición (sin scroll nativo): las tapas siguen al dedo, inercia al soltar, apertura y cierre ease in-out lentos, la guía lee lo que está en el medio, y tocar y arrastrar no compiten (sin separación al apoyar el dedo).
+- [x] 8.12 Tapas a la medida de la pantalla (como mucho media pantalla de ancho, con `scale3d`), menos de frente (70° en el centro, unos 45° en los bordes) y cámara a 900 px como mínimo.

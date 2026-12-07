@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ANGULO_BORDE, ANGULO_MAXIMO, ASOMA, SEPARACION_MINIMA, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, transformarPieza } from './hojear.js'
+import { ANGULO_BORDE, ANGULO_MAXIMO, ASOMA, SEPARACION_MINIMA, TAPA_PANTALLA, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from './hojear.js'
 
 describe('easeInOut', () => {
   it('lento al principio y al final, rápido en el medio, de 0 a 1', () => {
@@ -101,6 +101,24 @@ describe('transformarPieza', () => {
     expect(transformarPieza(20, 400, 0.25, 4).x).toBeCloseTo(lleno / 2)
     const curva = transformarPieza(200, 400, 1, 0).z
     expect(transformarPieza(200, 400, 0.25, 0).z / curva).toBeCloseTo(0.5)
+  })
+})
+
+describe('tamTapa', () => {
+  it('celular vertical: el estante es más alto que ancha la pantalla, y la tapa mide media pantalla', () => {
+    expect(tamTapa(520, 390)).toBe(390 * TAPA_PANTALLA)
+  })
+  it('pantalla ancha: la tapa mide lo que el estante', () => {
+    expect(tamTapa(300, 1280)).toBe(300)
+  })
+})
+
+describe('escala al abrir', () => {
+  it('quieto, tamaño real; abierto, achicado; se achica a la par de la separación', () => {
+    expect(transformarPieza(30, 200, 0, 9, 0.4).escala).toBe(1)
+    expect(transformarPieza(30, 200, 1, 9, 0.4).escala).toBeCloseTo(0.4)
+    expect(transformarPieza(30, 200, 0.25, 9, 0.4).escala).toBeCloseTo(0.7)
+    expect(transformarPieza(30, 200, 1).escala).toBe(1)
   })
 })
 

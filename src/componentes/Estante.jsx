@@ -5,7 +5,7 @@ import { colorDeTexto } from '../lib/color.js'
 import { useDeslizar } from '../lib/deslizar.js'
 import { formatosMezclados } from '../lib/estante.js'
 import { referenciaGuia } from '../lib/guia.js'
-import { ABRIR, CERRAR, VELOCIDAD_MINIMA, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, transformarPieza } from '../lib/hojear.js'
+import { ABRIR, CERRAR, VELOCIDAD_MINIMA, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from '../lib/hojear.js'
 import { navegar, posiciones } from '../lib/router.js'
 import { REDUCIR_MOVIMIENTO, useMedia } from '../lib/useMedia.js'
 import { IconoCerrar } from './Iconos.jsx'
@@ -25,6 +25,7 @@ const ALTO_CD = 0.75 // junto a vinilos, el CD es un poco más bajo: se nota el 
 const ESPERA_CAPA = 180 // la capa aparece cuando el lomo ya subió
 const QUIETO = 250 // ms sin girar la rueda: el estante está quieto y se cierra
 const ARRASTRE = 8 // px: mover el dedo más que esto es arrastrar el estante, no tocar un lomo
+const PERSPECTIVA_MINIMA = 900 // px: la distancia de la cámara, como mínimo
 
 const etiquetaLomo = (disco, banda) => [banda?.nombre, disco.titulo, disco.anio, NOMBRE_FORMATO_SINGULAR[disco.formato]].filter(Boolean).join(', ')
 
@@ -171,17 +172,19 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
       const alto = Math.max(0, ...elementos.map((p) => p.offsetHeight))
       const ancho = el.clientWidth
       const total = fila.offsetWidth
+      const tapa = tamTapa(alto, ancho)
       med = {
         elementos,
         izquierda,
         anchos,
-        alto,
+        tapa,
+        achicar: alto > 0 ? tapa / alto : 1,
         ancho,
         total,
         margen: parseFloat(getComputedStyle(fila).paddingLeft) || 0,
         primero: elementos.length ? izquierda[0] + anchos[0] / 2 : total / 2,
         ultimo: elementos.length ? izquierda.at(-1) + anchos.at(-1) / 2 : total / 2,
-        separacion: separacionPara(alto, paso, { cantidad: elementos.length, ancho }),
+        separacion: separacionPara(tapa, paso, { cantidad: elementos.length, ancho }),
       }
     }
     const mitad = () => med.ancho / 2
@@ -216,9 +219,10 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
       if (apertura <= 0) {
         if (transformadas.size) aplanar()
       } else {
-        const { elementos, izquierda, anchos, alto, separacion } = med
+        const { elementos, izquierda, anchos, tapa, separacion, achicar } = med
         // Quien mira está frente al medio de la pantalla, que en la pista es m.
-        fila.style.perspective = `${Math.round(med.ancho * 1.1)}px`
+        // Con una pantalla angosta, la cámara quedaba demasiado cerca y las tapas que giran hacia adelante se deformaban.
+        fila.style.perspective = `${Math.round(Math.max(med.ancho * 1.1, PERSPECTIVA_MINIMA))}px`
         fila.style.perspectiveOrigin = `${m.toFixed(1)}px 50%`
         const ahora = new Set()
         // Abrir solo aleja del medio: lo que no estaba en la pantalla no entra.
@@ -226,16 +230,19 @@ export default function Estante({ secuencia, clave, control, bordesSeguros = fal
           const pieza = elementos[i]
           const cara = pieza.lastElementChild
           const d = izquierda[i] + anchos[i] / 2 - m
-          const { angulo, lado, x, z } = transformarPieza(d, medio, apertura, separacion)
+          const { angulo, lado, x, z, escala } = transformarPieza(d, medio, apertura, separacion, achicar)
           ahora.add(i)
           // La separación saca de la pantalla a la mayoría: esos no se dibujan.
-          const fuera = Math.abs(d + x) > medio + alto
+          const fuera = Math.abs(d + x) > medio + tapa
           pieza.style.visibility = fuera ? 'hidden' : ''
           if (fuera) continue
           const derecha = lado === 'derecha'
           pieza.style.transformStyle = 'preserve-3d'
-          pieza.style.transformOrigin = derecha ? '100% 50%' : '0 50%'
-          pieza.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${(derecha ? -angulo : angulo).toFixed(2)}deg)`
+          // Se achica desde el canto de la bisagra y desde abajo: el disco sigue apoyado en el estante. En los tres ejes:
+          // la tapa está girada 90° dentro de la pieza, así que su ancho va en Z.
+          const e = escala.toFixed(3)
+          pieza.style.transformOrigin = derecha ? '100% 100%' : '0 100%'
+          pieza.style.transform = `translate3d(${x.toFixed(1)}px, 0, ${z.toFixed(1)}px) rotateY(${(derecha ? -angulo : angulo).toFixed(2)}deg) scale3d(${e}, ${e}, ${e})`
           // Los del medio, arriba: las tapas se apilan hacia los costados.
           pieza.style.zIndex = String(10000 - Math.round(Math.abs(d)))
           if (cara.dataset.lado !== lado) {

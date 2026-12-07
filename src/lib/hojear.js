@@ -9,9 +9,10 @@
 // así que lo que está en el medio de la pantalla es siempre m, y la guía resalta ese tramo. Arrastrar mueve m en
 // dx / (1 + estiramiento): las tapas siguen al dedo, abiertas o no, en vez de pasar a toda velocidad.
 
-export const ANGULO_MAXIMO = 85 // grados: el del centro queda casi de frente
-export const ANGULO_BORDE = 0.75 // en los bordes giran un poco menos: casi todo lo visible muestra la tapa y el lomo queda finito
-export const ASOMA = 1 // con todo abierto, entre dos vecinos entra una tapa entera
+export const ANGULO_MAXIMO = 70 // grados: el del centro, inclinado pero casi de frente; 85 quedaba de frente y tapaba a los vecinos
+export const ANGULO_BORDE = 0.65 // en los bordes giran menos (unos 45°): se ve el abanico
+export const ASOMA = 0.75 // con todo abierto, de cada tapa se ven tres cuartos: se superponen un poco, en abanico
+export const TAPA_PANTALLA = 0.5 // abiertas, las tapas miden como mucho media pantalla de ancho: en un celular vertical entran varias
 export const SEPARACION_MINIMA = 2.2 // con todo abierto, cada disco se aleja del centro al menos 2,2 veces su distancia
 export const CURVA = 1.2 // profundidad de los bordes, en medias pantallas: el estante se ve como un cilindro
 export const ABRIR = 700 // ms que tarda en abrirse del todo…
@@ -29,16 +30,20 @@ export function avanzar(progreso, objetivo, dt, duracion) {
   return objetivo > progreso ? Math.min(objetivo, progreso + paso) : Math.max(objetivo, progreso - paso)
 }
 
+// El tamaño de las tapas con todo abierto: el alto del estante, pero nunca más que TAPA_PANTALLA del ancho. En un celular
+// vertical el estante es más alto que ancho la pantalla: con tapas del alto del estante, se veía una sola, enorme.
+export const tamTapa = (alto, ancho) => Math.min(alto, ancho * TAPA_PANTALLA)
+
 // Cuánto se aleja cada disco del centro (en proporción a su distancia) para que, con todo abierto, entre dos vecinos
-// se vea ASOMA de tapa. Depende del tamaño de las tapas: con un estante alto, las tapas son grandes y se separan más.
-// alto: el de las tapas (el del estante); paso: la distancia entre dos lomos quietos.
+// se vea ASOMA de tapa. Depende del tamaño de las tapas (tamTapa): con tapas grandes se separan más.
+// tapa: el tamaño de las tapas abiertas; paso: la distancia entre dos lomos quietos.
 // Con pocos discos (cantidad) sobra lugar en la pantalla (ancho): se separan más, hasta una tapa entera, si entran todos.
-export function separacionPara(alto, paso, { cantidad = 0, ancho = 0 } = {}) {
+export function separacionPara(tapa, paso, { cantidad = 0, ancho = 0 } = {}) {
   if (!(paso > 0)) return SEPARACION_MINIMA
-  const base = Math.max(SEPARACION_MINIMA, (ASOMA * alto) / paso - 1)
+  const base = Math.max(SEPARACION_MINIMA, (ASOMA * tapa) / paso - 1)
   if (cantidad < 2 || !ancho) return base
-  const entera = alto / paso - 1
-  const lugar = (ancho - alto) / ((cantidad - 1) * paso) - 1
+  const entera = tapa / paso - 1
+  const lugar = (ancho - tapa) / ((cantidad - 1) * paso) - 1
   return Math.max(base, Math.min(entera, lugar))
 }
 
@@ -68,12 +73,13 @@ export function limites({ ancho, total, primero, ultimo }, apertura) {
 export const frenar = (velocidad, dt) => velocidad * Math.exp(-Math.max(0, dt) / INERCIA)
 
 // Transformación de un disco. d: distancia de su centro (quieto) a m, el medio de la pantalla (px); mitad: media
-// pantalla (px).
+// pantalla (px). achicar: la escala de los discos con todo abierto (tamTapa / alto del estante).
+//   escala: los discos se achican al abrirse, a la par de la separación, para que las tapas entren en la pantalla.
 //   angulo: cuánto gira (0, de lomo; 90, la tapa de frente): el del centro casi de frente, los de los bordes menos.
 //   lado: de qué canto sale la tapa; siempre hacia el centro, así todas las tapas miran al medio.
 //   x, z: separación del centro y profundidad (la curva), en px.
 // El ángulo y la curva dependen de dónde se ve el disco ya separado, no de dónde estaba.
-export function transformarPieza(d, mitad, apertura, separacion = SEPARACION_MINIMA) {
+export function transformarPieza(d, mitad, apertura, separacion = SEPARACION_MINIMA, achicar = 1) {
   const x = d * estiramiento(apertura, separacion)
   const u = mitad > 0 ? (d + x) / mitad : 0
   const lejos = Math.min(1, Math.abs(u))
@@ -82,6 +88,7 @@ export function transformarPieza(d, mitad, apertura, separacion = SEPARACION_MIN
     lado: d < 0 ? 'derecha' : 'izquierda',
     x,
     z: -CURVA * mitad * lejos * lejos * Math.sqrt(apertura),
+    escala: 1 - (1 - achicar) * Math.sqrt(apertura),
   }
 }
 
