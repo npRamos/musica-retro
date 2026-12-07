@@ -38,25 +38,25 @@ En el estante, cada disco SHALL verse como un lomo vertical del color de su tapa
 - **WHEN** el título no entra en el lomo
 - **THEN** se corta con "…"
 
-### Requirement: Orden y separadores del estante
+### Requirement: Orden y tramos del estante
 El estante SHALL mostrar los discos en el orden que corresponde a "Mostrar" y "Ordenar":
 - **Por banda:** las bandas en el orden elegido y, dentro de cada una, sus discos por año (los discos sin año al final) y título, con un espacio angosto entre bandas.
 - **Por género:** las secciones de género en el orden de la cuadrícula, con cada disco en la sección de cada género de su banda.
 - **Todos los discos:** los discos en el orden elegido.
 
-El filtro por género MUST aplicarse igual que en la cuadrícula. Entre tramos, el estante SHALL mostrar separadores con su marca: la letra, el mes o el género, según el orden y la agrupación, con las mismas reglas que el índice. Al buscar, el estante MUST mostrar los resultados sin separadores. En la ficha de la banda, el estante MUST NOT mostrar separadores.
+El filtro por género MUST aplicarse igual que en la cuadrícula. Los discos SHALL agruparse en tramos con su marca: la letra, el mes o el género, según el orden y la agrupación, con las mismas reglas que el índice. Las marcas de los tramos se ven en la guía: el estante MUST NOT mostrar separadores entre los lomos. Al buscar, y en la ficha de la banda, no hay tramos.
 
 #### Scenario: Por banda, A → Z
 - **WHEN** la vista es "Por banda", A → Z, y la usuaria tiene en vinilo "Holy Diver" (1983) y "The Last in Line" (1984) de Dio, y "Rust in Peace" de Megadeth
-- **THEN** el estante muestra el separador "D", los dos lomos de Dio en ese orden, después el separador "M" y el lomo de Megadeth
+- **THEN** el estante muestra los dos lomos de Dio en ese orden, en el tramo "D", y después el lomo de Megadeth, en el tramo "M", sin separadores entre ellos
 
 #### Scenario: Por género
 - **WHEN** la vista es "Por género" y Megadeth tiene "thrash metal" y "heavy metal"
-- **THEN** los discos de Megadeth aparecen después del separador "heavy metal" y también después del separador "thrash metal"
+- **THEN** los discos de Megadeth aparecen en el tramo "heavy metal" y también en el tramo "thrash metal"
 
 #### Scenario: Última compra
 - **WHEN** el orden es "Última compra"
-- **THEN** los separadores son meses, como "dic 2026" y "nov 2026", y el disco cargado más recientemente es el primer lomo
+- **THEN** los tramos son meses, como "dic 2026" y "nov 2026", y el disco cargado más recientemente es el primer lomo
 
 #### Scenario: Con filtro de género
 - **WHEN** la lista está filtrada por "thrash metal"
@@ -64,10 +64,10 @@ El filtro por género MUST aplicarse igual que en la cuadrícula. Entre tramos, 
 
 #### Scenario: Buscando
 - **WHEN** la usuaria busca "signos" con la vista estante
-- **THEN** el estante muestra los lomos de los resultados, sin separadores ni guía
+- **THEN** el estante muestra los lomos de los resultados, sin tramos ni guía
 
 ### Requirement: Guía del estante
-Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía con las marcas de los separadores, en el mismo orden. Las marcas MUST verse redondas, como en el índice. La marca del tramo que se está viendo MUST resaltarse y actualizarse al desplazar el estante. Si las marcas no entran a lo ancho, la guía MUST mantener visible la resaltada. Tocar una marca MUST llevar el estante a su separador. Arrastrar sobre la guía SHALL recorrer el estante y mostrar la marca donde se está. Con menos de dos marcas, la guía MUST NOT mostrarse. En el estante, el índice al costado MUST NOT aparecer.
+Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía con las marcas de los tramos, en el mismo orden. Las marcas MUST verse redondas, como en el índice. La marca del tramo que se está viendo MUST resaltarse y actualizarse al desplazar el estante. Si las marcas no entran a lo ancho, la guía MUST mantener visible la resaltada. Tocar una marca MUST llevar el estante al primer disco de su tramo. Arrastrar sobre la guía SHALL recorrer el estante y mostrar la marca donde se está. Con menos de dos marcas, la guía MUST NOT mostrarse. En el estante, el índice al costado MUST NOT aparecer.
 
 #### Scenario: Tramo actual
 - **WHEN** la usuaria desplaza el estante hasta los discos de bandas con D
@@ -75,7 +75,7 @@ Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía 
 
 #### Scenario: Ir a una letra
 - **WHEN** la usuaria toca la "S" en la guía
-- **THEN** el estante se desplaza hasta el separador "S"
+- **THEN** el estante se desplaza hasta el primer disco de la "S"
 
 #### Scenario: Recorrer arrastrando
 - **WHEN** la usuaria arrastra el dedo sobre la guía de izquierda a derecha
@@ -92,6 +92,29 @@ Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía 
 #### Scenario: Sin índice vertical
 - **WHEN** la vista es el estante y la usuaria lo desplaza
 - **THEN** no aparece el índice al costado derecho
+
+### Requirement: Hojear al desplazar
+Quieto, el estante SHALL mostrar los lomos rectos. Al desplazarlo, los discos SHALL separarse, inclinarse y mostrar su tapa, más cuanto más rápido se desplaza, con los del centro de la pantalla más de frente y los de los bordes de lomo, y el estante SHALL curvarse. Al frenar, los discos MUST volver a ser lomos rectos. Hojear MUST NOT cambiar la posición del estante, la guía ni qué disco se saca al tocar. Con movimiento reducido, MUST NOT hojearse.
+
+#### Scenario: Deslizar rápido
+- **WHEN** la usuaria desliza el estante con fuerza
+- **THEN** los discos se separan y muestran las tapas inclinadas hacia el centro, y el estante se curva
+
+#### Scenario: Frenar
+- **WHEN** el estante deja de moverse
+- **THEN** los discos vuelven a ser lomos rectos, en el mismo lugar
+
+#### Scenario: Desplazar despacio
+- **WHEN** la usuaria desplaza el estante despacio
+- **THEN** los discos se abren apenas
+
+#### Scenario: Disco sin tapa
+- **WHEN** un disco sin tapa se abre al hojear
+- **THEN** su cara muestra el tono de su lomo
+
+#### Scenario: Movimiento reducido al hojear
+- **WHEN** el sistema operativo pide reducir el movimiento y la usuaria desliza el estante
+- **THEN** los lomos se desplazan rectos
 
 ### Requirement: Sacar un disco del estante
 Tocar un lomo SHALL sacar ese disco del estante y mostrar, en una capa sobre el estante, su tapa grande, la banda, el título, el año, el formato, las copias y "Ver disco". Tocar la tapa o "Ver disco" MUST abrir el detalle del disco. Al volver del detalle, el estante MUST estar en la misma posición. Con la capa abierta, deslizar hacia un costado SHALL pasar al disco anterior o siguiente del estante. La capa MUST comportarse como las demás capas (atrás, Escape, tocar fuera y la ✕ la cierran, y no suma historial). Con movimiento reducido, MUST NOT haber animación del lomo.

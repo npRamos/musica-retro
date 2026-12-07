@@ -36,5 +36,14 @@
 
 - [x] 6.1 `npm test` y `npm run build` sin errores.
 - [ ] 6.2 Probar en el celular, en vertical y apaisado, con el catálogo real: fluidez con todos los vinilos, que los colores se completen, la guía, sacar un disco, volver del detalle y sin conexión.
-- [ ] 6.3 Probar con el tema claro y el oscuro y con distintos acentos: los separadores y la guía se leen, y los lomos no dependen del tema.
+- [ ] 6.3 Probar con el tema claro y el oscuro y con distintos acentos: la guía se lee y los lomos no dependen del tema.
 - [ ] 6.4 Confirmar con la usuaria el sentido del texto del lomo (open question del design).
+
+## 7. Hojear y sin separadores
+
+- [x] 7.1 Separadores sin dibujar: un ancla sin contenido del ancho del espacio entre bandas. La guía la sigue encontrando por posición.
+- [x] 7.2 `src/lib/hojear.js`: la apertura a partir de la velocidad (con suavizado) y la transformación de cada pieza (ángulo, lado de la tapa, separación y curva). Con tests.
+- [x] 7.3 `Estante.jsx`: cada disco como bisagra (lomo y tapa), con la perspectiva centrada en la pantalla, transformaciones en un rAF solo para los visibles, las tapas solo con el estante abierto, y sin hojear con movimiento reducido.
+- [x] 7.4 Revisar el efecto en un navegador (capturas con distintas aperturas) y ajustar ángulos, separación y curva.
+- [x] 7.5 `npm test` y `npm run build` sin errores.
+- [ ] 7.6 Probar en el celular: hojear rápido y despacio, frenar, sacar un disco mientras se hojea, la guía y la fluidez con todos los vinilos.

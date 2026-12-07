@@ -19,7 +19,7 @@
 - Que sea fluido con cientos de discos en un celular de gama media.
 
 **Non-Goals:**
-- Las tapas inclinadas en 3D que se hojean con el dedo (segunda vuelta).
+- Separadores visibles entre tramos: los tramos se ven en la guía.
 - Elegir a mano el color de un lomo.
 - Un lomo por copia: es un lomo por disco, y la cantidad de copias se ve al sacarlo.
 - El índice vertical en el estante: lo reemplaza la guía.
@@ -41,7 +41,7 @@ Un lomo es una fila de `discos`. `src/lib/estante.js` arma una secuencia plana `
 - **En la ficha de la banda,** los lomos son los discos del selector en el orden de la banda, sin separadores ni guía. En "Todos", un título que está en los dos formatos tiene dos lomos, uno al lado del otro.
 - **La barra** cuenta lomos: "214 discos".
 
-Los separadores son elementos de la secuencia, no decoración, para que la guía los encuentre por posición (`offsetLeft`), igual que el índice usa `data-marca`.
+Los separadores son elementos de la secuencia, no decoración, para que la guía los encuentre por posición (`offsetLeft`), igual que el índice usa `data-marca`. **No se ven:** se dibujan como un ancla sin contenido, del ancho del espacio entre bandas. En la primera vuelta eran tarjetas como las de una batea, pero cortaban el estante; la guía de arriba alcanza para saber en qué tramo se está.
 
 ### Forma del lomo
 
@@ -110,7 +110,24 @@ Se toma el color dominante y no el promedio porque el promedio de una tapa con m
 - **Con la capa abierta**, deslizar hacia los costados pasa al lomo anterior o siguiente. Así se "hojea" sin cerrar.
 - **Movimiento reducido:** sin la subida del lomo ni transiciones. Aparece la capa.
 
-**Alternativa descartada para esta vuelta:** las tapas inclinadas en 3D según la posición del dedo. Exige otro modo de scroll y otra precarga. Se puede sumar sobre la misma secuencia y el mismo `Estante.jsx`.
+### Hojear al desplazar
+
+Quieto, el estante son lomos rectos y planos, sin 3D. Al desplazarlo, los discos se separan, giran y muestran la tapa, y el estante se curva como un cilindro. Al frenar, vuelven a ser lomos.
+
+```
+ quieto:      ||||||||||||||||||||||
+ deslizando:  ||| / / /  [ ]  \ \ \ |||     los del centro muestran la tapa de frente,
+                                         los de los costados siguen de lomo
+```
+
+- **Apertura** `a ∈ [0, 1]`: sale de la velocidad del scroll (px/ms) y se suaviza en cada cuadro, así sube al deslizar y baja sola al frenar. Con `a = 0` no se aplica ninguna transformación y no se dibujan las tapas: el estante quieto cuesta lo mismo que antes.
+- **Cada disco es una bisagra:** el lomo de frente y la tapa pegada a uno de sus cantos, perpendicular, hacia adentro de la pantalla. Girar la pieza sobre ese canto trae la tapa al frente, como al hojear una batea. Los discos a la izquierda del centro abren la tapa hacia la derecha, y los de la derecha, hacia la izquierda: todas miran al centro.
+- **Ángulo:** `a · 85° · (1 − |u|)`, con `u` la distancia al centro de la pantalla en medias pantallas. El del centro queda casi de frente y los de los bordes, de lomo.
+- **Separación:** cada disco se aleja del centro en proporción a su distancia y a `a`.
+- **Curva:** los discos se alejan en profundidad según `u²`, así los bordes se ven más chicos y el estante parece un cilindro.
+- **Solo transformaciones:** el scroll, la posición de los lomos, la guía y "sacar un disco" siguen sobre la secuencia de siempre. Se calcula solo para los discos visibles, en un `requestAnimationFrame`, escribiendo `style.transform` sin re-render. La cuenta está en `src/lib/hojear.js`, con tests.
+- **Las tapas** se dibujan solo mientras el estante está abierto, con la URL ya firmada y la caché de imágenes. Sin tapa, la cara muestra el tono del lomo.
+- **Movimiento reducido:** no se hojea; el estante se desplaza recto.
 
 ### Pantalla completa apaisada
 
@@ -132,7 +149,7 @@ No se usa la Fullscreen API: pide un gesto, se comporta distinto en cada navegad
 
 - **[El color dominante no representa la tapa]** (por ejemplo, una tapa blanca con un detalle chico) → es lo esperable: el lomo de verdad también sería blanco. El texto oscuro mantiene la lectura. Si molesta, el siguiente paso es elegir el color a mano.
 - **[Completar colores en segundo plano consume datos]** → las tapas ya están en la caché por la precarga actual, y cada `update` es de unos bytes. Se hace en `requestIdleCallback` y de a 2.
-- **[Muchos lomos iguales]** (discos sin tapa del mismo tono) → el tono depende de banda y título, así que varía. Los separadores también ayudan.
+- **[Muchos lomos iguales]** (discos sin tapa del mismo tono) → el tono depende de banda y título, así que varía. La guía también ayuda.
 - **[El texto vertical no entra en lomos de CD bajos]** → se corta con "…", y al sacar el disco se ve completo.
 - **[Conflicto de preferencias]** → `vista = 'estante'` vale en la principal y en la ficha. En la ficha no hay guía, pero el estante funciona igual.
 - **[Gestos que compiten]** → el scroll horizontal del estante es en el contenedor, y el deslizar entre discos solo existe en el detalle, así que no chocan. En la capa, deslizar entre lomos usa el mismo `deslizar.js` del detalle.
