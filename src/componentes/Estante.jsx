@@ -25,7 +25,7 @@ const ESPERA_CAPA = 180 // la capa aparece cuando el lomo ya subió
 const QUIETO = 150 // ms sin moverse: el estante está quieto y se cierra
 const ENTRE_EVENTOS = 400 // ms: hasta acá, dos eventos de scroll seguidos son el mismo gesto
 const ARRASTRE = 8 // px: arrastrar más que esto sobre un estante sin scroll no cuenta como tocar un lomo
-const SEGUIR_CENTRO = 120 // ms: el centro de la separación va del dedo al medio de la pantalla sin saltos
+const SEGUIR_CENTRO = 220 // ms: el centro de la separación va del dedo al medio de la pantalla sin saltos
 
 const etiquetaLomo = (disco, banda) => [banda?.nombre, disco.titulo, disco.anio, NOMBRE_FORMATO_SINGULAR[disco.formato]].filter(Boolean).join(', ')
 

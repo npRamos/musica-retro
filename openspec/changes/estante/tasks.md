@@ -59,3 +59,4 @@
 - [ ] 8.7 Probar en el celular una banda con pocos discos y los dos formatos.
 - [x] 8.8 Más espacio al hojear: de cada tapa se ve el 80 %, y se separan antes de girar (raíz de la apertura).
 - [x] 8.9 Al tocar se separan alrededor del dedo (sin girar), con el centro que sigue al dedo. Curva más marcada (cilindro) que aparece enseguida al deslizar, y entre vecinos una tapa entera.
+- [x] 8.10 Hojear más suave (abre en 200 ms y cierra en 380 ms). La guía resalta el tramo del medio de la pantalla, el mismo que se ve al hojear, en lugar del borde izquierdo.

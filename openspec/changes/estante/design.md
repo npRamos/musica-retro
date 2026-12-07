@@ -92,11 +92,11 @@ Se toma el color dominante y no el promedio porque el promedio de una tapa con m
  ┌──────────────────────────────────────────────────────────┐
  │ #  A  B  C (D) E  F  G  H  I  J  K  L  M  N  O  P  Q  R  S │  ← marcas en píldora/círculo (como el índice)
  └──────────────────────────────────────────────────────────┘
-       la (D) resaltada = el tramo que está a la izquierda de la pantalla
+       la (D) resaltada = el tramo que está en el medio de la pantalla
 ```
 
 - **Marcas:** las mismas del índice, una por separador y en el mismo orden. Las letras van en círculo y los géneros y meses en píldora, como el índice y los chips.
-- **Resaltado:** la marca del último separador que pasó el borde izquierdo de la pantalla. Se actualiza con el scroll en un `requestAnimationFrame`, sin re-render por píxel.
+- **Resaltado:** la marca del último tramo que pasó el medio de la pantalla, que es donde se mira y desde donde se abre el estante al hojear. Antes se usaba el borde izquierdo: al hojear, la separación saca de la pantalla a los discos del borde, así que la letra resaltada no coincidía con los discos que se veían. Al principio del estante el punto se corre hacia el borde izquierdo, y al final hacia el derecho, sin saltos (`lib/guia.js`): si no, el primer y el último tramo no se podrían resaltar. Tocar una marca lleva el principio de su tramo a ese punto. Se actualiza con el scroll en un `requestAnimationFrame`, sin re-render por píxel.
 - **Tocar** una marca desplaza el estante hasta que su separador queda en el borde izquierdo, con `scrollTo({ behavior: 'smooth' })`, o instantáneo con movimiento reducido.
 - **Arrastrar** sobre la guía recorre el estante de forma proporcional y muestra una burbuja con la marca, como la manija del índice.
 - **Si las marcas no entran:** la guía se desplaza sola para mantener visible la resaltada.

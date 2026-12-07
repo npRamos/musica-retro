@@ -2,15 +2,15 @@
 // deslizarlo, se separan más, giran sobre un canto y muestran la tapa (como al hojear una batea), y el estante se curva.
 // Depende de dos valores de 0 a 1: el toque (si hay un dedo apoyado) y la apertura (la velocidad del scroll).
 
-export const VELOCIDAD_PLENA = 1.6 // px/ms: con esto o más, el estante se abre del todo
+export const VELOCIDAD_PLENA = 2.2 // px/ms: con esto o más, el estante se abre del todo; un scroll común lo abre a medias
 export const ANGULO_MAXIMO = 85 // grados: el del centro queda casi de frente
 export const ANGULO_BORDE = 0.75 // en los bordes giran un poco menos: casi todo lo visible muestra la tapa y el lomo queda finito
 export const ASOMA = 1 // con todo abierto, entre dos vecinos entra una tapa entera
 export const SEPARACION_MINIMA = 2.2 // con todo abierto, cada disco se aleja del centro al menos 2,2 veces su distancia
 export const CURVA = 1.2 // profundidad de los bordes, en medias pantallas: el estante se ve como un cilindro
 export const SEPARACION_TOQUE = 1.5 // al tocar, cada disco se aleja del dedo 1,5 veces su distancia: se abren huecos
-const SUBIDA = 80 // ms: abrir es rápido…
-const BAJADA = 160 // …y cerrar, un poco más lento, para que al frenar se vea volver
+const SUBIDA = 200 // ms: abrir es suave…
+const BAJADA = 380 // …y cerrar, más lento, para que al frenar se vea volver
 export const CERRADO = 0.004 // por debajo de esto, el estante vuelve a ser plano
 
 export const aperturaDeVelocidad = (velocidad) => Math.min(1, Math.abs(velocidad) / VELOCIDAD_PLENA)

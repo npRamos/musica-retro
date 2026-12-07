@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { referenciaGuia, scrollParaReferencia } from '../lib/guia.js'
 import { REDUCIR_MOVIMIENTO, useMedia } from '../lib/useMedia.js'
 
-// Guía arriba del estante: las marcas de los separadores en una fila, la del tramo que se está viendo resaltada.
-// Tocar una marca lleva a su separador; arrastrar sobre la guía recorre el estante a la par, con una burbuja.
+// Guía arriba del estante: las marcas de los tramos en una fila, la del tramo que se está viendo resaltada: el del medio
+// de la pantalla, que es donde se mira y desde donde se abre el estante al hojear (lib/guia.js). Tocar una marca lleva
+// el principio de su tramo a ese punto; arrastrar sobre la guía recorre el estante a la par, con una burbuja.
 // contenedor: el elemento del estante que se desplaza. marcas: [{ marca, indice }] de marcasDeGuia.
 // secuencia: solo para volver a medir cuando cambia lo que hay en el estante.
 
@@ -20,17 +22,16 @@ export default function Guia({ contenedor, marcas, secuencia, className = '' }) 
   const recienArrastrado = useRef(false)
   const hayGuia = marcas.length >= 2
 
-  // Lo que queda a la izquierda del primer elemento del estante: hasta ahí se lleva cada separador al tocar su marca.
+  // Lo que queda a la izquierda del primer elemento del estante, y las medidas para el punto de referencia.
   const margen = () => parseFloat(getComputedStyle(contenedor.current.firstElementChild).paddingLeft) || 0
+  const medidas = (el) => ({ maximo: el.scrollWidth - el.clientWidth, ancho: el.clientWidth, margen: margen() })
 
   // ─── Medir y seguir el scroll (con rAF: sin re-render por píxel, solo cuando cambia la marca) ───
   useEffect(() => {
     const el = contenedor.current
     if (!el || !hayGuia) return
     const calcular = () => {
-      // Al final del estante, los últimos separadores no llegan al borde izquierdo: cuenta el último que se ve.
-      const alFinal = el.scrollLeft >= el.scrollWidth - el.clientWidth - 1
-      const borde = alFinal ? el.scrollLeft + el.clientWidth - 1 : el.scrollLeft + margen() + 1
+      const borde = referenciaGuia(el.scrollLeft, medidas(el))
       let i = 0
       lugares.current.forEach((x, j) => {
         if (x <= borde) i = j
@@ -73,7 +74,7 @@ export default function Guia({ contenedor, marcas, secuencia, className = '' }) 
     const el = contenedor.current
     const separador = el.querySelector(`[data-indice="${m.indice}"]`)
     if (!separador) return
-    el.scrollTo({ left: separador.offsetLeft - margen(), behavior: reducido ? 'auto' : 'smooth' })
+    el.scrollTo({ left: scrollParaReferencia(separador.offsetLeft, medidas(el)), behavior: reducido ? 'auto' : 'smooth' })
   }
 
   // ─── Arrastrar: la posición del dedo a lo ancho de la guía es la posición en todo el estante ───

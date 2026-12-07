@@ -67,7 +67,7 @@ El filtro por género MUST aplicarse igual que en la cuadrícula. Los discos SHA
 - **THEN** el estante muestra los lomos de los resultados, sin tramos ni guía
 
 ### Requirement: Guía del estante
-Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía con las marcas de los tramos, en el mismo orden. Las marcas MUST verse redondas, como en el índice. La marca del tramo que se está viendo MUST resaltarse y actualizarse al desplazar el estante. Si las marcas no entran a lo ancho, la guía MUST mantener visible la resaltada. Tocar una marca MUST llevar el estante al primer disco de su tramo. Arrastrar sobre la guía SHALL recorrer el estante y mostrar la marca donde se está. Con menos de dos marcas, la guía MUST NOT mostrarse. En el estante, el índice al costado MUST NOT aparecer.
+Arriba del estante de la pantalla principal, el sistema SHALL mostrar una guía con las marcas de los tramos, en el mismo orden. Las marcas MUST verse redondas, como en el índice. La marca del tramo que se está viendo (el del medio de la pantalla) MUST resaltarse y actualizarse al desplazar el estante, también mientras se hojea. Si las marcas no entran a lo ancho, la guía MUST mantener visible la resaltada. Tocar una marca MUST llevar el estante al primer disco de su tramo. Arrastrar sobre la guía SHALL recorrer el estante y mostrar la marca donde se está. Con menos de dos marcas, la guía MUST NOT mostrarse. En el estante, el índice al costado MUST NOT aparecer.
 
 #### Scenario: Tramo actual
 - **WHEN** la usuaria desplaza el estante hasta los discos de bandas con D
