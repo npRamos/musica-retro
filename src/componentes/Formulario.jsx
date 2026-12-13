@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { NOMBRE_FORMATO_SINGULAR } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { agruparDiscos, describirEdicion, ordenarEdiciones } from '../lib/discografia.js'
+import { singular } from '../lib/formatos.js'
 import { musicbrainz } from '../lib/musicbrainz.js'
 import { normalizar } from '../lib/texto.js'
 import { useConsultaMb } from '../lib/useConsultaMb.js'
@@ -255,7 +255,7 @@ export function HojaEdiciones({ ediciones, formato, valor, onElegir, alCerrar, n
   const [conOtras, setConOtras] = useState(() => otras.some((e) => e.id === valor))
   const principales = delFormato.length ? delFormato : otras
   const restantes = delFormato.length ? otras : []
-  const titulo = formato && delFormato.length ? `En ${NOMBRE_FORMATO_SINGULAR[formato]}` : 'Ediciones'
+  const titulo = formato && delFormato.length ? `En ${singular(formato)}` : 'Ediciones'
 
   const opcion = (e) => ({ valor: e.id, texto: `${describirEdicion(e)}${e.tapa ? '' : ' · sin tapa'}` })
   const final = { valor: 'ninguna', texto: ninguna }

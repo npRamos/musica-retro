@@ -1,9 +1,10 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { NOMBRE_FORMATO_SINGULAR, tonoDe } from '../lib/catalogo.js'
+import { tonoDe } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { colorDeTexto } from '../lib/color.js'
 import { useDeslizar } from '../lib/deslizar.js'
 import { formatosMezclados } from '../lib/estante.js'
+import { singular } from '../lib/formatos.js'
 import { referenciaGuia } from '../lib/guia.js'
 import { ABRIR, CAMBIAR_SENTIDO, CERRAR, ESPERA_FRENTE, casiDeFrente, esDobleToque, PONER_DE_FRENTE, VELOCIDAD_MINIMA, VOLVER_A_PASAR, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from '../lib/hojear.js'
 import { navegar, posiciones } from '../lib/router.js'
@@ -18,17 +19,19 @@ import { Boton, BotonCirculo, Capa } from './ui.jsx'
 // secuencia: la de lib/estante.js. clave: identifica lo que se está viendo, para recuperar la posición horizontal
 // al volver del detalle.
 
-const ANCHO = { vinilo: 24, cd: 34 } // el mínimo para leer el texto vertical, no la proporción real
+// Por formato. Ancho: el mínimo para leer el texto vertical, no la proporción real. Alto (solo con formatos mezclados):
+// junto a vinilos, el CD es un poco más bajo; se nota el formato sin parecer cortado.
+const ANCHO = { vinilo: 24, cd: 34 }
+const ALTO = { vinilo: 1, cd: 0.75 }
 const ALTO_MINIMO = 220
 const ALTO_MAXIMO = 520
-const ALTO_CD = 0.75 // junto a vinilos, el CD es un poco más bajo: se nota el formato sin parecer cortado
 const ESPERA_CAPA = 180 // la capa aparece cuando el lomo ya subió
 const QUIETO = 250 // ms sin girar la rueda: el estante está quieto y se cierra
 const ARRASTRE = 8 // px: mover el dedo más que esto es arrastrar el estante, no tocar un lomo
 const PERSPECTIVA_MINIMA = 900 // px: la distancia de la cámara, como mínimo
 const TEMBLOR = 4 // px: con el dedo apretado, moverse menos que esto es estar quieto
 
-const etiquetaLomo = (disco, banda) => [banda?.nombre, disco.titulo, disco.anio, NOMBRE_FORMATO_SINGULAR[disco.formato]].filter(Boolean).join(', ')
+const etiquetaLomo = (disco, banda) => [banda?.nombre, disco.titulo, disco.anio, singular(disco.formato)].filter(Boolean).join(', ')
 
 // Sin tapa, o sin color calculado todavía, un tono sobrio que depende de la banda y el título (siempre el mismo).
 const fondoDe = (disco, banda) => disco.color ?? TONOS[tonoDe(`${banda?.nombre ?? ''} ${disco.titulo}`, TONOS.length)]
@@ -37,11 +40,10 @@ const fondoDe = (disco, banda) => disco.color ?? TONOS[tonoDe(`${banda?.nombre ?
 // La cara está escondida y sin imagen hasta que se hojea: la maneja el efecto de hojear, no React.
 const Lomo = memo(function Lomo({ clave, disco, banda, tapa, nuevaBanda, mezclado, afuera, reducido, onSacar }) {
   const fondo = fondoDe(disco, banda)
-  const cd = disco.formato === 'cd'
   return (
     <div
       data-pieza
-      style={{ width: ANCHO[disco.formato], height: mezclado && cd ? `${ALTO_CD * 100}%` : '100%' }}
+      style={{ width: ANCHO[disco.formato] ?? ANCHO.cd, height: mezclado ? `${(ALTO[disco.formato] ?? 1) * 100}%` : '100%' }}
       className={`relative shrink-0 ${nuevaBanda ? 'ml-1.5' : ''}`}
     >
       <button

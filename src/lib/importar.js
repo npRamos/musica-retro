@@ -1,12 +1,10 @@
 import { leerAnio, limpiarLinkSpotify, mediodiaLocal } from './catalogo.js'
 import { leerEstado } from './estado.js'
+import { formatoDeAlias } from './formatos.js'
 import { formatearTitulo, normalizar } from './texto.js'
 
-const ALIAS_FORMATO = { vinilo: 'vinilo', vinil: 'vinilo', lp: 'vinilo', v: 'vinilo', cd: 'cd', c: 'cd' }
-
-export function interpretarFormato(texto) {
-  return ALIAS_FORMATO[normalizar(texto)] ?? null
-}
+// Los alias de cada formato están en el registro.
+export const interpretarFormato = formatoDeAlias
 
 // Nombres de columna aceptados en una fila de encabezado (normalizados).
 const COLUMNAS = {

@@ -203,21 +203,29 @@ function Funda({ ref, disco, acento, style }) {
   )
 }
 
-// El disco que asoma: vinilo negro con surcos y la tapa como etiqueta, girando a 33⅓; o un CD plateado.
-function Disco({ formato, tapa, girar, unaVuelta }) {
-  if (formato === 'cd') {
-    return (
-      <div className="absolute inset-[2%] rounded-full border" style={{ borderColor: BORDE }}>
-        <div
-          className={`absolute inset-0 rounded-full ${girar && unaVuelta ? 'animate-[girar_1.2s_cubic-bezier(0.2,0.8,0.2,1)_1]' : ''}`}
-          style={{ background: 'conic-gradient(#d9dce0, #8d939b, #eceef0, #9aa0a8, #d9dce0, #868c94, #e2e4e7, #9aa0a8, #d9dce0)' }}
-        >
-          <div className="absolute inset-[33%] rounded-full border border-black/20 bg-white/25" />
-          <div className="absolute inset-[44%] rounded-full border border-black/30 bg-fondo" />
-        </div>
+// El disco que asoma, según el formato (los del registro, lib/formatos.js).
+function Disco({ formato, ...props }) {
+  const Dibujo = DISCOS[formato] ?? DiscoVinilo
+  return <Dibujo {...props} />
+}
+
+// CD plateado, que da una vuelta al salir.
+function DiscoCd({ girar, unaVuelta }) {
+  return (
+    <div className="absolute inset-[2%] rounded-full border" style={{ borderColor: BORDE }}>
+      <div
+        className={`absolute inset-0 rounded-full ${girar && unaVuelta ? 'animate-[girar_1.2s_cubic-bezier(0.2,0.8,0.2,1)_1]' : ''}`}
+        style={{ background: 'conic-gradient(#d9dce0, #8d939b, #eceef0, #9aa0a8, #d9dce0, #868c94, #e2e4e7, #9aa0a8, #d9dce0)' }}
+      >
+        <div className="absolute inset-[33%] rounded-full border border-black/20 bg-white/25" />
+        <div className="absolute inset-[44%] rounded-full border border-black/30 bg-fondo" />
       </div>
-    )
-  }
+    </div>
+  )
+}
+
+// Vinilo negro con surcos y la tapa como etiqueta, girando a 33⅓.
+function DiscoVinilo({ tapa, girar }) {
   return (
     <div className="absolute inset-[2%] rounded-full border" style={{ borderColor: BORDE }}>
       <div
@@ -237,3 +245,5 @@ function Disco({ formato, tapa, girar, unaVuelta }) {
     </div>
   )
 }
+
+const DISCOS = { vinilo: DiscoVinilo, cd: DiscoCd }

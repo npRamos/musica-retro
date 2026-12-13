@@ -1,3 +1,4 @@
+import { FORMATOS, singular } from './formatos.js'
 import { normalizar } from './texto.js'
 
 // Estado de un disco: etiquetas según el formato y una observación libre. Los valores son los que acepta la base.
@@ -11,10 +12,8 @@ export const ETIQUETAS = {
   necesita_funda: 'Necesita funda',
 }
 
-export const ESTADOS_POR_FORMATO = {
-  cd: ['rayado', 'muy_rayado', 'caja_rota', 'sin_caja'],
-  vinilo: ['rayado', 'muy_rayado', 'tapa_rota', 'necesita_funda'],
-}
+// Las etiquetas de cada formato están en el registro.
+export const ESTADOS_POR_FORMATO = Object.fromEntries(Object.entries(FORMATOS).map(([f, { estados }]) => [f, estados]))
 
 // Filtro de "Discos con estado" que no es una etiqueta.
 export const CON_OBSERVACION = 'observacion'
@@ -44,7 +43,7 @@ export function leerEstado(texto, formato) {
     const etiqueta = parte.trim()
     if (!etiqueta) continue
     const valor = porTexto.get(normalizar(etiqueta))
-    if (!valor) return { error: `Estado inválido para ${formato === 'cd' ? 'CD' : 'vinilo'}: "${etiqueta}"` }
+    if (!valor) return { error: `Estado inválido para ${singular(formato)}: "${etiqueta}"` }
     if (!estado.includes(valor)) estado.push(valor)
   }
   if (estado.includes('rayado') && estado.includes('muy_rayado')) return { error: 'No puede ser "Rayado" y "Muy rayado" a la vez' }

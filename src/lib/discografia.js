@@ -1,3 +1,4 @@
+import { FORMATOS } from './formatos.js'
 import { GENEROS_POR_DEFECTO } from './generos.js'
 import { normalizar } from './texto.js'
 
@@ -52,8 +53,6 @@ export function agruparDiscos(discos, texto = '') {
 }
 
 // ─── Ediciones ──────────────────────────────────────────────────────────
-const ES_FORMATO = { vinilo: (f) => /vinyl/i.test(f), cd: (f) => /\bCD\b/i.test(f) }
-
 export function simplificarEdicion(r) {
   return {
     id: r.id,
@@ -65,7 +64,8 @@ export function simplificarEdicion(r) {
   }
 }
 
-export const coincideFormato = (edicion, formato) => edicion.formatos.some((f) => ES_FORMATO[formato]?.(f))
+// El formato de MusicBrainz se reconoce con la expresión del registro ("Vinyl", "CD"…).
+export const coincideFormato = (edicion, formato) => edicion.formatos.some((f) => FORMATOS[formato]?.mb.test(f))
 
 // Las del formato y las otras, cada lista con tapa, con contratapa, argentina y la más vieja, en ese orden de prioridad.
 // Sin formato no hay nada que separar: todas van a delFormato.

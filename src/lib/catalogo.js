@@ -1,9 +1,7 @@
+import { ORDEN, PESTANAS, formatosDePestana, ordenFormato, pestanaDe } from './formatos.js'
 import { mismoGenero } from './generos.js'
 import { normalizar } from './texto.js'
 
-export const FORMATOS = ['vinilo', 'cd']
-export const NOMBRE_FORMATO = { vinilo: 'Vinilos', cd: 'CDs' }
-export const NOMBRE_FORMATO_SINGULAR = { vinilo: 'vinilo', cd: 'CD' }
 export const ORDENES = { az: 'A → Z', za: 'Z → A', reciente: 'Última compra', genero: 'Género' }
 // Dentro de una banda se suma la discografía por año (el orden por defecto ahí); por género no, porque es uno solo.
 export const ORDENES_BANDA = { anio: 'Por año', az: ORDENES.az, za: ORDENES.za, reciente: ORDENES.reciente }
@@ -19,19 +17,19 @@ function porGenero(a, b) {
   return comparar(a, b)
 }
 
-export const otroFormato = (formato) => (formato === 'vinilo' ? 'cd' : 'vinilo')
-
-export function contarPorFormato(discos) {
-  const cuenta = { vinilo: 0, cd: 0 }
-  for (const d of discos) cuenta[d.formato] += 1
-  return cuenta
+// Un formato o una lista de formatos (los de una pestaña): si el disco es de alguno.
+const deFormatos = (formatos) => {
+  const lista = [].concat(formatos)
+  return (d) => lista.includes(d.formato)
 }
 
-// Bandas que tienen al menos un disco en el formato, con sus discos y datos para la tarjeta.
-export function bandasDeFormato(bandas, discos, formato) {
+// Bandas que tienen al menos un disco en los formatos (los de una pestaña), con sus discos y datos para la tarjeta.
+// formatos: en cuáles de ellos tiene discos, en el orden del registro.
+export function bandasDeFormato(bandas, discos, formatos) {
+  const esDeLaPestana = deFormatos(formatos)
   const porBanda = new Map()
   for (const d of discos) {
-    if (d.formato !== formato) continue
+    if (!esDeLaPestana(d)) continue
     if (!porBanda.has(d.banda_id)) porBanda.set(d.banda_id, [])
     porBanda.get(d.banda_id).push(d)
   }
@@ -43,6 +41,7 @@ export function bandasDeFormato(bandas, discos, formato) {
         banda,
         discos: suyos,
         cantidad: suyos.length,
+        formatos: [...new Set(suyos.map((d) => d.formato))].sort(ordenFormato),
         ultima: suyos.reduce((max, d) => (d.fecha_carga > max ? d.fecha_carga : max), ''),
         tapas: ordenarDiscos(suyos, 'reciente').map((d) => d.tapa_path).filter(Boolean).slice(0, 4),
       }
@@ -82,10 +81,10 @@ export function pendientesDeGeneros(bandas, discos) {
 export const discosDeBanda = (discos, bandaId, formato, orden) =>
   ordenarDiscos(discos.filter((d) => d.banda_id === bandaId && d.formato === formato), orden)
 
-// Un mismo título de una banda en vinilo y en CD: misma banda y mismo título normalizado.
+// Un mismo título de una banda en varios formatos: misma banda y mismo título normalizado.
 const claveTitulo = (d) => `${d.banda_id}|${d.titulo_norm ?? normalizar(d.titulo)}`
 
-// Agrupa por título: [{ clave, banda_id, discos }], con el vinilo primero (es el que se abre cuando hay dos).
+// Agrupa por título: [{ clave, banda_id, discos }], en el orden del registro (el primero es el que se abre).
 export function agruparTitulos(discos) {
   const grupos = new Map()
   for (const d of discos) {
@@ -93,43 +92,50 @@ export function agruparTitulos(discos) {
     if (!grupos.has(clave)) grupos.set(clave, { clave, banda_id: d.banda_id, discos: [] })
     grupos.get(clave).discos.push(d)
   }
-  for (const g of grupos.values()) g.discos.sort((a, b) => (a.formato === b.formato ? 0 : a.formato === 'vinilo' ? -1 : 1))
+  for (const g of grupos.values()) g.discos.sort((a, b) => ordenFormato(a.formato, b.formato))
   return [...grupos.values()]
 }
 
 const ultimaCarga = (discos) => discos.reduce((max, d) => (d.fecha_carga > max ? d.fecha_carga : max), '')
 
 // "Todos" en la ficha de una banda: un elemento por título, en el orden de la pantalla. Se ordena por los datos del
-// primer disco (el vinilo) y, en "Última compra", por la carga más reciente de los dos.
+// primer disco (el primero en el orden del registro) y, en "Última compra", por la carga más reciente de todos.
 export function titulosDeBanda(discos, bandaId, orden) {
   const titulos = agruparTitulos(discos.filter((d) => d.banda_id === bandaId))
   const porRepresentante = new Map(titulos.map((t) => [{ ...t.discos[0], fecha_carga: ultimaCarga(t.discos) }, t]))
   return ordenarDiscos([...porRepresentante.keys()], orden).map((r) => porRepresentante.get(r))
 }
 
-// Cuántos discos tiene la banda en cada formato, cuántos títulos en total y cuántos en los dos formatos.
+// Cuántos discos tiene la banda en cada formato (solo los que tiene), cuántos títulos en total y cuántos están en
+// más de un formato.
 export function resumenDeBanda(discos, bandaId) {
   const titulos = agruparTitulos(discos.filter((d) => d.banda_id === bandaId))
-  const resumen = { vinilo: 0, cd: 0, titulos: titulos.length, enLosDos: 0 }
+  const porFormato = {}
+  let enVarios = 0
   for (const t of titulos) {
-    for (const d of t.discos) resumen[d.formato] += 1
-    if (FORMATOS.every((f) => t.discos.some((d) => d.formato === f))) resumen.enLosDos += 1
+    for (const d of t.discos) porFormato[d.formato] = (porFormato[d.formato] ?? 0) + 1
+    if (new Set(t.discos.map((d) => d.formato)).size > 1) enVarios += 1
   }
-  return resumen
+  return { porFormato, titulos: titulos.length, enVarios }
 }
 
-// Qué muestra la ficha: lo pedido en `ver` si la banda tiene los dos formatos; con uno solo, ese; sin discos, el de la ruta.
-export function verDeFicha(ver, formatoRuta, resumen) {
-  const tiene = FORMATOS.filter((f) => resumen[f] > 0)
+// Los formatos que tiene la banda, en el orden del registro.
+export const formatosDeResumen = (resumen) => ORDEN.filter((f) => resumen.porFormato[f] > 0)
+
+// Qué muestra la ficha. Con un solo formato, ese. Con varios, lo pedido en `ver` si es "todos" o uno que tiene; si no,
+// el primero de la pestaña de entrada que tiene, o el primero que tiene. Sin discos, el primero de la pestaña.
+export function verDeFicha(ver, pestana, resumen) {
+  const tiene = formatosDeResumen(resumen)
   if (tiene.length === 1) return tiene[0]
-  if (tiene.length === 2 && (ver === 'todos' || FORMATOS.includes(ver))) return ver
-  return formatoRuta
+  if (tiene.length > 1 && (ver === 'todos' || tiene.includes(ver))) return ver
+  const deLaPestana = formatosDePestana(pestana)
+  return deLaPestana.find((f) => tiene.includes(f)) ?? tiene[0] ?? deLaPestana[0] ?? ORDEN[0]
 }
 
-// El mismo título de la misma banda en el otro formato, o null.
-export function enOtroFormato(discos, disco) {
+// El mismo título de la misma banda en los otros formatos, en el orden del registro.
+export function enOtrosFormatos(discos, disco) {
   const clave = claveTitulo(disco)
-  return discos.find((d) => d.formato !== disco.formato && claveTitulo(d) === clave) ?? null
+  return discos.filter((d) => d.formato !== disco.formato && claveTitulo(d) === clave).sort((a, b) => ordenFormato(a.formato, b.formato))
 }
 
 // El anterior y el siguiente de un disco dentro de la lista; en los extremos, null.
@@ -194,19 +200,28 @@ export function filtrarPorGenero(elementos, bandaDe, elegidos) {
 
 export const filtrarSecciones = (secciones, elegidos) => (elegidos.length ? secciones.filter((s) => generoElegido(s.genero, elegidos)) : secciones)
 
-// Discos que coinciden por título o banda en el formato activo, y cuántos hay en el otro.
-export function buscar(discos, bandasPorId, texto, formato) {
+// Discos que coinciden por título o banda en la pestaña activa y, por cada otra pestaña con coincidencias (en el orden
+// de las pestañas), cuántas hay y de qué formatos: [{ pestana, cantidad, formatos }].
+export function buscar(discos, bandasPorId, texto, pestana) {
   const q = normalizar(texto)
-  if (!q) return { enFormato: [], enOtro: 0 }
+  if (!q) return { enPestana: [], otras: [] }
   const coincide = (d) => normalizar(d.titulo).includes(q) || normalizar(bandasPorId.get(d.banda_id)?.nombre ?? '').includes(q)
-  const enFormato = []
-  let enOtro = 0
+  const enPestana = []
+  const otras = new Map()
   for (const d of discos) {
     if (!coincide(d)) continue
-    if (d.formato === formato) enFormato.push(d)
-    else enOtro += 1
+    const suya = pestanaDe(d.formato)
+    if (suya === pestana) enPestana.push(d)
+    else if (suya) {
+      if (!otras.has(suya)) otras.set(suya, { pestana: suya, cantidad: 0, formatos: new Set() })
+      otras.get(suya).cantidad += 1
+      otras.get(suya).formatos.add(d.formato)
+    }
   }
-  return { enFormato, enOtro }
+  const lista = Object.keys(PESTANAS)
+    .filter((p) => otras.has(p))
+    .map((p) => ({ ...otras.get(p), formatos: [...otras.get(p).formatos].sort(ordenFormato) }))
+  return { enPestana, otras: lista }
 }
 
 // El link limpio del álbum o de la playlist, o null si es de otra cosa (un tema, un perfil). Saca los parámetros,

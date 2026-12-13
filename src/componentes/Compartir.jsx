@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { compartirArchivo } from '../lib/compartir.js'
-import { ALCANCES, LIMITE_WHATSAPP, enlaceWhatsapp, generarCsv, nombreArchivo, textoCatalogo } from '../lib/exportar.js'
+import { LIMITE_WHATSAPP, alcancesDe, enlaceWhatsapp, generarCsv, nombreArchivo, textoCatalogo } from '../lib/exportar.js'
 import { IconoCopiar, IconoMensaje, IconoPlanilla } from './Iconos.jsx'
 import { Boton, Segmentado } from './ui.jsx'
 
@@ -47,11 +47,12 @@ export function AccionesTexto({ texto }) {
   )
 }
 
-// Ajustes: planilla CSV o texto del catálogo, con alcance Todo / Vinilos / CDs. Funciona sin conexión.
+// Ajustes: planilla CSV o texto del catálogo, con alcance Todo o un formato. Funciona sin conexión.
 export function CompartirCatalogo() {
   const { discos, bandasPorId } = useCatalogo()
   const [alcance, setAlcance] = useState('todo')
   const [error, setError] = useState(null)
+  const alcances = useMemo(() => alcancesDe(discos), [discos])
   const texto = useMemo(() => textoCatalogo(discos, bandasPorId, alcance), [discos, bandasPorId, alcance])
 
   const descargar = async () => {
@@ -67,7 +68,7 @@ export function CompartirCatalogo() {
     <section className="space-y-3">
       <Segmentado
         etiqueta="Compartir el catálogo"
-        opciones={Object.entries(ALCANCES).map(([valor, texto]) => ({ valor, texto }))}
+        opciones={Object.entries(alcances).map(([valor, texto]) => ({ valor, texto }))}
         valor={alcance}
         onChange={setAlcance}
       />

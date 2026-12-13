@@ -3,12 +3,13 @@ import { ChipAlternable, FilaEstado } from '../componentes/Estado.jsx'
 import { IconoSiguiente } from '../componentes/Iconos.jsx'
 import { Tapa } from '../componentes/Portadas.jsx'
 import { Encabezado, Vacio } from '../componentes/ui.jsx'
-import { NOMBRE_FORMATO_SINGULAR, ordenarDiscos } from '../lib/catalogo.js'
+import { ordenarDiscos } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { discosConEstado, estadoDe, filtrarPorEstado, filtrosDeEstado } from '../lib/estado.js'
+import { singular } from '../lib/formatos.js'
 import { navegar } from '../lib/router.js'
 
-// Los discos con algún problema, de los dos formatos. El filtro vive en la ruta, para que siga igual al volver de un disco.
+// Los discos con algún problema, de todos los formatos. El filtro vive en la ruta, para que siga igual al volver de un disco.
 export default function Estados({ consulta }) {
   const { discos, bandasPorId } = useCatalogo()
   const conEstado = useMemo(() => ordenarDiscos(discosConEstado(discos), 'az', bandasPorId), [discos, bandasPorId])
@@ -43,7 +44,7 @@ export default function Estados({ consulta }) {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{d.titulo}</span>
                       <span className="etiqueta block truncate text-xs text-suave">
-                        {bandasPorId.get(d.banda_id)?.nombre} · {NOMBRE_FORMATO_SINGULAR[d.formato]}
+                        {bandasPorId.get(d.banda_id)?.nombre} · {singular(d.formato)}
                       </span>
                       <FilaEstado estado={estadoDe(d)} className="mt-1.5" />
                       {d.observacion && <span className="mt-1.5 block text-sm font-light text-suave">{d.observacion}</span>}

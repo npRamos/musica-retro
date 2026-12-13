@@ -8,17 +8,19 @@ import { ordenarDiscos } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { elegirGeneros } from '../lib/discografia.js'
 import { mensajeError } from '../lib/errores.js'
+import { pestanaDe, slugDePestana } from '../lib/formatos.js'
 import { mismoGenero, mismosGeneros } from '../lib/generos.js'
 import { procesarLogo } from '../lib/imagen.js'
 import { musicbrainz } from '../lib/musicbrainz.js'
 import { usePreferencias } from '../lib/preferencias.js'
-import { SLUG_FORMATO, navegar, subir } from '../lib/router.js'
+import { navegar, subir } from '../lib/router.js'
 import { normalizar } from '../lib/texto.js'
 
 export default function EditarBanda({ id }) {
   const catalogo = useCatalogo()
   const { bandasPorId, discos, online } = catalogo
-  const [{ formato }] = usePreferencias()
+  // La última pestaña elegida: se vuelve a la ficha por ella si la banda tiene discos ahí.
+  const [{ formato: pestana }] = usePreferencias()
   const banda = bandasPorId.get(id)
   const [nombre, setNombre] = useState(banda?.nombre ?? '')
   const [artistaMb, setArtistaMb] = useState(null) // artista de MusicBrainz elegido en el nombre
@@ -45,9 +47,9 @@ export default function EditarBanda({ id }) {
   const artistaElegido = artistaMb && normalizar(artistaMb.nombre) === normalizar(nombre) ? artistaMb : null
   const mbid = artistaElegido?.id ?? banda.mbid
 
-  const formatoDestino = suyos.some((d) => d.formato === formato) ? formato : (suyos[0]?.formato ?? formato)
+  const pestanaDestino = suyos.some((d) => pestanaDe(d.formato) === pestana) ? pestana : (pestanaDe(suyos[0]?.formato) ?? pestana)
   // Vuelve a la banda que se estaba editando; al unir, esa entrada pasa a ser la de la otra banda.
-  const irABanda = (bandaId) => subir(`${SLUG_FORMATO[formatoDestino]}/banda/${bandaId}`, { en: `banda/${id}` })
+  const irABanda = (bandaId) => subir(`${slugDePestana(pestanaDestino)}/banda/${bandaId}`, { en: `banda/${id}` })
 
   // Enlaza al artista elegido y, si sus géneros siguen sin revisar, trae los de MusicBrainz.
   // enlazarBanda devuelve la banda como quedó: así no se pisan un logo o unos géneros recién puestos.
@@ -103,7 +105,7 @@ export default function EditarBanda({ id }) {
 
   return (
     <>
-      <Encabezado titulo="Editar banda" atras={`${SLUG_FORMATO[formatoDestino]}/banda/${id}`} />
+      <Encabezado titulo="Editar banda" atras={`${slugDePestana(pestanaDestino)}/banda/${id}`} />
       <form onSubmit={guardar} className="mx-auto max-w-md space-y-7 px-5 pt-6 pb-16" noValidate>
         <CampoBanda valor={nombre} onChange={setNombre} onElegirMb={setArtistaMb} banda={banda} elegido={artistaElegido} conMusicbrainz={online} />
         {/* Otro artista descarta los géneros que se trajeron del anterior. */}

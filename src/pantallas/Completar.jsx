@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { HojaEdiciones } from '../componentes/Formulario.jsx'
 import { TemasPlegables } from '../componentes/Temas.jsx'
 import { Boton, Encabezado, Vacio } from '../componentes/ui.jsx'
-import { NOMBRE_FORMATO_SINGULAR } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { agruparDiscos, coincideFormato, describirEdicion } from '../lib/discografia.js'
 import { mensajeError } from '../lib/errores.js'
+import { singular } from '../lib/formatos.js'
 import { imagenesDeMusicbrainz } from '../lib/imagen.js'
 import { datosParaGuardar, musicbrainz } from '../lib/musicbrainz.js'
 import { subir, volver } from '../lib/router.js'
@@ -173,7 +173,7 @@ function Candidato({ disco, banda, enCola, onListo }) {
       <p className="etiqueta text-xs text-suave">En tu catálogo</p>
       <p className="mt-1 text-lg font-medium">{disco.titulo}</p>
       <p className="etiqueta text-sm tracking-[0.06em] text-acento-texto">
-        {banda?.nombre} · {NOMBRE_FORMATO_SINGULAR[disco.formato]}
+        {banda?.nombre} · {singular(disco.formato)}
       </p>
 
       <section className="mt-6 border-t border-metal/40 pt-5">
@@ -212,7 +212,7 @@ function Candidato({ disco, banda, enCola, onListo }) {
               <span className="text-acento-texto">▾</span>
             </button>
             {edicion && !coincideFormato(edicion, disco.formato) && (
-              <p className="mt-1 text-sm text-acento-texto">No encontramos la edición en {NOMBRE_FORMATO_SINGULAR[disco.formato]}.</p>
+              <p className="mt-1 text-sm text-acento-texto">No encontramos la edición en {singular(disco.formato)}.</p>
             )}
 
             {(disco.tapa_path && fotos.datos?.tapa) || (disco.contratapa_path && fotos.datos?.contratapa) ? (

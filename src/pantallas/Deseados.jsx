@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { IconoBorrar, IconoMas } from '../componentes/Iconos.jsx'
 import { Boton, BotonCirculo, Dialogo, Encabezado, Fab, Vacio } from '../componentes/ui.jsx'
-import { NOMBRE_FORMATO_SINGULAR } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { ordenarDeseados, rutaCargar } from '../lib/deseados.js'
 import { mensajeError } from '../lib/errores.js'
+import { singular } from '../lib/formatos.js'
 import { navegar } from '../lib/router.js'
 
 // Los discos que se quieren comprar, compartidos entre los miembros. Sin conexión, solo se consultan.
@@ -43,7 +43,7 @@ export default function Deseados() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{d.titulo}</p>
                     <p className="etiqueta truncate text-xs text-suave">
-                      {[banda?.nombre, d.formato && NOMBRE_FORMATO_SINGULAR[d.formato]].filter(Boolean).join(' · ')}
+                      {[banda?.nombre, d.formato && singular(d.formato)].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <Boton variante="secundario" className="px-3" disabled={!online} onClick={() => navegar(rutaCargar(d, banda))}>

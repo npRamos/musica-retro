@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { Encabezado, Vacio } from './componentes/ui.jsx'
 import { CatalogoProvider, useCatalogo } from './lib/catalogoContexto.jsx'
+import { pestanaDeSlug } from './lib/formatos.js'
 import { cambiarPreferencia, usePreferencias } from './lib/preferencias.js'
-import { FORMATO_DE_SLUG, posiciones, useRuta } from './lib/router.js'
+import { posiciones, useRuta } from './lib/router.js'
 import { configurado, supabase, vinoDeRecuperacion } from './lib/supabase.js'
 import Ajustes from './pantallas/Ajustes.jsx'
 import Banda from './pantallas/Banda.jsx'
@@ -65,11 +66,12 @@ function Rutas({ mail }) {
   const { discosPorId, error, miembro } = useCatalogo()
   const [busqueda, setBusqueda] = useState('')
   const [primera, segunda, tercera] = partes
-  const formatoDeRuta = FORMATO_DE_SLUG[primera]
+  // La pestaña de la ruta (#/vinilos, #/otros/banda/:id). La preferencia `formato` guarda la última pestaña.
+  const pestanaDeRuta = pestanaDeSlug(primera)
 
   useEffect(() => {
-    if (formatoDeRuta) cambiarPreferencia('formato', formatoDeRuta)
-  }, [formatoDeRuta])
+    if (pestanaDeRuta) cambiarPreferencia('formato', pestanaDeRuta)
+  }, [pestanaDeRuta])
 
   // Al volver a una pantalla, recupera la posición de scroll que tenía.
   const claveRuta = partes.join('/')
@@ -79,10 +81,10 @@ function Rutas({ mail }) {
   }, [claveRuta])
 
   let pantalla
-  if (!primera || (formatoDeRuta && !segunda)) {
-    pantalla = <Inicio formato={formatoDeRuta ?? prefs.formato} busqueda={busqueda} setBusqueda={setBusqueda} />
-  } else if (formatoDeRuta && segunda === 'banda') {
-    pantalla = <Banda key={tercera} id={tercera} formato={formatoDeRuta} ver={consulta.get('ver')} />
+  if (!primera || (pestanaDeRuta && !segunda)) {
+    pantalla = <Inicio pestana={pestanaDeRuta ?? prefs.formato} busqueda={busqueda} setBusqueda={setBusqueda} />
+  } else if (pestanaDeRuta && segunda === 'banda') {
+    pantalla = <Banda key={tercera} id={tercera} pestana={pestanaDeRuta} ver={consulta.get('ver')} />
   } else if (primera === 'banda' && tercera === 'editar') {
     pantalla = <EditarBanda key={segunda} id={segunda} />
   } else if (primera === 'disco' && tercera === 'editar') {
@@ -121,7 +123,7 @@ function Rutas({ mail }) {
   } else if (primera === 'ajustes') {
     pantalla = <Ajustes mail={mail} />
   } else {
-    pantalla = <Inicio formato={prefs.formato} busqueda={busqueda} setBusqueda={setBusqueda} />
+    pantalla = <Inicio pestana={prefs.formato} busqueda={busqueda} setBusqueda={setBusqueda} />
   }
 
   return (

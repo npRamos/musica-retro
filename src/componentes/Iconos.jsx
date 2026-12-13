@@ -35,7 +35,12 @@ export const IconoCd = (p) => (
   </Icono>
 )
 
-export const IconoFormato = ({ formato, ...p }) => (formato === 'vinilo' ? <IconoVinilo {...p} /> : <IconoCd {...p} />)
+// El ícono de cada formato del registro (lib/formatos.js).
+const ICONOS = { vinilo: IconoVinilo, cd: IconoCd }
+export const IconoFormato = ({ formato, ...p }) => {
+  const Dibujo = ICONOS[formato] ?? IconoCd
+  return <Dibujo {...p} />
+}
 
 export const IconoBuscar = (p) => (
   <Icono {...p}>

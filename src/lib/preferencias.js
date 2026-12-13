@@ -3,6 +3,7 @@ import { guardar, leer } from './almacen.js'
 import { supabase } from './supabase.js'
 
 // Preferencias por dispositivo, con suscripción para que todas las pantallas se enteren.
+// formato: la última pestaña elegida de la pantalla principal (una clave de PESTANAS en lib/formatos.js).
 // orden: grilla de bandas y búsqueda; ordenBanda: discos dentro de una banda (discografía por año).
 // agrupar: las pestañas muestran bandas ('bandas'), bandas en secciones por género ('generos') o todos los discos sueltos ('discos').
 // sorteoSonido: si la batea del sorteo suena (los filtros del sorteo duran una visita: viven en sorteo.js).

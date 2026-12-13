@@ -8,31 +8,27 @@ import { IconoAjustes, IconoBuscar, IconoCerrar, IconoDado, IconoMas, IconoPanta
 import { Grilla, Lista, TarjetaBanda, TarjetaDisco } from '../componentes/Tarjetas.jsx'
 import {
   AGRUPACIONES,
-  FORMATOS,
-  NOMBRE_FORMATO,
-  NOMBRE_FORMATO_SINGULAR,
   ORDENES,
   SIN_GENERO,
   agruparPorGenero,
   bandasDeFormato,
   buscar,
   chipsDeGeneros,
-  contarPorFormato,
   filtrarPorGenero,
   filtrarSecciones,
   generosVigentes,
   ordenarBandas,
   ordenarDiscos,
-  otroFormato,
   seVePorGenero,
   seccionesPorOrden,
 } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { discosEnEstante, lomosDeDiscos, marcasDeGuia, secuenciaEstante } from '../lib/estante.js'
+import { PESTANAS, contarPorPestana, formatosDePestana, pestanaVigente, pestanasVisibles, slugDePestana, textoDePestana } from '../lib/formatos.js'
 import { mismoGenero } from '../lib/generos.js'
 import { criterioDe, marcaDe, primerasMarcas } from '../lib/indice.js'
 import { usePreferencias } from '../lib/preferencias.js'
-import { SLUG_FORMATO, navegar } from '../lib/router.js'
+import { navegar } from '../lib/router.js'
 import { nuevaVisita } from '../lib/sorteo.js'
 import { CELULAR_APAISADO, useMedia } from '../lib/useMedia.js'
 
@@ -41,7 +37,8 @@ const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 let pantallaCompletaPedida = false
 const ALTO_CHIPS = 69 // la fila de chips: botón de 44 px, márgenes y borde
 
-export default function Inicio({ formato, busqueda, setBusqueda }) {
+// pestana: la de la ruta o la recordada. Si ya no se muestra (Otros sin discos), se abre la de por defecto.
+export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }) {
   const { bandas, discos, bandasPorId, online, actualizadoEn } = useCatalogo()
   const [prefs, cambiar] = usePreferencias()
   const [eligiendoOrden, setEligiendoOrden] = useState(false)
@@ -58,11 +55,15 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
     setPedidaEstado(v)
   }
 
-  const cuenta = useMemo(() => contarPorFormato(discos), [discos])
-  const items = useMemo(() => ordenarBandas(bandasDeFormato(bandas, discos, formato), orden), [bandas, discos, formato, orden])
+  const cuenta = useMemo(() => contarPorPestana(discos), [discos])
+  const pestana = pestanaVigente(pestanaPedida, cuenta)
+  // Los formatos que lista la pestaña; donde se juntan varios, cada tarjeta muestra el suyo.
+  const formatos = formatosDePestana(pestana)
+  const conFormato = Boolean(PESTANAS[pestana].conFormato)
+  const items = useMemo(() => ordenarBandas(bandasDeFormato(bandas, discos, formatos), orden), [bandas, discos, formatos, orden])
   const sueltos = useMemo(
-    () => (agrupar === 'discos' ? ordenarDiscos(discos.filter((d) => d.formato === formato), orden, bandasPorId) : []),
-    [agrupar, discos, formato, orden, bandasPorId],
+    () => (agrupar === 'discos' ? ordenarDiscos(discos.filter((d) => formatos.includes(d.formato)), orden, bandasPorId) : []),
+    [agrupar, discos, formatos, orden, bandasPorId],
   )
   // Lo que se lista (discos sueltos o bandas) y cómo llegar a la banda de cada elemento.
   const sonDiscos = agrupar === 'discos'
@@ -94,14 +95,14 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
     [sueltos, bandasPorId, criterio],
   )
   const resultados = useMemo(() => {
-    const r = buscar(discos, bandasPorId, busqueda, formato)
-    return { ...r, enFormato: ordenarDiscos(r.enFormato, orden, bandasPorId) }
-  }, [discos, bandasPorId, busqueda, formato, orden])
+    const r = buscar(discos, bandasPorId, busqueda, pestana)
+    return { ...r, enPestana: ordenarDiscos(r.enPestana, orden, bandasPorId) }
+  }, [discos, bandasPorId, busqueda, pestana, orden])
 
   // Estante: lomos y separadores a partir de lo mismo que se lista; al buscar, los resultados sin separadores.
   const secuencia = useMemo(() => {
     if (!enEstante) return []
-    if (buscando) return lomosDeDiscos(resultados.enFormato, bandasPorId)
+    if (buscando) return lomosDeDiscos(resultados.enPestana, bandasPorId)
     return secuenciaEstante({ elementos: visibles, secciones, sonDiscos, criterio, bandasPorId })
   }, [enEstante, buscando, resultados, visibles, secciones, sonDiscos, criterio, bandasPorId])
   const marcas = useMemo(() => marcasDeGuia(secuencia), [secuencia])
@@ -135,17 +136,17 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
       removeEventListener('keydown', alTeclear)
     }
   }, [pedida])
-  const claveEstante = `estante:${formato}|${buscando ? 'busqueda' : `${agrupar}|${orden}|${elegidos.join(',')}`}`
+  const claveEstante = `estante:${pestana}|${buscando ? 'busqueda' : `${agrupar}|${orden}|${elegidos.join(',')}`}`
 
-  const irAFormato = (f) => {
-    cambiar('formato', f)
-    navegar(SLUG_FORMATO[f], { reemplazar: true })
+  const irAPestana = (p) => {
+    cambiar('formato', p)
+    navegar(slugDePestana(p), { reemplazar: true })
   }
   const Contenedor = vista === 'lista' ? Lista : Grilla
   // La barra cuenta lo que se ve: resultados, discos sueltos o bandas, con el filtro de géneros aplicado.
   // En el estante, discos, aunque se muestre por banda o por género.
   const cantidad = buscando
-    ? contar(resultados.enFormato.length, 'resultado', 'resultados')
+    ? contar(resultados.enPestana.length, 'resultado', 'resultados')
     : enEstante
       ? contar(discosEnEstante(secuencia), 'disco', 'discos')
       : sonDiscos && sueltos.length > 0
@@ -156,14 +157,24 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
     <TarjetaBanda
       key={item.banda.id}
       item={item}
-      formato={formato}
+      formato={item.formatos[0]}
+      formatos={conFormato ? item.formatos : undefined}
       vista={vista}
       marca={marca}
-      onClick={() => navegar(`${SLUG_FORMATO[formato]}/banda/${item.banda.id}`)}
+      onClick={() => navegar(`${slugDePestana(pestana)}/banda/${item.banda.id}`)}
     />
   )
   const tarjetaDisco = (d, marca) => (
-    <TarjetaDisco key={d.id} disco={d} banda={bandasPorId.get(d.banda_id)} vista={vista} mostrarBanda marca={marca} onClick={() => navegar(`disco/${d.id}`)} />
+    <TarjetaDisco
+      key={d.id}
+      disco={d}
+      banda={bandasPorId.get(d.banda_id)}
+      vista={vista}
+      mostrarBanda
+      formatos={conFormato ? [d.formato] : undefined}
+      marca={marca}
+      onClick={() => navegar(`disco/${d.id}`)}
+    />
   )
 
   return (
@@ -205,17 +216,17 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
           </label>
   
           <nav className="mt-2 flex" aria-label="Formato">
-            {FORMATOS.map((f) => (
+            {pestanasVisibles(cuenta).map((p) => (
               <button
-                key={f}
+                key={p}
                 type="button"
-                aria-current={f === formato ? 'page' : undefined}
-                onClick={() => irAFormato(f)}
+                aria-current={p === pestana ? 'page' : undefined}
+                onClick={() => irAPestana(p)}
                 className={`etiqueta min-h-12 flex-1 text-sm transition-colors ${
-                  f === formato ? 'border-b-[3px] border-acento text-texto' : 'border-b-[3px] border-transparent text-suave'
+                  p === pestana ? 'border-b-[3px] border-acento text-texto' : 'border-b-[3px] border-transparent text-suave'
                 }`}
               >
-                {NOMBRE_FORMATO[f]} <span className="font-medium opacity-70">{cuenta[f]}</span>
+                {PESTANAS[p].nombre} <span className="font-medium opacity-70">{cuenta[p]}</span>
               </button>
             ))}
           </nav>
@@ -225,7 +236,7 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
       {inmersivo && (
         <div className="flex items-center gap-2 border-b border-metal/40 pt-[env(safe-area-inset-top)] pl-[max(1rem,env(safe-area-inset-left))]">
           <p className="etiqueta shrink-0 text-xs">
-            {NOMBRE_FORMATO[formato]}
+            {PESTANAS[pestana].nombre}
             <span className="text-suave">
               {' '}
               · {ORDENES[orden]} · {AGRUPACIONES[agrupar].toLowerCase()}
@@ -268,33 +279,35 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
         {chips.length > 0 && !inmersivo && <ChipsGeneros chips={chips} elegidos={elegidos} onAlternar={alternarGenero} />}
         {buscando ? (
           <>
-            {resultados.enOtro > 0 && (
+            {/* Un aviso por cada otra pestaña con coincidencias, que lleva a esa pestaña con la misma búsqueda. */}
+            {resultados.otras.map((otra, i) => (
               <button
+                key={otra.pestana}
                 type="button"
-                onClick={() => irAFormato(otroFormato(formato))}
+                onClick={() => irAPestana(otra.pestana)}
                 className="flex min-h-12 w-full items-center justify-between border-b border-metal/50 px-4 text-left text-acento-texto"
               >
                 <span>
-                  {resultados.enFormato.length === 0 && `No lo tenés en ${NOMBRE_FORMATO_SINGULAR[formato]}. `}
-                  También lo tenés en {NOMBRE_FORMATO_SINGULAR[otroFormato(formato)]} ({resultados.enOtro})
+                  {i === 0 && resultados.enPestana.length === 0 && `No lo tenés en ${textoDePestana(pestana)}. `}
+                  También lo tenés en {textoDePestana(otra.pestana, otra.formatos)} ({otra.cantidad})
                 </span>
                 <IconoSiguiente className="size-4" />
               </button>
-            )}
-            {resultados.enFormato.length > 0 && enEstante ? (
+            ))}
+            {resultados.enPestana.length > 0 && enEstante ? (
               <Estante secuencia={secuencia} clave={claveEstante} />
-            ) : resultados.enFormato.length > 0 ? (
+            ) : resultados.enPestana.length > 0 ? (
               <Contenedor>
-                {resultados.enFormato.map((d) => tarjetaDisco(d))}
+                {resultados.enPestana.map((d) => tarjetaDisco(d))}
               </Contenedor>
             ) : (
-              resultados.enOtro === 0 && (
+              resultados.otras.length === 0 && (
                 <Vacio titulo="No lo tenés">
                   <p>Nada coincide con “{busqueda.trim()}” en tu colección.</p>
                   <Boton
                     className="mt-5"
                     disabled={!online}
-                    onClick={() => navegar(`agregar?titulo=${encodeURIComponent(busqueda.trim())}&formato=${formato}`)}
+                    onClick={() => navegar(`agregar?titulo=${encodeURIComponent(busqueda.trim())}&formato=${formatos[0]}`)}
                   >
                     <IconoMas /> Agregarlo
                   </Boton>
@@ -321,7 +334,7 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
         ) : items.length > 0 ? (
           <Contenedor>{items.map((item, i) => tarjetaBanda(item, marcasBandas[i]))}</Contenedor>
         ) : (
-          <Vacio titulo={`Todavía no hay ${NOMBRE_FORMATO[formato].toLowerCase()}`}>
+          <Vacio titulo={`Todavía no hay ${PESTANAS[pestana].nombre.toLowerCase()}`}>
             <p>Agregá el primero con el botón + o importá una lista.</p>
             <Boton variante="secundario" className="mt-5" disabled={!online} onClick={() => navegar('importar')}>
               Importar lista
@@ -334,13 +347,13 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
         <Indice
           contenido={contenido}
           encabezado={encabezado}
-          version={`${formato}|${agrupar}|${orden}|${vista}|${items.length}|${sueltos.length}|${elegidos.join(',')}`}
+          version={`${pestana}|${agrupar}|${orden}|${vista}|${items.length}|${sueltos.length}|${elegidos.join(',')}`}
           extra={chips.length > 0 ? ALTO_CHIPS : 0}
         />
       )}
 
       {!inmersivo && (
-        <Fab etiqueta={online ? 'Agregar disco' : 'Sin conexión'} disabled={!online} onClick={() => navegar(`agregar?formato=${formato}`)}>
+        <Fab etiqueta={online ? 'Agregar disco' : 'Sin conexión'} disabled={!online} onClick={() => navegar(`agregar?formato=${formatos[0]}`)}>
           <IconoMas className="size-7" />
         </Fab>
       )}

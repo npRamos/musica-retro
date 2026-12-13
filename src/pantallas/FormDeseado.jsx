@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { CampoBanda, CampoDisco } from '../componentes/Formulario.jsx'
-import { IconoCd, IconoVinilo } from '../componentes/Iconos.jsx'
+import { IconoFormato } from '../componentes/Iconos.jsx'
 import { Boton, Encabezado, Segmentado } from '../componentes/ui.jsx'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { motivoParaNoAgregar } from '../lib/deseados.js'
 import { mensajeError } from '../lib/errores.js'
+import { ORDEN, etiquetaDe } from '../lib/formatos.js'
 import { volver } from '../lib/router.js'
 import { formatearTitulo, normalizar } from '../lib/texto.js'
 
 const CUALQUIERA = 'cualquiera'
 const OPCIONES_FORMATO = [
   { valor: CUALQUIERA, texto: 'Cualquiera' },
-  { valor: 'vinilo', texto: 'Vinilo', icono: <IconoVinilo /> },
-  { valor: 'cd', texto: 'CD', icono: <IconoCd /> },
+  ...ORDEN.map((f) => ({ valor: f, texto: etiquetaDe(f), icono: <IconoFormato formato={f} /> })),
 ]
 const MOTIVOS = { 'ya-lo-tenes': 'Ya lo tenés', 'ya-esta': 'Ya está en deseados' }
 
@@ -98,7 +98,7 @@ export default function FormDeseado({ bandaInicial = '' }) {
         <CampoDisco valor={titulo} onChange={cambiarTitulo} onElegir={elegirDisco} banda={banda} artista={artista} conMusicbrainz={online} error={errores.titulo} />
         <div>
           <Segmentado etiqueta="Formato" opciones={OPCIONES_FORMATO} valor={formato} onChange={setFormato} />
-          <p className="mt-2 text-sm font-light text-suave">{formato === CUALQUIERA ? 'Sirve en vinilo o en CD.' : 'Solo se resuelve al cargarlo en este formato.'}</p>
+          <p className="mt-2 text-sm font-light text-suave">{formato === CUALQUIERA ? 'Sirve en cualquier formato.' : 'Solo se resuelve al cargarlo en este formato.'}</p>
         </div>
         {errorGeneral && (
           <p role="alert" className="text-sm text-acento-texto">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PESTANAS } from './formatos.js'
 
 // Router de hash mínimo: #/vinilos, #/cd/banda/:id, #/disco/:id?x=y …
 function leerRuta() {
@@ -6,11 +7,13 @@ function leerRuta() {
   return { partes: camino.split('/').filter(Boolean), consulta: new URLSearchParams(consulta) }
 }
 
-// Identifica la pantalla en la jerarquía: las pestañas son el inicio y la banda no depende del formato.
+// Identifica la pantalla en la jerarquía: las pestañas son el inicio y la banda no depende de la pestaña.
+const SLUGS = Object.values(PESTANAS).map((p) => p.slug)
+const BANDA_EN_PESTANA = new RegExp(`^(${SLUGS.join('|')})/banda/`)
 export function claveDe(ruta) {
   const camino = ruta.replace(/^\/+/, '').split('?')[0]
-  if (['', 'vinilos', 'cd'].includes(camino)) return ''
-  return camino.replace(/^(vinilos|cd)\/banda\//, 'banda/')
+  if (camino === '' || SLUGS.includes(camino)) return ''
+  return camino.replace(BANDA_EN_PESTANA, 'banda/')
 }
 
 // Cuántas entradas hay que retroceder hasta la más cercana con esa clave, o null si no está.
@@ -88,6 +91,3 @@ export function volver(alternativa) {
   if (pilaActual().length > 0) history.back()
   else navegar(alternativa, { reemplazar: true })
 }
-
-export const SLUG_FORMATO = { vinilo: 'vinilos', cd: 'cd' }
-export const FORMATO_DE_SLUG = { vinilos: 'vinilo', cd: 'cd' }

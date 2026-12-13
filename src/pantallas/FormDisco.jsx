@@ -1,25 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EditorEstado } from '../componentes/Estado.jsx'
 import { CampoBanda, CampoDisco, Copias, HojaEdiciones, SelectorImagen } from '../componentes/Formulario.jsx'
-import { IconoCd, IconoVinilo } from '../componentes/Iconos.jsx'
+import { IconoFormato } from '../componentes/Iconos.jsx'
 import { Imagen } from '../componentes/Portadas.jsx'
 import { TemasPlegables } from '../componentes/Temas.jsx'
 import { Boton, Campo, Dialogo, Encabezado, Segmentado } from '../componentes/ui.jsx'
-import { NOMBRE_FORMATO_SINGULAR, fechaLocal, leerAnio, limpiarLinkSpotify, mediodiaLocal } from '../lib/catalogo.js'
+import { fechaLocal, leerAnio, limpiarLinkSpotify, mediodiaLocal } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { coincideFormato, describirEdicion, elegirEdicion } from '../lib/discografia.js'
 import { mensajeError } from '../lib/errores.js'
 import { estadoDe, estadoDelFormato, tieneEstado } from '../lib/estado.js'
+import { ORDEN, etiquetaDe, formatosEnTexto, singular } from '../lib/formatos.js'
 import { OPCIONES_CONTRATAPA, imagenesDeMusicbrainz } from '../lib/imagen.js'
 import { datosParaGuardar, musicbrainz } from '../lib/musicbrainz.js'
 import { navegar, subir } from '../lib/router.js'
 import { formatearTitulo, normalizar } from '../lib/texto.js'
 import { useConsultaMb } from '../lib/useConsultaMb.js'
 
-const OPCIONES_FORMATO = [
-  { valor: 'vinilo', texto: 'Vinilo', icono: <IconoVinilo /> },
-  { valor: 'cd', texto: 'CD', icono: <IconoCd /> },
-]
+const OPCIONES_FORMATO = ORDEN.map((f) => ({ valor: f, texto: etiquetaDe(f), icono: <IconoFormato formato={f} /> }))
 
 // Alta (sin disco) o edición (con disco). En la edición se guarda tal cual lo escrito.
 export default function FormDisco({ disco, inicial = {} }) {
@@ -125,7 +123,7 @@ export default function FormDisco({ disco, inicial = {} }) {
     const e = {}
     if (!banda.trim()) e.banda = 'Falta la banda'
     if (!titulo.trim()) e.titulo = 'Falta el título'
-    if (!formato) e.formato = 'Elegí vinilo o CD'
+    if (!formato) e.formato = `Elegí ${formatosEnTexto()}`
     if (!Number.isInteger(copias) || copias < 1) e.copias = 'El mínimo es 1 copia'
     const { error: errorAnio } = leerAnio(anioTexto)
     if (errorAnio) e.anio = errorAnio
@@ -249,7 +247,7 @@ export default function FormDisco({ disco, inicial = {} }) {
               <span className="text-acento-texto">▾</span>
             </button>
             {edicion && formato && !coincideFormato(edicion, formato) && (
-              <p className="mt-1 text-sm text-acento-texto">No encontramos la edición en {NOMBRE_FORMATO_SINGULAR[formato]}.</p>
+              <p className="mt-1 text-sm text-acento-texto">No encontramos la edición en {singular(formato)}.</p>
             )}
             {ediciones.datos && !ediciones.datos.length && <p className="mt-1 text-sm font-light text-suave">MusicBrainz no tiene ediciones de este disco.</p>}
             {errorMb && <p className="mt-1 text-sm font-light text-suave">MusicBrainz no responde: podés guardar igual, sin esos datos.</p>}
@@ -351,7 +349,7 @@ export default function FormDisco({ disco, inicial = {} }) {
             </>
           }
         >
-          “{duplicado.titulo}” en {formato === 'vinilo' ? 'vinilo' : 'CD'} ya está en tu colección ({duplicado.copias}{' '}
+          “{duplicado.titulo}” en {singular(formato)} ya está en tu colección ({duplicado.copias}{' '}
           {duplicado.copias === 1 ? 'copia' : 'copias'}).
         </Dialogo>
       )}

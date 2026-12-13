@@ -5,13 +5,14 @@ import Carrusel from '../componentes/Carrusel.jsx'
 import { ListaTemas } from '../componentes/Temas.jsx'
 import { FilaEstado } from '../componentes/Estado.jsx'
 import { BadgeFormato } from '../componentes/Tarjetas.jsx'
-import { NOMBRE_FORMATO_SINGULAR, discosDeBanda, discosVecinos, enOtroFormato, linkSpotify } from '../lib/catalogo.js'
+import { discosDeBanda, discosVecinos, enOtrosFormatos, linkSpotify } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { useDeslizar } from '../lib/deslizar.js'
 import { estadoDe, tieneEstado } from '../lib/estado.js'
 import { mensajeError } from '../lib/errores.js'
+import { singular, slugDeFormato } from '../lib/formatos.js'
 import { usePreferencias } from '../lib/preferencias.js'
-import { SLUG_FORMATO, navegar, posiciones, subir } from '../lib/router.js'
+import { navegar, posiciones, subir } from '../lib/router.js'
 
 export default function Disco({ id }) {
   const { discos, discosPorId, bandasPorId, online, borrarDisco } = useCatalogo()
@@ -36,7 +37,7 @@ export default function Disco({ id }) {
   const gestos = useDeslizar((direccion) => {
     if (vecinos[direccion]) irA(vecinos[direccion])
   })
-  const otro = useMemo(() => (disco ? enOtroFormato(discos, disco) : null), [discos, disco])
+  const otros = useMemo(() => (disco ? enOtrosFormatos(discos, disco) : []), [discos, disco])
 
   if (!disco) {
     return (
@@ -47,14 +48,14 @@ export default function Disco({ id }) {
     )
   }
 
-  const rutaBanda = `${SLUG_FORMATO[disco.formato]}/banda/${disco.banda_id}`
+  const rutaBanda = `${slugDeFormato(disco.formato)}/banda/${disco.banda_id}`
   const confirmarBorrado = async () => {
     setBorrando(true)
-    // La ficha muestra los dos formatos: se vuelve a ella si le queda algún disco. Si no, la banda deja de estar en la pestaña.
+    // La ficha muestra todos los formatos: se vuelve a ella si le queda algún disco. Si no, la banda deja de estar en la pestaña.
     const quedanEnBanda = discos.some((d) => d.id !== disco.id && d.banda_id === disco.banda_id)
     try {
       await borrarDisco(disco)
-      subir(quedanEnBanda ? rutaBanda : SLUG_FORMATO[disco.formato])
+      subir(quedanEnBanda ? rutaBanda : slugDeFormato(disco.formato))
     } catch (e) {
       setError(mensajeError(e, 'borrar'))
       setBorrando(false)
@@ -100,12 +101,12 @@ export default function Disco({ id }) {
             <dd className="font-light">{new Date(disco.fecha_carga).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
           </div>
         </dl>
-        {otro && (
-          <button type="button" onClick={() => irA(otro)} className="flex min-h-12 w-full items-center gap-2 border-b border-metal/40 text-left">
-            <span className="etiqueta flex-1 text-sm text-acento-texto">También en {NOMBRE_FORMATO_SINGULAR[otro.formato]}</span>
+        {otros.map((otro) => (
+          <button key={otro.id} type="button" onClick={() => irA(otro)} className="flex min-h-12 w-full items-center gap-2 border-b border-metal/40 text-left">
+            <span className="etiqueta flex-1 text-sm text-acento-texto">También en {singular(otro.formato)}</span>
             <IconoSiguiente className="size-4 text-acento-texto" />
           </button>
-        )}
+        ))}
 
         {tieneEstado(disco) && (
           <details className="border-b border-metal/40">

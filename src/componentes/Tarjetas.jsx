@@ -1,4 +1,4 @@
-import { NOMBRE_FORMATO_SINGULAR } from '../lib/catalogo.js'
+import { singular } from '../lib/formatos.js'
 import { IconoFormato, IconoSiguiente } from './Iconos.jsx'
 import { PortadaBanda, Tapa } from './Portadas.jsx'
 
@@ -12,8 +12,9 @@ export function Lista({ children }) {
   return <ul className="px-4 py-2">{children}</ul>
 }
 
-// marca: la del índice al costado, solo en el primer elemento de cada tramo.
-export function TarjetaBanda({ item, formato, vista, marca, onClick }) {
+// marca: la del índice al costado, solo en el primer elemento de cada tramo. formatos: las etiquetas de los formatos
+// que tiene, en una pestaña que junta varios.
+export function TarjetaBanda({ item, formato, formatos, vista, marca, onClick }) {
   const { banda, cantidad, tapas } = item
   if (vista === 'lista') {
     return (
@@ -22,7 +23,10 @@ export function TarjetaBanda({ item, formato, vista, marca, onClick }) {
           <div className="w-12 shrink-0">
             <PortadaBanda banda={banda} tapas={tapas.slice(0, 1)} formato={formato} chica />
           </div>
-          <span className="etiqueta min-w-0 flex-1 truncate text-lg tracking-[0.06em]">{banda.nombre}</span>
+          <span className="min-w-0 flex-1">
+            <span className="etiqueta block truncate text-lg tracking-[0.06em]">{banda.nombre}</span>
+            <Formatos formatos={formatos} className="mt-1" />
+          </span>
           <span className="text-sm font-light text-suave">{textoDiscos(cantidad)}</span>
           <IconoSiguiente className="size-4 text-suave" />
         </button>
@@ -35,6 +39,7 @@ export function TarjetaBanda({ item, formato, vista, marca, onClick }) {
         <PortadaBanda banda={banda} tapas={tapas} formato={formato} />
         <p className="etiqueta mt-2 truncate text-base tracking-[0.06em]">{banda.nombre}</p>
         <p className="text-sm font-light text-suave">{textoDiscos(cantidad)}</p>
+        <Formatos formatos={formatos} className="mt-1.5" />
       </button>
     </li>
   )
@@ -46,7 +51,7 @@ function Copias({ copias }) {
 
 const Anio = ({ anio }) => (anio ? <span className="text-suave">{anio} ·</span> : null)
 
-// Las etiquetas de los formatos en que se tiene un título ("Todos" en la ficha de la banda).
+// Las etiquetas de los formatos en que se tiene un título ("Todos" en la ficha de la banda) o una banda.
 function Formatos({ formatos, className = '' }) {
   if (!formatos?.length) return null
   return (
@@ -97,7 +102,7 @@ export function BadgeFormato({ formato, chico = false }) {
   return (
     <span className={`etiqueta inline-flex items-center border border-metal ${chico ? 'gap-1 px-1.5 py-0.5 text-[0.65rem]' : 'gap-1.5 px-2 py-1 text-xs'}`}>
       <IconoFormato formato={formato} className={chico ? 'size-3.5' : 'size-4'} />
-      {NOMBRE_FORMATO_SINGULAR[formato]}
+      {singular(formato)}
     </span>
   )
 }

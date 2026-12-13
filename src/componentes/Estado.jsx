@@ -1,4 +1,5 @@
 import { ESTADOS_POR_FORMATO, ETIQUETAS, alternarEstado } from '../lib/estado.js'
+import { formatosEnTexto } from '../lib/formatos.js'
 import { Campo } from './ui.jsx'
 
 // Etiquetas de solo lectura (detalle del disco y "Discos con estado"). Sin etiquetas no muestra nada.
@@ -44,7 +45,7 @@ export function EditorEstado({ formato, estado, onEstado, observacion, onObserva
             ))}
           </div>
         ) : (
-          <p className="mt-1 text-sm font-light text-suave">Elegí vinilo o CD para ver las opciones.</p>
+          <p className="mt-1 text-sm font-light text-suave">Elegí {formatosEnTexto()} para ver las opciones.</p>
         )}
       </fieldset>
       <Campo etiqueta="Observación (opcional)" maxLength={300} placeholder="Una de las dos copias está rayada" value={observacion} onChange={(e) => onObservacion(e.target.value)} autoComplete="off" />

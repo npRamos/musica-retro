@@ -1,18 +1,21 @@
 import { agruparTitulos } from './catalogo.js'
+import { formatosConDiscos, nombre } from './formatos.js'
 import { mismoGenero } from './generos.js'
 import { normalizar } from './texto.js'
 
 // Sorteo de discos. El "bombo" son las bolas que entran con los filtros: cada bola es un título de una banda
 // con sus discos (uno por formato), para que tenerlo en vinilo y en CD no le dé el doble de chances.
 
-export const FORMATOS_SORTEO = { todos: 'Todos', vinilo: 'Vinilos', cd: 'CDs' }
+// Todos o un formato (los que se ofrecen siempre, y los demás si hay discos): { todos: 'Todos', vinilo: 'Vinilos', … }.
+export const formatosSorteo = (discos) => ({ todos: 'Todos', ...Object.fromEntries(formatosConDiscos(discos).map((f) => [f, nombre(f)])) })
+export const textoFormatoSorteo = (formato) => (formato === 'todos' ? 'Todos' : nombre(formato))
 
 const comparar = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true })
 
 const delFormato = (discos, formato) => (formato === 'todos' ? discos : discos.filter((d) => d.formato === formato))
 const generosDe = (bola, bandasPorId) => bandasPorId.get(bola.banda_id)?.generos ?? []
 
-// Cada bola es un título, con el vinilo primero: es el que abre "Ver disco" cuando hay dos.
+// Cada bola es un título, con sus discos en el orden del registro: el primero es el que abre "Ver disco".
 const agrupar = agruparTitulos
 
 // Con géneros elegidos entra la bola cuya banda tenga alguno; las bandas sin géneros quedan afuera.
@@ -107,7 +110,7 @@ export function empezarDeNuevo(filtros) {
 
 // ─── Batea ──────────────────────────────────────────────────────────────
 
-// El disco que se ve de una bola: el que tiene tapa (el vinilo primero); si ninguno tiene, el primero.
+// El disco que se ve de una bola: el primero que tiene tapa (en el orden del registro); si ninguno tiene, el primero.
 export const discoVisible = (bola) => bola.discos.find((d) => d.tapa_path) ?? bola.discos[0]
 
 // Tapas que pasan por la batea: al azar del bombo (primero las que tienen tapa, que se ven mejor), sin repetir

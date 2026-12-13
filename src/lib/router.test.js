@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORMATO_DE_SLUG, SLUG_FORMATO, claveDe, pasosHasta, reemplazoAlSubir } from './router.js'
+import { claveDe, pasosHasta, reemplazoAlSubir } from './router.js'
 
 describe('claveDe', () => {
   it('trata las pestañas como el inicio', () => {
@@ -41,12 +41,6 @@ describe('pasosHasta', () => {
     expect(pasosHasta(pila, 'banda/8')).toBeNull()
     expect(pasosHasta([], '')).toBeNull()
     expect(pasosHasta(undefined, '')).toBeNull()
-  })
-})
-
-describe('slugs de formato', () => {
-  it('cada pestaña vuelve a su formato: la pantalla de una banda en vinilo depende de esto', () => {
-    for (const [formato, slug] of Object.entries(SLUG_FORMATO)) expect(FORMATO_DE_SLUG[slug]).toBe(formato)
   })
 })
 

@@ -7,21 +7,23 @@ import { Boton, BotonCirculo, Encabezado, Fab, Segmentado } from '../componentes
 import { linkSpotify } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { compartirArchivo } from '../lib/compartir.js'
+import { slugDeFormato } from '../lib/formatos.js'
 import { mismoGenero } from '../lib/generos.js'
 import { generarImagenDisco } from '../lib/imagenCompartir.js'
 import { usePreferencias } from '../lib/preferencias.js'
 import { prepararSonido } from '../lib/sonido.js'
-import { SLUG_FORMATO, navegar } from '../lib/router.js'
+import { navegar } from '../lib/router.js'
 import {
-  FORMATOS_SORTEO,
   armarBombo,
   cambiarFiltros,
   claveFiltros,
   contarGeneros,
   discoVisible,
   empezarDeNuevo,
+  formatosSorteo,
   leerFiltros,
   ordenarChips,
+  textoFormatoSorteo,
   rondaDe,
   sacar,
 } from '../lib/sorteo.js'
@@ -66,7 +68,7 @@ export default function Sorteo() {
   const verFiltros = !conResultado || filtrosAbiertos
   // Recortados, los elegidos van primero para que siempre se vean; con la lista completa, el orden por cantidad no cambia al tocarlos.
   const chips = todosLosGeneros ? disponibles : ordenarChips(disponibles, elegidos, CHIPS)
-  const resumen = [FORMATOS_SORTEO[formato], elegidos.length ? elegidos.join(', ') : 'todos los géneros', contarDiscos(bombo.length)].join(' · ')
+  const resumen = [textoFormatoSorteo(formato), elegidos.length ? elegidos.join(', ') : 'todos los géneros', contarDiscos(bombo.length)].join(' · ')
 
   return (
     <>
@@ -98,7 +100,7 @@ export default function Sorteo() {
               etiqueta="Formato"
               valor={formato}
               onChange={(v) => filtrar({ formato: v })}
-              opciones={Object.entries(FORMATOS_SORTEO).map(([valor, texto]) => ({ valor, texto }))}
+              opciones={Object.entries(formatosSorteo(discos)).map(([valor, texto]) => ({ valor, texto }))}
             />
             {disponibles.length > 0 && (
               <fieldset>
@@ -235,7 +237,7 @@ function Resultado({ bola, banda, ocupado }) {
         <Boton variante="secundario" disabled={ocupado} onClick={() => navegar(`disco/${disco.id}`)}>
           Ver disco
         </Boton>
-        <Boton variante="secundario" disabled={ocupado} onClick={() => navegar(`${SLUG_FORMATO[disco.formato]}/banda/${bola.banda_id}?ver=todos`)}>
+        <Boton variante="secundario" disabled={ocupado} onClick={() => navegar(`${slugDeFormato(disco.formato)}/banda/${bola.banda_id}?ver=todos`)}>
           Ver banda
         </Boton>
       </div>

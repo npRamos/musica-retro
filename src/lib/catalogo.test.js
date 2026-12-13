@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SIN_GENERO, agruparPorGenero, bandasDeFormato, buscar, chipsDeGeneros, discosDeBanda, discosVecinos, enOtroFormato, fechaLocal, filtrarPorGenero, filtrarSecciones, generosVigentes, leerAnio, limpiarLinkSpotify, linkSpotify, mediodiaLocal, ordenarBandas, ordenarDiscos, pendientesDeGeneros, resumenDeBanda, seccionesPorOrden, titulosDeBanda, verDeFicha } from './catalogo.js'
+import { SIN_GENERO, agruparPorGenero, bandasDeFormato, buscar, chipsDeGeneros, discosDeBanda, discosVecinos, enOtrosFormatos, fechaLocal, filtrarPorGenero, filtrarSecciones, generosVigentes, leerAnio, limpiarLinkSpotify, linkSpotify, mediodiaLocal, ordenarBandas, ordenarDiscos, pendientesDeGeneros, resumenDeBanda, seccionesPorOrden, titulosDeBanda, verDeFicha } from './catalogo.js'
 
 const bandas = [
   { id: 'b1', nombre: 'Soda Stereo' },
@@ -21,6 +21,12 @@ describe('bandasDeFormato', () => {
     expect(cds.map((i) => i.banda.id).sort()).toEqual(['b1', 'b3'])
     expect(cds.find((i) => i.banda.id === 'b1').cantidad).toBe(2)
     expect(cds.find((i) => i.banda.id === 'b1').tapas).toEqual(['u/discos/d1.webp'])
+  })
+  it('con los formatos de una pestaña, junta los de todos y dice en cuáles tiene', () => {
+    const todas = bandasDeFormato(bandas, discos, ['vinilo', 'cd'])
+    expect(todas).toHaveLength(3)
+    expect(todas.find((i) => i.banda.id === 'b1')).toMatchObject({ cantidad: 3, formatos: ['vinilo', 'cd'] })
+    expect(todas.find((i) => i.banda.id === 'b2').formatos).toEqual(['vinilo'])
   })
 })
 
@@ -71,15 +77,19 @@ describe('ordenarDiscos', () => {
 
 describe('buscar', () => {
   it('busca por título sin tildes dentro del formato', () => {
-    expect(buscar(discos, porId, 'dinastia', 'cd').enFormato.map((d) => d.id)).toEqual(['d5'])
+    expect(buscar(discos, porId, 'dinastia', 'cd').enPestana.map((d) => d.id)).toEqual(['d5'])
   })
   it('busca por banda', () => {
-    expect(buscar(discos, porId, 'soda', 'cd').enFormato).toHaveLength(2)
+    expect(buscar(discos, porId, 'soda', 'cd').enPestana).toHaveLength(2)
   })
-  it('avisa coincidencias en el otro formato', () => {
+  it('avisa coincidencias en la otra pestaña', () => {
     const r = buscar(discos, porId, 'signos', 'vinilo')
-    expect(r.enFormato).toHaveLength(0)
-    expect(r.enOtro).toBe(1)
+    expect(r.enPestana).toHaveLength(0)
+    expect(r.otras).toEqual([{ pestana: 'cd', cantidad: 1, formatos: ['cd'] }])
+  })
+  it('sin coincidencias en otras pestañas, ningún aviso', () => {
+    expect(buscar(discos, porId, 'monos', 'vinilo').otras).toEqual([])
+    expect(buscar(discos, porId, '  ', 'vinilo')).toEqual({ enPestana: [], otras: [] })
   })
 })
 
@@ -276,32 +286,33 @@ describe('ficha de la banda', () => {
     expect(ids(titulosDeBanda(lista, 'soda', 'reciente'))).toEqual(['sv+sc', 'yv', 'dc', 'cc'])
   })
 
-  it('resume por formato y cuenta los títulos en los dos', () => {
-    expect(resumenDeBanda(lista, 'soda')).toEqual({ vinilo: 2, cd: 3, titulos: 4, enLosDos: 1 })
-    expect(resumenDeBanda(lista, 'sumo')).toEqual({ vinilo: 0, cd: 1, titulos: 1, enLosDos: 0 })
-    expect(resumenDeBanda(lista, 'nadie')).toEqual({ vinilo: 0, cd: 0, titulos: 0, enLosDos: 0 })
+  it('resume por formato y cuenta los títulos en más de un formato', () => {
+    expect(resumenDeBanda(lista, 'soda')).toEqual({ porFormato: { vinilo: 2, cd: 3 }, titulos: 4, enVarios: 1 })
+    expect(resumenDeBanda(lista, 'sumo')).toEqual({ porFormato: { cd: 1 }, titulos: 1, enVarios: 0 })
+    expect(resumenDeBanda(lista, 'nadie')).toEqual({ porFormato: {}, titulos: 0, enVarios: 0 })
   })
 
-  it('el selector: lo pedido con los dos formatos; con uno solo, ese', () => {
-    const dos = { vinilo: 2, cd: 3 }
+  it('el selector: lo pedido con varios formatos; con uno solo, ese', () => {
+    const dos = { porFormato: { vinilo: 2, cd: 3 } }
     expect(verDeFicha(null, 'cd', dos)).toBe('cd')
     expect(verDeFicha('todos', 'cd', dos)).toBe('todos')
     expect(verDeFicha('vinilo', 'cd', dos)).toBe('vinilo')
     expect(verDeFicha('cualquiera', 'vinilo', dos)).toBe('vinilo')
-    expect(verDeFicha('todos', 'cd', { vinilo: 4, cd: 0 })).toBe('vinilo')
-    expect(verDeFicha('cd', 'cd', { vinilo: 4, cd: 0 })).toBe('vinilo')
-    expect(verDeFicha('todos', 'cd', { vinilo: 0, cd: 0 })).toBe('cd')
+    expect(verDeFicha('todos', 'cd', { porFormato: { vinilo: 4 } })).toBe('vinilo')
+    expect(verDeFicha('cd', 'cd', { porFormato: { vinilo: 4 } })).toBe('vinilo')
+    expect(verDeFicha('todos', 'cd', { porFormato: {} })).toBe('cd')
   })
 
-  it('el mismo título en el otro formato, sin importar tildes ni mayúsculas', () => {
+  it('el mismo título en los otros formatos, sin importar tildes ni mayúsculas', () => {
     const sinNorm = [
       { id: 'a', banda_id: 'soda', formato: 'vinilo', titulo: 'Canción Animal' },
       { id: 'b', banda_id: 'soda', formato: 'cd', titulo: 'CANCION  animal' },
       { id: 'c', banda_id: 'otra', formato: 'cd', titulo: 'Canción Animal' },
     ]
-    expect(enOtroFormato(sinNorm, sinNorm[0])?.id).toBe('b')
-    expect(enOtroFormato(sinNorm, sinNorm[1])?.id).toBe('a')
-    expect(enOtroFormato(sinNorm, sinNorm[2])).toBeNull()
-    expect(enOtroFormato(lista, lista.find((d) => d.id === 'dc'))).toBeNull()
+    const ids = (lista) => lista.map((d) => d.id)
+    expect(ids(enOtrosFormatos(sinNorm, sinNorm[0]))).toEqual(['b'])
+    expect(ids(enOtrosFormatos(sinNorm, sinNorm[1]))).toEqual(['a'])
+    expect(enOtrosFormatos(sinNorm, sinNorm[2])).toEqual([])
+    expect(enOtrosFormatos(lista, lista.find((d) => d.id === 'dc'))).toEqual([])
   })
 })

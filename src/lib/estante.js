@@ -59,7 +59,7 @@ export function secuenciaEstante({ elementos, secciones = [], sonDiscos, criteri
 export const lomosDeDiscos = (discos, bandasPorId) => discos.map((disco) => ({ tipo: 'lomo', clave: disco.id, disco, banda: bandasPorId.get(disco.banda_id), nuevaBanda: false }))
 
 // Sin separadores: la ficha de una banda. items: [{ clave, discos }] en el orden de la ficha; en "Todos", un título
-// que está en los dos formatos tiene dos lomos, uno al lado del otro (el vinilo primero).
+// que está en varios formatos tiene un lomo por formato, uno al lado del otro (en el orden del registro).
 export const lomosDeFicha = (items, banda) => items.flatMap((t) => t.discos.map((disco) => ({ tipo: 'lomo', clave: disco.id, disco, banda, nuevaBanda: false })))
 
 // Marcas de la guía: [{ marca, indice }], en orden, con el índice de su separador en la secuencia.
@@ -74,5 +74,5 @@ export function marcasDeGuia(secuencia) {
 // Cuántos discos distintos hay en el estante (por género, un disco puede tener varios lomos).
 export const discosEnEstante = (secuencia) => new Set(secuencia.filter((e) => e.tipo === 'lomo').map((e) => e.disco.id)).size
 
-// Hay vinilos y CDs juntos: el lomo del CD es más bajo, como un estuche junto a un LP.
+// Hay formatos mezclados: cada lomo toma el alto de su formato (el CD más bajo, como un estuche junto a un LP).
 export const formatosMezclados = (secuencia) => new Set(secuencia.filter((e) => e.tipo === 'lomo').map((e) => e.disco.formato)).size > 1

@@ -135,12 +135,14 @@ function dibujarCd(ctx, cx, cy, r) {
   ctx.stroke()
 }
 
+// El dibujo de cada formato del registro (lib/formatos.js).
+const DIBUJOS = { vinilo: dibujarVinilo, cd: dibujarCd }
+
 function dibujarDisco(ctx, formato, tapa, acento) {
   const r = LADO * 0.48
   const cx = DISCO_X + LADO / 2
   const cy = FUNDA.y + LADO / 2
-  if (formato === 'cd') dibujarCd(ctx, cx, cy, r)
-  else dibujarVinilo(ctx, cx, cy, r, tapa, acento)
+  ;(DIBUJOS[formato] ?? dibujarVinilo)(ctx, cx, cy, r, tapa, acento)
   ctx.strokeStyle = BORDE
   ctx.lineWidth = 2
   circulo(ctx, cx, cy, r)
