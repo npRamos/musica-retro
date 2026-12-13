@@ -39,11 +39,15 @@ El sistema SHALL permitir pegar un texto, o elegir un archivo `.csv`, con una l�
 - **THEN** los discos se importan sin estado
 
 ### Requirement: Formato tolerante
-El sistema MUST aceptar, sin distinguir mayúsculas, `vinilo`, `vinil`, `lp` o `v` como vinilo, y `cd` o `c` como CD.
+El sistema MUST aceptar, sin distinguir mayúsculas, `vinilo`, `vinil`, `lp` o `v` como vinilo, `cd` o `c` como CD, y `cassette`, `casete`, `k7` o `cas` como cassette. Las tildes MUST ignorarse.
 
 #### Scenario: Abreviaturas
 - **WHEN** una línea dice `Sumo; After Chabón; LP`
 - **THEN** el sistema la interpreta como vinilo
+
+#### Scenario: Cassette abreviado
+- **WHEN** una línea dice `Sumo; Llegando los monos; K7`
+- **THEN** el sistema la interpreta como cassette
 
 ### Requirement: Vista previa antes de guardar
 El sistema SHALL mostrar, antes de guardar, cada línea clasificada como: disco nuevo, disco nuevo con banda nueva, ya existe en el catálogo, repetida en la lista o inválida (con el motivo). El sistema MUST NOT guardar nada hasta que la usuaria confirme.

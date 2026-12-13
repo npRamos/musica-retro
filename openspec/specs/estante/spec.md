@@ -19,7 +19,7 @@ Además de cuadrícula y lista, la pantalla principal y la ficha de la banda SHA
 - **THEN** los discos de la ficha se ven como lomos, en el orden de la banda
 
 ### Requirement: Lomos
-En el estante, cada disco SHALL verse como un lomo vertical del color de su tapa, con la banda y el título escritos en vertical. El texto MUST tener al menos 4,5:1 de contraste con el color del lomo, y lo que no entra MUST cortarse con "…". Un disco sin tapa, o sin color calculado todavía, MUST tomar un tono sobrio que depende de la banda y el título. El lomo de un vinilo MUST ser más angosto que el de un CD. Cuando hay vinilos y CDs en el mismo estante, el lomo del CD MUST ser más bajo, apoyado abajo. Cada lomo MUST poder leerse con un lector de pantalla como banda, título, año y formato.
+En el estante, cada disco SHALL verse como un lomo vertical del color de su tapa, con la banda y el título escritos en vertical. El texto MUST tener al menos 4,5:1 de contraste con el color del lomo, y lo que no entra MUST cortarse con "…". Un disco sin tapa, o sin color calculado todavía, MUST tomar un tono sobrio que depende de la banda y el título. El lomo de un vinilo MUST ser más angosto que el de un CD o un cassette. Cuando hay formatos distintos en el mismo estante, el lomo del CD MUST ser más bajo que el del vinilo, y el del cassette más bajo que el del CD, todos apoyados abajo. Cada lomo MUST poder leerse con un lector de pantalla como banda, título, año y formato.
 
 #### Scenario: Color de la tapa
 - **WHEN** la tapa de "Signos" es mayormente blanca
@@ -40,6 +40,10 @@ En el estante, cada disco SHALL verse como un lomo vertical del color de su tapa
 #### Scenario: Título largo
 - **WHEN** el título no entra en el lomo
 - **THEN** se corta con "…"
+
+#### Scenario: Con un cassette
+- **WHEN** la usuaria ve la ficha de Sumo en "Todos" como estante, con vinilos y un cassette
+- **THEN** el lomo del cassette es el más bajo, apoyado abajo junto a los vinilos
 
 ### Requirement: Orden y tramos del estante
 El estante SHALL mostrar los discos en el orden que corresponde a "Mostrar" y "Ordenar":

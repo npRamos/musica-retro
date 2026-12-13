@@ -34,7 +34,7 @@ Elegida una banda de MusicBrainz, el sistema SHALL listar sus discos agrupados e
 - **THEN** la lista muestra solo los discos cuyo título contiene "sig"
 
 ### Requirement: Elección automática de la edición
-Al elegir un disco de MusicBrainz, el sistema SHALL elegir una edición priorizando, en orden: que coincida con el formato elegido (vinilo o CD), que tenga tapa, que tenga contratapa, que sea de Argentina y que sea la más antigua. El sistema MUST mostrar la edición elegida y permitir cambiarla por otra o por "Ninguna". Si ninguna edición coincide con el formato, MUST avisarlo.
+Al elegir un disco de MusicBrainz, el sistema SHALL elegir una edición priorizando, en orden: que coincida con el formato elegido (vinilo, CD o cassette), que tenga tapa, que tenga contratapa, que sea de Argentina y que sea la más antigua. El sistema MUST mostrar la edición elegida y permitir cambiarla por otra o por "Ninguna". Si ninguna edición coincide con el formato, MUST avisarlo.
 
 El selector de edición MUST listar primero las ediciones del formato del disco, en ese mismo orden de prioridad, y dejar las de otros formatos detrás de una opción "Ver otros formatos" con su cantidad. Si ninguna edición coincide con el formato, o el formato todavía no se eligió, MUST listar todas en ese orden.
 
@@ -71,6 +71,10 @@ Si la usuaria cambia el formato después de elegir a mano una edición que no es
 #### Scenario: Ninguna del formato
 - **WHEN** la usuaria carga un vinilo de un disco sin ediciones en vinilo y abre el selector de edición
 - **THEN** ve todas las ediciones en orden de prioridad, sin la opción "Ver otros formatos"
+
+#### Scenario: Edición en cassette
+- **WHEN** la usuaria elige un disco con formato cassette y MusicBrainz tiene una edición en cassette
+- **THEN** el sistema elige la edición en cassette
 
 ### Requirement: Precarga de datos del disco
 Con una edición elegida, el sistema SHALL precargar la lista de temas, el año del disco, la tapa y la contratapa (si existen en Cover Art Archive). Todo lo precargado MUST poder revisarse y las imágenes MUST poder reemplazarse antes de guardar. Al guardar, el sistema MUST guardar los temas, el año y el enlace a MusicBrainz junto con el disco.

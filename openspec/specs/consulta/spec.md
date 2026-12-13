@@ -4,7 +4,7 @@
 Recorrer y buscar la colección desde el celular: pestañas de vinilos y CDs, bandas en cuadrícula o lista, orden elegible, pantallas de banda y de disco, buscador, enlace a Spotify, consulta sin conexión e instalación en la pantalla de inicio.
 ## Requirements
 ### Requirement: Pestañas por formato
-La pantalla principal SHALL tener dos pestañas, "Vinilos" y "CDs", cada una con la cantidad de discos de ese formato. Cada pestaña MUST mostrar solo las bandas que tienen al menos un disco en ese formato. El sistema SHALL recordar en el dispositivo la última pestaña elegida.
+La pantalla principal SHALL tener las pestañas "Vinilos" y "CDs" y, si hay al menos un disco en cassette, "Otros", cada una con la cantidad de discos de sus formatos. "Otros" agrupa los formatos que no tienen pestaña propia (por ahora, el cassette). Cada pestaña MUST mostrar solo las bandas que tienen al menos un disco en sus formatos. En "Otros", cada disco y cada banda MUST indicar su formato. El sistema SHALL recordar en el dispositivo la última pestaña elegida; si era "Otros" y ya no hay discos de esos formatos, MUST abrir en "Vinilos".
 
 #### Scenario: Cambiar de pestaña
 - **WHEN** la usuaria toca la pestaña "CDs"
@@ -17,6 +17,18 @@ La pantalla principal SHALL tener dos pestañas, "Vinilos" y "CDs", cada una con
 #### Scenario: Recordar pestaña
 - **WHEN** la usuaria cierra la app estando en "CDs" y la vuelve a abrir
 - **THEN** el sistema abre en la pestaña "CDs"
+
+#### Scenario: Otros con un cassette
+- **WHEN** la usuaria tiene un cassette de Sumo
+- **THEN** ve la pestaña "Otros 1" y, en ella, a Sumo con la etiqueta de cassette
+
+#### Scenario: Sin cassettes
+- **WHEN** la usuaria no tiene ningún cassette
+- **THEN** la pantalla principal muestra solo "Vinilos" y "CDs"
+
+#### Scenario: Agregar desde Otros
+- **WHEN** la usuaria toca "+" en la pestaña "Otros"
+- **THEN** el formulario de alta se abre con el formato cassette precargado
 
 ### Requirement: Bandas en cuadrícula o lista
 Dentro de cada pestaña, el sistema SHALL mostrar las bandas como tarjetas grandes en cuadrícula (estilo álbumes) o como lista compacta. La vista por defecto MUST ser cuadrícula y la elección SHALL recordarse en el dispositivo. Cada tarjeta MUST mostrar el nombre de la banda, la cantidad de discos en ese formato y una imagen: la de la banda si tiene; si no, y la banda tiene logo, el logo sobre el mosaico oscurecido de sus tapas de ese formato (o sobre un fondo de color si no hay tapas); si no tiene logo, el mosaico con las tapas, y si no hay tapas, una tarjeta tipográfica con su nombre. El logo MUST mostrarse sobre un fondo oscuro, con sus colores originales, salvo los logos marcados para invertirse. Al guardar un logo, el sistema MUST marcarlo para invertirse solo si tiene fondo transparente y no se leería sobre el fondo oscuro: lo visible tiene menos de 3:1 de contraste. Un logo invertido MUST invertir la luz y conservar el tono: lo negro se ve blanco y lo de color se ve en una versión clara del mismo color, nunca en el color opuesto.
@@ -90,14 +102,14 @@ El sistema SHALL permitir ordenar las bandas y los resultados de búsqueda por n
 
 ### Requirement: Pantalla de banda
 Al tocar una banda, el sistema SHALL mostrar su ficha. La ficha empieza con una cabecera que tiene:
-- la imagen de la banda (la misma que su tarjeta de la grilla, con las tapas de los dos formatos);
+- la imagen de la banda (la misma que su tarjeta de la grilla, con las tapas de sus formatos);
 - sus géneros, si tiene;
-- cuántos discos tiene en vinilo, cuántos en CD y, si hay, cuántos títulos están en los dos formatos;
+- cuántos discos tiene en cada formato (solo los que tiene) y, si hay, cuántos títulos están en más de un formato;
 - si está enlazada a MusicBrainz, "Ver en MusicBrainz", que abre la página del artista en otra pestaña.
 
-Si la banda tiene discos en los dos formatos, la ficha SHALL ofrecer un selector "Todos · Vinilos · CDs" con la cantidad de cada opción. El selector MUST arrancar en el formato de la pestaña desde donde se entró, y MUST NOT agregar entradas al historial al cambiarlo. Si la banda tiene un solo formato, MUST NOT mostrarse el selector y la ficha muestra ese formato.
+Si la banda tiene discos en más de un formato, la ficha SHALL ofrecer un selector con "Todos" y una opción por cada formato que tiene (por ejemplo, "Todos · Vinilos · Cassettes"), con la cantidad de cada opción. El selector MUST arrancar en el formato de la pestaña desde donde se entró (desde "Otros", el primero de esos formatos que tenga la banda), y MUST NOT agregar entradas al historial al cambiarlo. Si la banda tiene un solo formato, MUST NOT mostrarse el selector y la ficha muestra ese formato.
 
-Con un formato elegido, la ficha SHALL mostrar los discos de ese formato. En "Todos", SHALL mostrar cada título una sola vez: un título que está en vinilo y en CD es una sola tarjeta. Cada tarjeta MUST mostrar los formatos en que se tiene. Tocar la tarjeta MUST abrir el vinilo si lo tiene.
+Con un formato elegido, la ficha SHALL mostrar los discos de ese formato. En "Todos", SHALL mostrar cada título una sola vez: un título que está en varios formatos es una sola tarjeta. Cada tarjeta MUST mostrar los formatos en que se tiene. Tocar la tarjeta MUST abrir el primero de sus formatos en el orden vinilo, CD, cassette.
 
 Los discos se muestran en la vista (cuadrícula o lista) elegida y ordenados por año (del más antiguo al más nuevo), salvo que la usuaria elija otro orden, con la tapa, el título, el año y la cantidad de copias de cada disco. Los discos sin año MUST ir al final, ordenados por título. El botón atrás del dispositivo MUST volver a la grilla de bandas.
 
@@ -107,7 +119,7 @@ Los discos se muestran en la vista (cuadrícula o lista) elegida y ordenados por
 
 #### Scenario: Datos de la banda
 - **WHEN** Soda Stereo tiene logo, está enlazada a MusicBrainz y tiene 8 vinilos y 5 CDs, 2 de ellos en los dos formatos
-- **THEN** la cabecera muestra el logo, sus géneros, "8 vinilos · 5 CDs · 2 en los dos" y "Ver en MusicBrainz"
+- **THEN** la cabecera muestra el logo, sus géneros, "8 vinilos · 5 CDs · 2 en más de un formato" y "Ver en MusicBrainz"
 
 #### Scenario: Banda sin enlazar
 - **WHEN** la banda no está enlazada a MusicBrainz
@@ -157,6 +169,14 @@ Los discos se muestran en la vista (cuadrícula o lista) elegida y ordenados por
 - **WHEN** la usuaria entró desde "Vinilos", eligió "Todos" y toca "+"
 - **THEN** el formulario de alta se abre con la banda y el formato vinilo precargados
 
+#### Scenario: Banda con cassette
+- **WHEN** Sumo tiene 3 vinilos y 1 cassette y la usuaria entra desde "Otros"
+- **THEN** la ficha muestra "3 vinilos · 1 cassette", el selector "Todos · Vinilos · Cassettes" en "Cassettes" y el cassette en la lista
+
+#### Scenario: Tres formatos
+- **WHEN** la banda tiene discos en vinilo, CD y cassette
+- **THEN** el selector ofrece "Todos · Vinilos · CDs · Cassettes" y entra en el ancho de la pantalla
+
 ### Requirement: Detalle de disco
 Al tocar un disco, el sistema SHALL mostrar su detalle con la tapa grande, banda, título, año (si lo tiene), formato, cantidad de copias, fecha de carga, la lista de temas (si la tiene) y las acciones "Escuchar en Spotify", "Editar" y "Borrar". La lista de temas MUST mostrar el número y la duración de cada tema, y separar los medios cuando hay más de uno.
 
@@ -185,19 +205,23 @@ Al tocar un disco, el sistema SHALL mostrar su detalle con la tapa grande, banda
 - **THEN** el detalle no muestra esa sección
 
 ### Requirement: Buscador
-El sistema SHALL ofrecer un buscador siempre visible que filtra por título de disco o nombre de banda dentro de la pestaña activa, ignorando mayúsculas, tildes y espacios sobrantes. Con texto en el buscador, MUST mostrar directamente los discos que coinciden. Si hay coincidencias en el otro formato, MUST avisarlo con un acceso que lleve a esa pestaña con la misma búsqueda.
+El sistema SHALL ofrecer un buscador siempre visible que filtra por título de disco o nombre de banda dentro de la pestaña activa, ignorando mayúsculas, tildes y espacios sobrantes. Con texto en el buscador, MUST mostrar directamente los discos que coinciden. Si hay coincidencias en otras pestañas, MUST avisarlo con un acceso por cada una que lleve a esa pestaña con la misma búsqueda.
 
 #### Scenario: Buscar por título
 - **WHEN** la usuaria, en "CDs", escribe "senales"
 - **THEN** el sistema muestra "Señales" de Callejeros, si lo tiene en CD
 
-#### Scenario: Lo tiene en el otro formato
+#### Scenario: Lo tiene en otro formato
 - **WHEN** la usuaria, en "Vinilos", busca "signos" y solo lo tiene en CD
 - **THEN** el sistema indica que no lo tiene en vinilo y muestra "También lo tenés en CD (1)", que lleva a esa pestaña con la búsqueda
 
 #### Scenario: Sin resultados en ningún formato
 - **WHEN** la búsqueda no coincide con ningún disco de ninguna pestaña
 - **THEN** el sistema indica "No lo tenés" y ofrece agregarlo con el texto buscado y el formato de la pestaña precargados
+
+#### Scenario: Lo tiene en dos pestañas más
+- **WHEN** la usuaria, en "Vinilos", busca "divididos" y lo tiene en CD y en cassette
+- **THEN** el sistema muestra "También lo tenés en CD (1)" y "También lo tenés en cassette (1)", cada uno con su acceso
 
 ### Requirement: Abrir en Spotify
 El detalle de disco SHALL ofrecer la acción "Escuchar en Spotify". Si el disco tiene guardado un link de álbum o de playlist, MUST abrir ese álbum o esa playlist con un link limpio, sin parámetros, sin importar quién cargó el link. Si no tiene link, o el link guardado no es de un álbum ni de una playlist, MUST abrir la búsqueda web de Spotify con banda y título.
@@ -617,7 +641,7 @@ En el detalle de un disco, el nombre de la banda SHALL verse como un enlace, con
 - **THEN** el sistema muestra la ficha de Soda Stereo
 
 ### Requirement: Mismo disco en el otro formato
-Si la banda tiene el mismo título también en el otro formato, el detalle del disco SHALL ofrecer "También en CD" o "También en vinilo", que abre el detalle de ese otro disco. El cambio MUST NOT agregar entradas al historial, igual que deslizar entre discos. La comparación del título MUST ignorar mayúsculas y tildes.
+Si la banda tiene el mismo título también en otros formatos, el detalle del disco SHALL ofrecer un acceso por cada uno ("También en CD", "También en vinilo", "También en cassette"), que abre el detalle de ese otro disco. El cambio MUST NOT agregar entradas al historial, igual que deslizar entre discos. La comparación del título MUST ignorar mayúsculas y tildes.
 
 #### Scenario: Del vinilo al CD
 - **WHEN** la usuaria está en el detalle del vinilo de "Signos" y también lo tiene en CD
@@ -628,6 +652,10 @@ Si la banda tiene el mismo título también en el otro formato, el detalle del d
 - **THEN** el sistema vuelve a la ficha de Soda Stereo
 
 #### Scenario: Solo en un formato
-- **WHEN** el disco no está en el otro formato
+- **WHEN** el disco no está en ningún otro formato
 - **THEN** el detalle no muestra esa opción
+
+#### Scenario: En tres formatos
+- **WHEN** la usuaria está en el vinilo de "Signos" y también lo tiene en CD y en cassette
+- **THEN** ve "También en CD" y "También en cassette"
 

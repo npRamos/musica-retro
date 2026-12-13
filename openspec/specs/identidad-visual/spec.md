@@ -41,11 +41,15 @@ El sistema SHALL permitir elegir el color de acento entre violeta "Sabbath" (por
 - **THEN** la app cambia el acento al instante y, al abrirla en otro dispositivo con conexión, también se ve en rojo
 
 ### Requirement: Identificación visual del formato
-Cada disco sin tapa SHALL mostrar un placeholder con un ícono propio, distinto para vinilo y para CD. Los badges de formato MUST distinguir los dos formatos.
+Cada disco sin tapa SHALL mostrar un placeholder con un ícono propio, distinto para vinilo, CD y cassette. Los badges de formato MUST distinguir los formatos.
 
 #### Scenario: Disco sin tapa
 - **WHEN** se lista un vinilo sin tapa
 - **THEN** su tarjeta muestra el ícono de vinilo en lugar de la tapa
+
+#### Scenario: Cassette sin tapa
+- **WHEN** se lista un cassette sin tapa
+- **THEN** su tarjeta muestra el ícono de cassette en lugar de la tapa
 
 ### Requirement: Mobile-first
 La interfaz SHALL estar diseñada primero para el celular: buscador y pestañas fijos arriba, acción de agregar al alcance del pulgar, áreas táctiles de al menos 44px y ningún scroll horizontal desde 320px de ancho.

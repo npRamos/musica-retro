@@ -19,7 +19,7 @@ El encabezado de la pantalla principal SHALL ofrecer la acción "Sortear un disc
 - **THEN** el sorteo funciona y muestra la tapa guardada del disco
 
 ### Requirement: Filtros del sorteo
-La pantalla de sorteo SHALL permitir elegir el formato (Todos, Vinilos o CDs; Todos por defecto) y ninguno, uno o varios géneros. Los géneros ofrecidos MUST ser los de las bandas con discos en el formato elegido, cada uno con la cantidad de discos, ordenados de mayor a menor cantidad. Con varios géneros elegidos, MUST entrar todo disco cuya banda tenga alguno de ellos; sin géneros elegidos, MUST entrar todo disco del formato. El sistema MUST mostrar cuántos discos entran. Los filtros SHALL mantenerse mientras dura la visita al sorteo: al sortear otro, al empezar de nuevo y al ir al disco, a la banda o a "Completar géneros" y volver. Los filtros MUST NOT recordarse de una visita a otra. Si hay géneros elegidos y quedan discos afuera porque su banda no tiene géneros, el sistema SHALL avisarlo con un acceso a "Completar géneros".
+La pantalla de sorteo SHALL permitir elegir el formato (Todos, Vinilos, CDs y, si hay alguno, Cassettes; Todos por defecto) y ninguno, uno o varios géneros. Los géneros ofrecidos MUST ser los de las bandas con discos en el formato elegido, cada uno con la cantidad de discos, ordenados de mayor a menor cantidad. Con varios géneros elegidos, MUST entrar todo disco cuya banda tenga alguno de ellos; sin géneros elegidos, MUST entrar todo disco del formato. El sistema MUST mostrar cuántos discos entran. Los filtros SHALL mantenerse mientras dura la visita al sorteo: al sortear otro, al empezar de nuevo y al ir al disco, a la banda o a "Completar géneros" y volver. Los filtros MUST NOT recordarse de una visita a otra. Si hay géneros elegidos y quedan discos afuera porque su banda no tiene géneros, el sistema SHALL avisarlo con un acceso a "Completar géneros".
 
 Los géneros elegidos MUST verse siempre entre los chips: cuando los géneros ofrecidos se muestran recortados (antes de "Ver todos"), los elegidos SHALL ir primero, y ninguno MUST quedar escondido.
 
@@ -57,8 +57,12 @@ Con un resultado en pantalla, los filtros se muestran plegados, como un resumen 
 - **WHEN** salió "Rust in Peace", la usuaria abre los filtros para ver cuáles están aplicados y toca su título
 - **THEN** los filtros se pliegan, vuelve el resumen y "Rust in Peace" sigue como resultado
 
+#### Scenario: Solo cassettes
+- **WHEN** la usuaria tiene cassettes y elige "Cassettes"
+- **THEN** solo entran al sorteo los cassettes
+
 ### Requirement: Sortear un disco
-Al tocar "Sortear", el sistema SHALL elegir al azar, con la misma probabilidad para cada uno, un disco entre los que cumplen los filtros. Un mismo título de la misma banda que se tiene en vinilo y en CD MUST contar como un solo disco, y la cantidad de copias MUST NOT influir. El resultado SHALL mostrar la tapa con el disco asomado de su funda (el vinilo, si lo tiene en ese formato; si no, el CD), la banda, el título, el año (si lo tiene), los formatos en que se tiene y los géneros de la banda, con las acciones "Escuchar en Spotify", "Compartir", "Ver disco" y "Ver banda". Mientras hay un resultado y quedan discos por salir, "Otro" SHALL estar en un botón flotante con el dado, visible sin desplazarse. El botón MUST deshabilitarse mientras corre la animación. El resultado SHALL aparecer con la animación de la batea.
+Al tocar "Sortear", el sistema SHALL elegir al azar, con la misma probabilidad para cada uno, un disco entre los que cumplen los filtros. Un mismo título de la misma banda que se tiene en varios formatos MUST contar como un solo disco, y la cantidad de copias MUST NOT influir. El resultado SHALL mostrar la tapa con el disco asomado de su funda (el primero de los formatos que tiene, en el orden vinilo, CD, cassette), la banda, el título, el año (si lo tiene), los formatos en que se tiene y los géneros de la banda, con las acciones "Escuchar en Spotify", "Compartir", "Ver disco" y "Ver banda". Mientras hay un resultado y quedan discos por salir, "Otro" SHALL estar en un botón flotante con el dado, visible sin desplazarse. El botón MUST deshabilitarse mientras corre la animación. El resultado SHALL aparecer con la animación de la batea.
 
 #### Scenario: Resultado
 - **WHEN** la usuaria toca "Sortear" y sale "Rust in Peace" de Megadeth en CD
@@ -74,7 +78,7 @@ Al tocar "Sortear", el sistema SHALL elegir al azar, con la misma probabilidad p
 
 #### Scenario: Ver el disco
 - **WHEN** la usuaria toca "Ver disco"
-- **THEN** el sistema abre el detalle de ese disco (el vinilo, si lo tiene en los dos formatos), y atrás vuelve al sorteo con el mismo resultado, sin repetir la animación
+- **THEN** el sistema abre el detalle de ese disco (el primero de sus formatos, en el orden vinilo, CD, cassette), y atrás vuelve al sorteo con el mismo resultado, sin repetir la animación
 
 #### Scenario: Ver la banda
 - **WHEN** la usuaria toca "Ver banda" en el resultado de "Rust in Peace"
@@ -96,6 +100,10 @@ Al tocar "Sortear", el sistema SHALL elegir al azar, con la misma probabilidad p
 - **WHEN** ya salieron todos los discos de la ronda
 - **THEN** no se ve el botón flotante, y el sistema ofrece "Empezar de nuevo"
 
+#### Scenario: Sale un cassette
+- **WHEN** sale "Llegando los monos" de Sumo, que solo tiene en cassette
+- **THEN** ve la tapa con el cassette asomando de su caja y el formato cassette
+
 ### Requirement: Volver a sortear sin repetir
 "Otro" SHALL sortear otro disco entre los que todavía no salieron con los filtros actuales. Cuando ya salieron todos, el sistema MUST indicarlo y ofrecer "Empezar de nuevo". Cambiar un filtro MUST empezar de cero. Los discos que ya salieron MUST conservarse al ir al detalle del disco y volver.
 
@@ -116,7 +124,7 @@ Al tocar "Sortear", el sistema SHALL elegir al azar, con la misma probabilidad p
 - **THEN** no sale ninguno de los discos que ya habían salido
 
 ### Requirement: Animación de la batea
-Al sortear, el sistema SHALL mostrar una batea de discos cuyas tapas caen hacia adelante una tras otra, cada vez más despacio, hasta dejar al frente el disco sorteado. Después, el disco sorteado MUST salir de la batea, el disco MUST asomar de la funda (el vinilo girando, o el CD) y recién entonces SHALL aparecer los datos y las acciones, que MUST estar deshabilitadas mientras dura la animación. La animación MUST durar entre 3 y 4 segundos y terminar siempre en el disco sorteado. Cada funda MUST distinguirse del fondo en los dos temas, aunque su tapa sea negra o no tenga tapa. Si el dispositivo pide reducir el movimiento, el sistema MUST mostrar el resultado sin animación y con el disco quieto.
+Al sortear, el sistema SHALL mostrar una batea de discos cuyas tapas caen hacia adelante una tras otra, cada vez más despacio, hasta dejar al frente el disco sorteado. Después, el disco sorteado MUST salir de la batea, el disco MUST asomar de la funda (el vinilo girando, el CD o el cassette saliendo de su caja) y recién entonces SHALL aparecer los datos y las acciones, que MUST estar deshabilitadas mientras dura la animación. La animación MUST durar entre 3 y 4 segundos y terminar siempre en el disco sorteado. Cada funda MUST distinguirse del fondo en los dos temas, aunque su tapa sea negra o no tenga tapa. Si el dispositivo pide reducir el movimiento, el sistema MUST mostrar el resultado sin animación y con el disco quieto.
 
 #### Scenario: Hojear la batea
 - **WHEN** la usuaria toca "Sortear" con 34 discos en el sorteo

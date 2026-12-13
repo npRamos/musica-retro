@@ -4,11 +4,11 @@
 Sacar el catálogo de la app: descargarlo como planilla CSV que se abre bien en Excel en español y Google Sheets, y compartirlo como texto para copiar o mandar por WhatsApp, completo, por formato o de una sola banda, también sin conexión.
 ## Requirements
 ### Requirement: Descargar el catálogo como planilla
-El sistema SHALL permitir, desde Ajustes, descargar el catálogo como planilla CSV eligiendo el alcance: Todo, Vinilos o CDs. La planilla MUST tener una fila por disco, con las columnas Banda, Disco, Formato, Copias, Año, Cargado, Spotify, Estado y Observación, ordenadas por banda, año y título. La columna Estado MUST listar las etiquetas separadas por coma.
+El sistema SHALL permitir, desde Ajustes, descargar el catálogo como planilla CSV eligiendo el alcance: Todo o un formato (Vinilos, CDs y, si hay alguno, Cassettes). La planilla MUST tener una fila por disco, con las columnas Banda, Disco, Formato, Copias, Año, Cargado, Spotify, Estado y Observación, ordenadas por banda, año y título. La columna Estado MUST listar las etiquetas separadas por coma.
 
 #### Scenario: Descargar todo
 - **WHEN** la usuaria elige "Todo" y toca "Descargar planilla"
-- **THEN** el sistema genera un archivo con todos los discos de los dos formatos
+- **THEN** el sistema genera un archivo con todos los discos de todos los formatos
 
 #### Scenario: Solo vinilos
 - **WHEN** la usuaria elige "Vinilos"
@@ -21,6 +21,10 @@ El sistema SHALL permitir, desde Ajustes, descargar el catálogo como planilla C
 #### Scenario: Disco con estado
 - **WHEN** un CD tiene "Rayado" y "Caja rota" y la observación "Salta en el tema 3"
 - **THEN** su fila muestra "Rayado, Caja rota" en Estado y "Salta en el tema 3" en Observación
+
+#### Scenario: Solo cassettes
+- **WHEN** la usuaria tiene cassettes y elige "Cassettes"
+- **THEN** la planilla tiene solo los cassettes, con "Cassette" en la columna Formato, y el nombre del archivo incluye "cassettes"
 
 ### Requirement: Compatible con Excel en español
 La planilla MUST usar `;` como separador, codificación UTF-8 con BOM y comillas en los campos que contengan `;`, comillas o saltos de línea, para que Excel en español y Google Sheets la abran en columnas y con las tildes correctas. La fecha de carga MUST escribirse como `dd/mm/aaaa`.
