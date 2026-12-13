@@ -125,7 +125,9 @@ export function Campo({ etiqueta, ayuda, error, className = '', ...props }) {
 }
 
 // Selector segmentado (formato, tema, acento…)
-export function Segmentado({ etiqueta, opciones, valor, onChange, deshabilitado = false, ocultarEtiqueta = false }) {
+// compacto: letra más chica y menos espaciada, para cuatro opciones con palabras largas (Todos · Vinilos · CDs ·
+// Cassettes): en 360 px, "Cassettes 1" llenaba su botón sin margen.
+export function Segmentado({ etiqueta, opciones, valor, onChange, deshabilitado = false, ocultarEtiqueta = false, compacto = false }) {
   return (
     <fieldset disabled={deshabilitado} className="disabled:opacity-60">
       <legend className={ocultarEtiqueta ? 'sr-only' : 'etiqueta text-xs text-suave'}>{etiqueta}</legend>
@@ -136,7 +138,9 @@ export function Segmentado({ etiqueta, opciones, valor, onChange, deshabilitado 
             type="button"
             aria-pressed={valor === o.valor}
             onClick={() => onChange(o.valor)}
-            className={`etiqueta flex min-h-11 flex-1 items-center justify-center gap-2 text-sm transition-colors not-last:border-r not-last:border-metal ${
+            className={`etiqueta flex min-h-11 flex-1 items-center justify-center transition-colors not-last:border-r not-last:border-metal ${
+              compacto ? 'gap-1 px-1 text-xs tracking-[0.08em]' : 'gap-2 text-sm'
+            } ${
               valor === o.valor ? 'bg-acento text-sobre-acento' : 'text-suave'
             }`}
           >

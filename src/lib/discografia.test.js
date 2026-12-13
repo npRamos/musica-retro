@@ -91,6 +91,12 @@ describe('elegirEdicion', () => {
     expect(r.coincide).toBe(false)
     expect(r.edicion.id).toBe('cd-ar-86')
   })
+  it('cassette: la edición en cassette (o microcassette), aunque el CD tenga tapa', () => {
+    const ediciones = [...signos, edicion('k7-ar-86', ['Cassette'])]
+    expect(elegirEdicion(ediciones, 'cassette')).toEqual({ edicion: ediciones.at(-1), coincide: true })
+    expect(elegirEdicion([edicion('micro', ['Microcassette'])], 'cassette').coincide).toBe(true)
+    expect(elegirEdicion(signos, 'cassette').coincide).toBe(false)
+  })
   it('una edición CD + DVD cuenta como CD', () => {
     expect(elegirEdicion([edicion('x', ['CD', 'DVD-Video'])], 'cd').coincide).toBe(true)
   })

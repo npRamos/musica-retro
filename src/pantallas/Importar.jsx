@@ -93,7 +93,7 @@ export default function Importar() {
             />
             <p className="mt-2 text-sm font-light text-suave">
               También podés pegar tres columnas copiadas de una planilla, o elegir la planilla que exporta la app (con sus copias, años y fechas).
-              Formatos: vinilo, lp, v · cd, c.
+              Formatos: vinilo, lp, v · cd, c · cassette, casete, k7.
             </p>
             <Boton variante="secundario" className="mt-4 w-full" onClick={() => archivo.current.click()}>
               Elegir archivo (.csv)

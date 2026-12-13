@@ -11,9 +11,11 @@ import { Imagen } from './Portadas.jsx'
 // Sobre el fondo casi negro, lo que hace que se lea son los bordes finos claros, no sombras.
 
 const BORDE = 'color-mix(in srgb, var(--texto) 28%, transparent)'
-// Composición final: la funda se corre a la izquierda y el disco asoma a la derecha.
-const FUNDA_CORRIDA = 'translate(-22%, -6px)'
-const DISCO_ASOMADO = 'translateX(40%)'
+// Composición final, según el formato. El vinilo y el CD: la funda se corre a la izquierda y el disco asoma a la
+// derecha. El cassette sale hacia arriba de su caja, que se achica un poco sin mover su base, para que el cassette
+// no tape lo de arriba.
+const SALIDA_LATERAL = { funda: 'translate(-22%, -6px)', disco: 'translateX(40%)' }
+const SALIDAS = { vinilo: SALIDA_LATERAL, cd: SALIDA_LATERAL, cassette: { funda: 'translateY(7%) scale(0.86)', disco: 'translateY(-56%)' } }
 const SALIDA = 'cubic-bezier(0.2, 0.8, 0.2, 1)'
 
 const reducirMovimiento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -37,6 +39,8 @@ export default function Batea({ bombo, elegida, activa, sonar, alTerminar, child
   const [fase, setFase] = useState(animar ? 'hojear' : 'listo')
   const [frente, setFrente] = useState(0)
   const ultima = secuencia.length - 1
+  const formato = elegida.discos[0].formato
+  const salida = SALIDAS[formato] ?? SALIDA_LATERAL
 
   const fundas = useRef([])
   const caja = useRef(null)
@@ -99,8 +103,8 @@ export default function Batea({ bombo, elegida, activa, sonar, alTerminar, child
         if (!sigue()) return
         await Promise.all([
           animarEl(batea.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 }),
-          animarEl(caja.current, [{ transform: 'none' }, { transform: FUNDA_CORRIDA }], { duration: 450, easing: SALIDA }),
-          animarEl(disco.current, [{ transform: 'none' }, { transform: DISCO_ASOMADO }], { duration: 500, delay: 250, easing: SALIDA }),
+          animarEl(caja.current, [{ transform: 'none' }, { transform: salida.funda }], { duration: 450, easing: SALIDA }),
+          animarEl(disco.current, [{ transform: 'none' }, { transform: salida.disco }], { duration: 500, delay: 250, easing: SALIDA }),
         ])
       } catch {
         return // cancelada: se saltó o se desmontó
@@ -139,9 +143,9 @@ export default function Batea({ bombo, elegida, activa, sonar, alTerminar, child
 
   const escenario = (
     <div className="relative mx-auto w-full max-w-sm pt-7 pb-2">
-      <div ref={caja} className="relative mx-auto aspect-square w-[64%] [perspective:900px]" style={listo ? { transform: FUNDA_CORRIDA } : undefined}>
-        <div ref={disco} className="absolute inset-0" style={listo ? { transform: DISCO_ASOMADO } : undefined}>
-          <Disco formato={elegida.discos[0].formato} tapa={visible.tapa_path} girar={!reducido} unaVuelta={animar} />
+      <div ref={caja} className="relative mx-auto aspect-square w-[64%] [perspective:900px]" style={listo ? { transform: salida.funda } : undefined}>
+        <div ref={disco} className="absolute inset-0" style={listo ? { transform: salida.disco } : undefined}>
+          <Disco formato={formato} tapa={visible.tapa_path} girar={!reducido} unaVuelta={animar} />
         </div>
         {secuencia.map((bola, k) => (
           <Funda
@@ -246,4 +250,21 @@ function DiscoVinilo({ tapa, girar }) {
   )
 }
 
-const DISCOS = { vinilo: DiscoVinilo, cd: DiscoCd }
+// Cassette: la carcasa oscura con la etiqueta (la tapa) y la ventanita con los dos carretes. No gira: sale de su caja.
+// Va detrás de la funda, a la altura justa para quedar escondido hasta que sale.
+function DiscoCassette({ tapa }) {
+  return (
+    <div className="absolute inset-x-[6%] top-[22%] h-[56%] rounded-[5%/8%] border bg-[#1d1b21]" style={{ borderColor: BORDE }}>
+      <div className="absolute inset-x-[7%] top-[9%] h-[58%] overflow-hidden rounded-[2%] bg-acento">
+        <Imagen ruta={tapa} />
+        <div className="absolute inset-x-[22%] top-[32%] h-[38%] rounded-full border border-black/40 bg-[#0b0a0c]/85">
+          <div className="absolute top-1/2 left-[12%] aspect-square h-[68%] -translate-y-1/2 rounded-full border-2 border-white/45" />
+          <div className="absolute top-1/2 right-[12%] aspect-square h-[68%] -translate-y-1/2 rounded-full border-2 border-white/45" />
+        </div>
+      </div>
+      <div className="absolute inset-x-[24%] bottom-0 h-[20%] bg-white/10 [clip-path:polygon(8%_0,92%_0,100%_100%,0_100%)]" />
+    </div>
+  )
+}
+
+const DISCOS = { vinilo: DiscoVinilo, cd: DiscoCd, cassette: DiscoCassette }

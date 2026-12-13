@@ -28,6 +28,10 @@ describe('estadoDelFormato', () => {
     expect(estadoDelFormato(['muy_rayado', 'necesita_funda'], 'cd')).toEqual(['muy_rayado'])
     expect(estadoDelFormato(['rayado'], null)).toEqual([])
   })
+  it('de CD a cassette conserva "Caja rota" y saca "Rayado"', () => {
+    expect(estadoDelFormato(['rayado', 'caja_rota'], 'cassette')).toEqual(['caja_rota'])
+    expect(estadoDelFormato(['cinta_enredada', 'sin_caratula', 'sin_caja'], 'cd')).toEqual(['sin_caja'])
+  })
 })
 
 describe('leerEstado', () => {
@@ -36,6 +40,11 @@ describe('leerEstado', () => {
     expect(leerEstado('NECESITA FUNDA', 'vinilo')).toEqual({ estado: ['necesita_funda'] })
     expect(leerEstado('Rayado,, rayado', 'cd')).toEqual({ estado: ['rayado'] })
     expect(leerEstado('', 'cd')).toEqual({ estado: [] })
+  })
+  it('las etiquetas del cassette, con o sin tilde', () => {
+    expect(leerEstado('Cinta enredada, sin caratula', 'cassette')).toEqual({ estado: ['cinta_enredada', 'sin_caratula'] })
+    expect(textoEstado(['cinta_enredada', 'sin_caratula'])).toBe('Cinta enredada, Sin carátula')
+    expect(leerEstado('Rayado', 'cassette').error).toMatch(/para cassette/)
   })
   it('rechaza lo que no corresponde al formato', () => {
     expect(leerEstado('Tapa rota', 'cd').error).toBe('Estado inválido para CD: "Tapa rota"')

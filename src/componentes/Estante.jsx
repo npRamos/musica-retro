@@ -20,9 +20,9 @@ import { Boton, BotonCirculo, Capa } from './ui.jsx'
 // al volver del detalle.
 
 // Por formato. Ancho: el mínimo para leer el texto vertical, no la proporción real. Alto (solo con formatos mezclados):
-// junto a vinilos, el CD es un poco más bajo; se nota el formato sin parecer cortado.
-const ANCHO = { vinilo: 24, cd: 34 }
-const ALTO = { vinilo: 1, cd: 0.75 }
+// junto a vinilos, el CD es un poco más bajo y el cassette más todavía; se nota el formato sin parecer cortado.
+const ANCHO = { vinilo: 24, cd: 34, cassette: 34 }
+const ALTO = { vinilo: 1, cd: 0.75, cassette: 0.55 }
 const ALTO_MINIMO = 220
 const ALTO_MAXIMO = 520
 const ESPERA_CAPA = 180 // la capa aparece cuando el lomo ya subió

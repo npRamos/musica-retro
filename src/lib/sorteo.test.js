@@ -7,6 +7,7 @@ import {
   discoVisible,
   elegir,
   empezarDeNuevo,
+  formatosSorteo,
   leerFiltros,
   nuevaVisita,
   ordenarChips,
@@ -127,6 +128,21 @@ describe('ronda', () => {
 
   it('la clave no depende del orden ni de cómo están escritos los géneros', () => {
     expect(claveFiltros('todos', ['Thrash Metal', 'pop rock'])).toBe(claveFiltros('todos', ['pop rock', 'thrash metal']))
+  })
+})
+
+describe('formatosSorteo', () => {
+  it('Todos, Vinilos y CDs; Cassettes solo si hay alguno', () => {
+    expect(formatosSorteo(discos)).toEqual({ todos: 'Todos', vinilo: 'Vinilos', cd: 'CDs' })
+    const conCassette = [...discos, disco('6', 'sum', 'Divididos por la felicidad', 'cassette')]
+    expect(Object.keys(formatosSorteo(conCassette))).toEqual(['todos', 'vinilo', 'cd', 'cassette'])
+    expect(armarBombo(conCassette, bandasPorId, { formato: 'cassette' }).map((b) => b.discos[0].id)).toEqual(['6'])
+  })
+
+  it('un título en vinilo y cassette es una bola, con el vinilo primero', () => {
+    const conCassette = [...discos, disco('7', 'sum', 'Llegando los Monos', 'cassette')]
+    const bola = armarBombo(conCassette, bandasPorId).find((b) => b.discos[0].titulo === 'Llegando los Monos')
+    expect(bola.discos.map((d) => d.formato)).toEqual(['vinilo', 'cassette'])
   })
 })
 

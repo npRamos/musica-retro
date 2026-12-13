@@ -24,16 +24,27 @@ export const FORMATOS = {
     csv: 'CD',
     mb: /\bCD\b/i,
   },
+  cassette: {
+    nombre: 'Cassettes',
+    singular: 'cassette',
+    pestana: 'otros',
+    estados: ['cinta_enredada', 'caja_rota', 'sin_caja', 'sin_caratula'],
+    alias: ['cassette', 'casete', 'k7', 'cas'],
+    csv: 'Cassette',
+    mb: /cassette/i,
+  },
 }
 
 // Orden de presentación, y cuál va primero cuando un título está en varios formatos (el que se abre, el que asoma).
-export const ORDEN = ['vinilo', 'cd']
+export const ORDEN = ['vinilo', 'cd', 'cassette']
 
 // Pestañas de la pantalla principal. slug: el de la ruta (#/vinilos/banda/:id). soloSiHay: se muestra solo con
 // discos de sus formatos. conFormato: cada tarjeta muestra su formato (cuando la pestaña junta varios).
 export const PESTANAS = {
   vinilo: { nombre: 'Vinilos', slug: 'vinilos', formatos: ['vinilo'] },
   cd: { nombre: 'CDs', slug: 'cd', formatos: ['cd'] },
+  // Los formatos sin pestaña propia (por ahora, el cassette).
+  otros: { nombre: 'Otros', slug: 'otros', formatos: ['cassette'], soloSiHay: true, conFormato: true },
 }
 export const ORDEN_PESTANAS = Object.keys(PESTANAS)
 export const PESTANA_POR_DEFECTO = 'vinilo'

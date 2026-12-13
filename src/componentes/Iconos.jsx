@@ -35,8 +35,19 @@ export const IconoCd = (p) => (
   </Icono>
 )
 
+// Cassette de frente: la carcasa, la ventanita con los dos carretes y la base de la cinta.
+export const IconoCassette = (p) => (
+  <Icono {...p}>
+    <rect x="2.5" y="5.5" width="19" height="13" rx="1.8" />
+    <rect x="6.5" y="8.8" width="11" height="4.8" rx="2.4" strokeOpacity="0.45" />
+    <circle cx="9" cy="11.2" r="1.1" />
+    <circle cx="15" cy="11.2" r="1.1" />
+    <path d="M7 18.5l1.2-2.5h7.6l1.2 2.5" />
+  </Icono>
+)
+
 // El ícono de cada formato del registro (lib/formatos.js).
-const ICONOS = { vinilo: IconoVinilo, cd: IconoCd }
+const ICONOS = { vinilo: IconoVinilo, cd: IconoCd, cassette: IconoCassette }
 export const IconoFormato = ({ formato, ...p }) => {
   const Dibujo = ICONOS[formato] ?? IconoCd
   return <Dibujo {...p} />

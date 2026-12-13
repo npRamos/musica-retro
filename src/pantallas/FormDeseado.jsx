@@ -97,7 +97,7 @@ export default function FormDeseado({ bandaInicial = '' }) {
         />
         <CampoDisco valor={titulo} onChange={cambiarTitulo} onElegir={elegirDisco} banda={banda} artista={artista} conMusicbrainz={online} error={errores.titulo} />
         <div>
-          <Segmentado etiqueta="Formato" opciones={OPCIONES_FORMATO} valor={formato} onChange={setFormato} />
+          <Segmentado etiqueta="Formato" opciones={OPCIONES_FORMATO} valor={formato} onChange={setFormato} compacto={OPCIONES_FORMATO.length > 3} />
           <p className="mt-2 text-sm font-light text-suave">{formato === CUALQUIERA ? 'Sirve en cualquier formato.' : 'Solo se resuelve al cargarlo en este formato.'}</p>
         </div>
         {errorGeneral && (

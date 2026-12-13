@@ -64,6 +64,7 @@ export default function Sorteo() {
   }
   const alternarGenero = (g) => filtrar({ generos: elegidos.some((e) => mismoGenero(e, g)) ? elegidos.filter((e) => !mismoGenero(e, g)) : [...elegidos, g] })
 
+  const opcionesFormato = Object.entries(formatosSorteo(discos)).map(([valor, texto]) => ({ valor, texto }))
   const conResultado = Boolean(actual) || ronda.agotada
   const verFiltros = !conResultado || filtrosAbiertos
   // Recortados, los elegidos van primero para que siempre se vean; con la lista completa, el orden por cantidad no cambia al tocarlos.
@@ -100,7 +101,8 @@ export default function Sorteo() {
               etiqueta="Formato"
               valor={formato}
               onChange={(v) => filtrar({ formato: v })}
-              opciones={Object.entries(formatosSorteo(discos)).map(([valor, texto]) => ({ valor, texto }))}
+              opciones={opcionesFormato}
+              compacto={opcionesFormato.length > 3}
             />
             {disponibles.length > 0 && (
               <fieldset>

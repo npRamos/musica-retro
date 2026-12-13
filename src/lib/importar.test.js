@@ -9,9 +9,13 @@ describe('parsearLista', () => {
     expect(lineas[1]).toMatchObject({ banda: 'Soda Stereo', titulo: 'Signos', formato: 'cd', numero: 3 })
   })
   it('marca líneas inválidas con motivo', () => {
-    const [faltan, formato] = parsearLista('Sumo; After Chabón\nSumo; After Chabón; casete')
+    const [faltan, formato] = parsearLista('Sumo; After Chabón\nSumo; After Chabón; dvd')
     expect(faltan.error).toMatch(/3 campos/)
-    expect(formato.error).toMatch(/casete/)
+    expect(formato.error).toMatch(/dvd/)
+  })
+  it('acepta las abreviaturas del cassette; c sigue siendo CD', () => {
+    const lineas = parsearLista('Sumo; Llegando los monos; K7\nSumo; Divididos; Casete\nSumo; Fiebre; cassette\nSumo; After Chabón; CAS\nSumo; Corpiños; c')
+    expect(lineas.map((l) => l.formato)).toEqual(['cassette', 'cassette', 'cassette', 'cassette', 'cd'])
   })
 })
 

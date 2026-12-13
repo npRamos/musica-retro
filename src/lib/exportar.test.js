@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { celdaCsv, enlaceWhatsapp, generarCsv, nombreArchivo, textoBanda, textoCatalogo } from './exportar.js'
+import { alcancesDe, celdaCsv, enlaceWhatsapp, generarCsv, nombreArchivo, textoBanda, textoCatalogo } from './exportar.js'
 
 const bandas = [
   { id: 'bs', nombre: 'Black Sabbath' },
@@ -43,6 +43,16 @@ describe('CSV', () => {
     expect(generarCsv(discos, porId, 'vinilo').trimEnd().split('\r\n')).toHaveLength(2)
     expect(nombreArchivo('cd', new Date(2026, 9, 28))).toBe('musica-retro-cds-2026-10-28.csv')
     expect(nombreArchivo('vinilo', new Date(2026, 0, 5))).toBe('musica-retro-vinilos-2026-01-05.csv')
+    expect(nombreArchivo('todo', new Date(2026, 0, 5))).toBe('musica-retro-todo-2026-01-05.csv')
+  })
+  it('Cassettes solo si hay alguno, con "Cassette" en la columna Formato', () => {
+    expect(Object.keys(alcancesDe(discos))).toEqual(['todo', 'vinilo', 'cd'])
+    const conCassette = [...discos, { id: 9, banda_id: 'soda', titulo: 'Signos', formato: 'cassette', copias: 1, fecha_carga: '2026-10-28T15:00:00Z' }]
+    expect(alcancesDe(conCassette)).toEqual({ todo: 'Todo', vinilo: 'Vinilos', cd: 'CDs', cassette: 'Cassettes' })
+    const filas = generarCsv(conCassette, porId, 'cassette').trimEnd().split('\r\n')
+    expect(filas).toHaveLength(2)
+    expect(filas[1]).toMatch(/^Soda Stereo;Signos;Cassette;/)
+    expect(nombreArchivo('cassette', new Date(2026, 0, 5))).toBe('musica-retro-cassettes-2026-01-05.csv')
   })
   it('celdas', () => {
     expect(celdaCsv(null)).toBe('')

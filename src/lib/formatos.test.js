@@ -47,15 +47,17 @@ describe('registro de formatos', () => {
     expect(cantidadDe(1, 'vinilo')).toBe('1 vinilo')
     expect(cantidadDe(8, 'vinilo')).toBe('8 vinilos')
     expect(cantidadDe(5, 'cd')).toBe('5 CDs')
+    expect(cantidadDe(2, 'cassette')).toBe('2 cassettes')
   })
 
   it('como opción de un selector', () => {
     expect(etiquetaDe('vinilo')).toBe('Vinilo')
     expect(etiquetaDe('cd')).toBe('CD')
+    expect(etiquetaDe('cassette')).toBe('Cassette')
   })
 
   it('ordena con el vinilo primero', () => {
-    expect(['cd', 'vinilo'].sort(ordenFormato)).toEqual(['vinilo', 'cd'])
+    expect(['cassette', 'cd', 'vinilo'].sort(ordenFormato)).toEqual(['vinilo', 'cd', 'cassette'])
   })
 
   it('una pestaña de un solo formato se nombra con ese formato en una frase', () => {
@@ -68,20 +70,39 @@ describe('pestañas', () => {
   const discos = [{ formato: 'vinilo' }, { formato: 'vinilo' }, { formato: 'cd' }]
 
   it('cuenta los discos de cada pestaña', () => {
-    expect(contarPorPestana(discos)).toEqual({ vinilo: 2, cd: 1 })
+    expect(contarPorPestana(discos)).toEqual({ vinilo: 2, cd: 1, otros: 0 })
+    expect(contarPorPestana([...discos, { formato: 'cassette' }])).toEqual({ vinilo: 2, cd: 1, otros: 1 })
   })
 
   it('las pestañas fijas se muestran aunque no tengan discos', () => {
-    expect(pestanasVisibles({ vinilo: 0, cd: 0 })).toEqual(['vinilo', 'cd'])
-    expect(pestanaVigente('cd', { vinilo: 0, cd: 0 })).toBe('cd')
+    expect(pestanasVisibles({ vinilo: 0, cd: 0, otros: 0 })).toEqual(['vinilo', 'cd'])
+    expect(pestanaVigente('cd', { vinilo: 0, cd: 0, otros: 0 })).toBe('cd')
+  })
+
+  it('Otros aparece solo con un cassette, y si se vacía se abre en Vinilos', () => {
+    expect(pestanasVisibles({ vinilo: 3, cd: 2, otros: 1 })).toEqual(['vinilo', 'cd', 'otros'])
+    expect(pestanaVigente('otros', { vinilo: 3, cd: 2, otros: 1 })).toBe('otros')
+    expect(pestanaVigente('otros', { vinilo: 3, cd: 2, otros: 0 })).toBe('vinilo')
+  })
+
+  it('el cassette va en Otros, con su ruta', () => {
+    expect(pestanaDe('cassette')).toBe('otros')
+    expect(slugDeFormato('cassette')).toBe('otros')
+    expect(pestanaDeSlug('otros')).toBe('otros')
+  })
+
+  it('una pestaña de varios formatos se nombra por el formato si las coincidencias son de uno solo', () => {
+    expect(textoDePestana('otros')).toBe('cassette')
+    expect(textoDePestana('otros', ['cassette'])).toBe('cassette')
   })
 
   it('una pestaña desconocida cae en Vinilos', () => {
     expect(pestanaVigente('dvd', { vinilo: 1, cd: 1 })).toBe('vinilo')
   })
 
-  it('los formatos para elegir en un filtro', () => {
+  it('los formatos para elegir en un filtro: Cassettes solo si hay alguno', () => {
     expect(formatosConDiscos([])).toEqual(['vinilo', 'cd'])
+    expect(formatosConDiscos([{ formato: 'cassette' }])).toEqual(['vinilo', 'cd', 'cassette'])
   })
 })
 

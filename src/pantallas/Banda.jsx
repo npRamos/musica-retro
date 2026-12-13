@@ -103,6 +103,7 @@ export default function Banda({ id, pestana, ver: verPedido }) {
             <Segmentado
               etiqueta="Qué discos ver"
               ocultarEtiqueta
+              compacto={tiene.length > 2}
               valor={ver}
               onChange={elegirVer}
               opciones={[

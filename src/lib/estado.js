@@ -10,6 +10,8 @@ export const ETIQUETAS = {
   sin_caja: 'Sin caja',
   tapa_rota: 'Tapa rota',
   necesita_funda: 'Necesita funda',
+  cinta_enredada: 'Cinta enredada',
+  sin_caratula: 'Sin carátula',
 }
 
 // Las etiquetas de cada formato están en el registro.

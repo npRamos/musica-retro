@@ -69,6 +69,7 @@ export function CompartirCatalogo() {
       <Segmentado
         etiqueta="Compartir el catálogo"
         opciones={Object.entries(alcances).map(([valor, texto]) => ({ valor, texto }))}
+        compacto={Object.keys(alcances).length > 3}
         valor={alcance}
         onChange={setAlcance}
       />
