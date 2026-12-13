@@ -31,6 +31,7 @@ export function CatalogoProvider({ sesion, children }) {
   const enCurso = useRef(null)
   const logosVistos = useRef(new Set()) // bandas cuyo logo ya se buscó en esta sesión
   const generosVistos = useRef(new Set()) // bandas cuyos géneros ya se buscaron en esta sesión
+  const datosVistos = useRef(new Set()) // bandas cuyos datos de MusicBrainz ya se pidieron en esta sesión
   const completandoColores = useRef(false)
 
   // Discos con tapa y sin color (cargados antes del estante): se calcula el color de su tapa, que ya suele estar en la
@@ -82,7 +83,7 @@ export function CatalogoProvider({ sesion, children }) {
       setSincronizando(true)
       try {
         const [bandasRes, discosRes, deseadosRes, miembroRes, ajustesRes] = await Promise.all([
-          supabase.from('bandas').select('id, nombre, nombre_norm, imagen_path, creado_en, mbid, logo_path, logo_invertir, logo_buscado_en, generos, generos_estado'),
+          supabase.from('bandas').select('id, nombre, nombre_norm, imagen_path, creado_en, mbid, logo_path, logo_invertir, logo_buscado_en, generos, generos_estado, mb_datos, mb_datos_en, correcciones'),
           supabase
             .from('discos')
             .select(
@@ -186,6 +187,7 @@ export function CatalogoProvider({ sesion, children }) {
     if (errEstado) throw errEstado
     buscarLogoSiFalta(resultado.banda, resultado.banda?.mbid)
     buscarGenerosSiFalta(resultado.banda, resultado.banda?.mbid)
+    traerDatosSiFalta(resultado.banda, resultado.banda?.mbid)
     return resultado
   }
 
@@ -197,6 +199,7 @@ export function CatalogoProvider({ sesion, children }) {
       const banda = bandasPorId.get(disco.banda_id)
       buscarLogoSiFalta(banda, banda?.mbid ?? datos.banda_mbid)
       buscarGenerosSiFalta(banda, banda?.mbid ?? datos.banda_mbid)
+      traerDatosSiFalta(banda, banda?.mbid ?? datos.banda_mbid)
     }
     if (imagen && !disco.tapa_path) await ponerImagen(disco, 'tapa_path', imagen)
     if (contratapa && !disco.contratapa_path) await ponerImagen(disco, 'contratapa_path', contratapa)
@@ -248,6 +251,7 @@ export function CatalogoProvider({ sesion, children }) {
     const banda = bandasPorId.get(disco.banda_id)
     buscarLogoSiFalta(banda, banda?.mbid ?? datos.banda_mbid)
     buscarGenerosSiFalta(banda, banda?.mbid ?? datos.banda_mbid)
+    traerDatosSiFalta(banda, banda?.mbid ?? datos.banda_mbid)
     if (imagen && (!disco.tapa_path || reemplazar.tapa)) await ponerImagen(disco, 'tapa_path', imagen)
     if (contratapa && (!disco.contratapa_path || reemplazar.contratapa)) await ponerImagen(disco, 'contratapa_path', contratapa)
     if (recargar) await sincronizar()
@@ -361,6 +365,31 @@ export function CatalogoProvider({ sesion, children }) {
     })()
   }
 
+  // Tipo, origen, años e integrantes desde MusicBrainz: se guardan en la banda (mb_datos) con la fecha, y reemplazan
+  // los anteriores; las correcciones no se tocan. El filtro por mbid evita guardar los de otro artista si el enlace
+  // cambió mientras tanto.
+  const traerDatosBanda = async (banda, mbid = banda?.mbid) => {
+    const mb_datos = await musicbrainz.datosDeArtista(mbid)
+    const { error: err } = await supabase.from('bandas').update({ mb_datos, mb_datos_en: new Date().toISOString() }).eq('id', banda.id).eq('mbid', mbid)
+    if (err) throw err
+    await sincronizar()
+  }
+
+  // Una banda enlazada que nunca los trajo los pide una vez por sesión, en segundo plano (al abrir su ficha o al
+  // enlazarla). Una falla no marca nada: se vuelve a intentar la próxima vez.
+  const traerDatosSiFalta = (banda, mbid = banda?.mbid) => {
+    if (!banda || !mbid || banda.mb_datos_en || datosVistos.current.has(banda.id)) return
+    datosVistos.current.add(banda.id)
+    traerDatosBanda(banda, mbid).catch(() => datosVistos.current.delete(banda.id))
+  }
+
+  // Los campos corregidos en la app (lib/bandaDatos.js): reemplazan a los anteriores.
+  const corregirDatosBanda = async (banda, correcciones, { recargar = true } = {}) => {
+    const { error: err } = await supabase.from('bandas').update({ correcciones }).eq('id', banda.id)
+    if (err) throw err
+    if (recargar) await sincronizar()
+  }
+
   // Géneros revisados a mano (Editar banda o "Completar géneros"): la banda queda lista, aunque no tenga ninguno.
   const cambiarGenerosBanda = async (banda, generos, { recargar = true } = {}) => {
     const { error: err } = await supabase.from('bandas').update({ generos, generos_estado: 'listo' }).eq('id', banda.id)
@@ -375,6 +404,7 @@ export function CatalogoProvider({ sesion, children }) {
     const { data, error: err } = await supabase.from('bandas').update({ mbid }).eq('id', banda.id).select().single()
     if (err) throw err
     buscarLogoSiFalta(data, mbid)
+    traerDatosSiFalta(data, mbid)
     if (recargar) await sincronizar()
     return data
   }
@@ -451,6 +481,9 @@ export function CatalogoProvider({ sesion, children }) {
     cambiarInvertirLogo,
     buscarLogo,
     cambiarGenerosBanda,
+    traerDatosBanda,
+    traerDatosSiFalta,
+    corregirDatosBanda,
     enlazarBanda,
     buscarGenerosSiFalta,
     maximoGeneros,

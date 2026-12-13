@@ -5,6 +5,7 @@ import {
   elegirEdicion,
   elegirLogo,
   simplificarArtista,
+  simplificarDatosDeArtista,
   simplificarDisco,
   simplificarEdicion,
   simplificarGenero,
@@ -190,6 +191,11 @@ export function crearCliente({ fetch: pedirHttp = (...a) => fetch(...a), espera 
     // Nombre y país de un artista enlazado. Es el mismo pedido que el de los géneros: comparten la caché.
     async artista(mbid, { signal } = {}) {
       return simplificarArtista(await pedir(`artist/${mbid}`, { inc: 'genres' }, signal))
+    },
+
+    // Tipo, origen, años de actividad e integrantes, con un solo pedido.
+    async datosDeArtista(mbid, { signal } = {}) {
+      return simplificarDatosDeArtista(await pedir(`artist/${mbid}`, { inc: 'artist-rels' }, signal))
     },
 
     // Logo de un artista: MusicBrainz (relación con Wikidata) → Wikidata P154 → miniatura de Commons de ~600 px

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AccionesTexto } from '../componentes/Compartir.jsx'
 import Estante from '../componentes/Estante.jsx'
 import { FilaGeneros } from '../componentes/Generos.jsx'
@@ -6,6 +6,7 @@ import { BarraLista, Boton, BotonCirculo, Dialogo, Encabezado, Fab, Hoja, Segmen
 import { IconoCompartir, IconoDeseado, IconoEditar, IconoMas, IconoSiguiente } from '../componentes/Iconos.jsx'
 import { PortadaBanda } from '../componentes/Portadas.jsx'
 import { BadgeFormato, Grilla, Lista, TarjetaDisco } from '../componentes/Tarjetas.jsx'
+import { datosVisibles, integrantesOrdenados, lineaDeDatos, textoPeriodos } from '../lib/bandaDatos.js'
 import { ORDENES_BANDA, discosDeBanda, formatosDeResumen, ordenarDiscos, resumenDeBanda, titulosDeBanda, verDeFicha } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { pendientesDeBanda, rutaCargar } from '../lib/deseados.js'
@@ -28,12 +29,20 @@ const Cantidad = ({ n }) => <span className="font-light opacity-70">{n}</span>
 
 // pestana: la de la ruta (desde donde se entró). ver: lo elegido en el selector, en la consulta.
 export default function Banda({ id, pestana, ver: verPedido }) {
-  const { bandasPorId, discos, deseados, online } = useCatalogo()
+  const { bandasPorId, discos, deseados, online, traerDatosSiFalta } = useCatalogo()
   // El orden de esta pantalla es propio (por año por defecto), independiente del de la grilla de bandas.
   const [{ vista, ordenBanda: orden }, cambiar] = usePreferencias()
   const [eligiendoOrden, setEligiendoOrden] = useState(false)
   const [compartiendo, setCompartiendo] = useState(false)
   const banda = bandasPorId.get(id)
+  // Tipo, origen, años e integrantes: lo traído de MusicBrainz con las correcciones encima.
+  const datosBanda = useMemo(() => datosVisibles(banda), [banda])
+  const lineaBanda = lineaDeDatos(datosBanda)
+  const integrantes = useMemo(() => integrantesOrdenados(datosBanda.integrantes), [datosBanda])
+  // Enlazada y sin los datos traídos: se piden en segundo plano y la ficha se actualiza sola.
+  useEffect(() => {
+    if (online && banda?.mbid && !banda.mb_datos_en) traerDatosSiFalta(banda)
+  }, [online, banda]) // eslint-disable-line react-hooks/exhaustive-deps
   const resumen = useMemo(() => resumenDeBanda(discos, id), [discos, id])
   const ver = verDeFicha(verPedido, pestana, resumen)
   // Lo que muestra la ficha sin nada elegido: el formato de la pestaña de entrada (o el primero que tiene).
@@ -85,6 +94,7 @@ export default function Banda({ id, pestana, ver: verPedido }) {
           </div>
           <div className="min-w-0 flex-1 space-y-2">
             <FilaGeneros generos={banda.generos} />
+            {lineaBanda && <p className="text-sm">{lineaBanda}</p>}
             {resumen.titulos > 0 && <p className="text-sm font-light text-suave">{textoResumen(resumen)}</p>}
             {banda.mbid && (
               <a
@@ -98,6 +108,20 @@ export default function Banda({ id, pestana, ver: verPedido }) {
             )}
           </div>
         </section>
+        {integrantes.length > 0 && (
+          <details className="mx-4 mt-4 border-y border-metal/40">
+            <summary className="etiqueta flex min-h-12 cursor-pointer items-center text-sm">Integrantes ({integrantes.length})</summary>
+            <ul className="pb-2">
+              {integrantes.map((i, n) => (
+                <li key={i.mbid ?? `${i.nombre}-${n}`} className="flex min-h-12 flex-wrap items-baseline gap-x-2 border-t border-metal/40 py-2">
+                  <span className="font-medium">{i.nombre}</span>
+                  {i.roles.length > 0 && <span className="text-sm font-light text-suave">{i.roles.join(', ')}</span>}
+                  {textoPeriodos(i.periodos) && <span className="ml-auto text-sm font-light text-suave">{textoPeriodos(i.periodos)}</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {tiene.length > 1 && (
           <div className="px-4 pt-4">
             <Segmentado
@@ -170,6 +194,7 @@ export default function Banda({ id, pestana, ver: verPedido }) {
             <IconoCompartir /> Compartir esta banda
           </Boton>
         </div>
+        {banda.mbid && <FuenteDatos banda={banda} />}
       </main>
       {compartiendo && (
         <Dialogo
@@ -205,5 +230,41 @@ export default function Banda({ id, pestana, ver: verPedido }) {
         />
       )}
     </>
+  )
+}
+
+// Pie de la ficha de una banda enlazada: de dónde vienen los datos, cuándo se trajeron y "Actualizar".
+function FuenteDatos({ banda }) {
+  const { online, traerDatosBanda } = useCatalogo()
+  const [actualizando, setActualizando] = useState(false)
+  const [error, setError] = useState(null)
+  const actualizar = async () => {
+    setError(null)
+    setActualizando(true)
+    try {
+      await traerDatosBanda(banda)
+    } catch {
+      setError('MusicBrainz no respondió. Probá de nuevo más tarde.')
+    } finally {
+      setActualizando(false)
+    }
+  }
+  const fecha = banda.mb_datos_en && new Date(banda.mb_datos_en).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', year: 'numeric' })
+  return (
+    <div className="px-4 pt-4">
+      <p className="flex flex-wrap items-center gap-x-2 text-sm font-light text-suave">
+        <span>Datos de MusicBrainz{fecha ? ` · ${fecha}` : ''}</span>
+        <span aria-hidden="true">·</span>
+        <button
+          type="button"
+          disabled={!online || actualizando}
+          onClick={actualizar}
+          className="etiqueta min-h-11 text-xs text-acento-texto disabled:text-suave disabled:opacity-60"
+        >
+          {actualizando ? 'Actualizando…' : 'Actualizar'}
+        </button>
+      </p>
+      {error && <p className="text-sm text-acento-texto">{error}</p>}
+    </div>
   )
 }

@@ -31,6 +31,93 @@ export function simplificarArtista(a) {
   return { id: a.id, nombre: a.name, pais: a.country ?? null, desambiguacion: a.disambiguation || null, score: a.score ?? 100 }
 }
 
+// ─── Datos de la banda ──────────────────────────────────────────────────
+const TIPOS = { group: 'grupo', person: 'solista', orchestra: 'orquesta', choir: 'coro' }
+
+// Instrumentos y roles frecuentes, en castellano. Lo que no está queda como viene, en inglés.
+const ROLES = {
+  vocals: 'voz',
+  'lead vocals': 'voz',
+  'background vocals': 'coros',
+  guitar: 'guitarra',
+  'lead guitar': 'guitarra',
+  'electric guitar': 'guitarra eléctrica',
+  'acoustic guitar': 'guitarra acústica',
+  'rhythm guitar': 'guitarra rítmica',
+  'bass guitar': 'bajo',
+  'electric bass guitar': 'bajo',
+  bass: 'bajo',
+  'double bass': 'contrabajo',
+  drums: 'batería',
+  'drums (drum set)': 'batería',
+  percussion: 'percusión',
+  keyboard: 'teclados',
+  keyboards: 'teclados',
+  piano: 'piano',
+  synthesizer: 'sintetizador',
+  organ: 'órgano',
+  'hammond organ': 'órgano Hammond',
+  saxophone: 'saxo',
+  'tenor saxophone': 'saxo tenor',
+  'alto saxophone': 'saxo alto',
+  trumpet: 'trompeta',
+  trombone: 'trombón',
+  violin: 'violín',
+  cello: 'violonchelo',
+  flute: 'flauta',
+  harmonica: 'armónica',
+  accordion: 'acordeón',
+  bandoneon: 'bandoneón',
+  turntables: 'bandejas',
+  programming: 'programación',
+}
+// Atributos de la relación que no son un rol.
+const NO_ROLES = new Set(['original', 'founder', 'additional', 'minor', 'guest', 'emeritus'])
+
+// Un período en la banda: años (null si no se sabe) y si sigue.
+const periodoDe = (r) => ({ inicio: anioDe(r.begin), fin: anioDe(r.end), sigue: !r.ended && !r.end })
+
+// Integrantes: las relaciones "member of band" hacia el grupo, uno por artista con todos sus períodos y roles.
+function integrantesDe(relaciones = []) {
+  const porArtista = new Map()
+  for (const r of relaciones) {
+    if (r.type !== 'member of band' || r.direction !== 'backward' || !r.artist) continue
+    const id = r.artist.id
+    if (!porArtista.has(id)) porArtista.set(id, { nombre: r.artist.name, mbid: id, roles: [], periodos: [] })
+    const integrante = porArtista.get(id)
+    for (const atributo of r.attributes ?? []) {
+      const clave = atributo.toLowerCase()
+      if (NO_ROLES.has(clave)) continue
+      const rol = ROLES[clave] ?? atributo
+      if (!integrante.roles.includes(rol)) integrante.roles.push(rol)
+    }
+    integrante.periodos.push(periodoDe(r))
+  }
+  for (const i of porArtista.values()) i.periodos.sort((a, b) => (a.inicio ?? 9999) - (b.inicio ?? 9999))
+  return [...porArtista.values()]
+}
+
+// artist/{mbid}?inc=artist-rels → { tipo, pais, zona, inicio, fin, terminada, integrantes }. pais: código ISO.
+// zona: donde empezó (begin-area), si no es el país. Para un solista, life-span es su vida y no la actividad: sin años
+// ni integrantes. terminada: separada aunque no se sepa cuándo (fin null).
+export function simplificarDatosDeArtista(a) {
+  const tipo = TIPOS[a.type?.toLowerCase()] ?? (a.type ? 'otro' : null)
+  const pais = a.country ?? a.area?.['iso-3166-1-codes']?.[0] ?? null
+  const comienzo = a['begin-area']
+  const zona = comienzo && comienzo.type !== 'Country' ? comienzo.name : a.area && a.area.type !== 'Country' ? a.area.name : null
+  const solista = tipo === 'solista'
+  const vida = a['life-span'] ?? {}
+  return {
+    tipo,
+    pais,
+    zona,
+    inicio: solista ? null : anioDe(vida.begin),
+    fin: solista ? null : anioDe(vida.end),
+    terminada: solista ? false : Boolean(vida.ended),
+    integrantes: solista ? [] : integrantesDe(a.relations),
+  }
+}
+
 export function simplificarDisco(rg) {
   const artista = rg['artist-credit']?.[0]?.artist
   return {

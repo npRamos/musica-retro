@@ -260,3 +260,13 @@ describe('consultas', () => {
     expect(veces).toBe(2)
   })
 })
+
+describe('datosDeArtista', () => {
+  it('un solo pedido, con las relaciones del artista', async () => {
+    const { fetch, llamadas } = simular(() => json({ type: 'Group', country: 'AR', 'life-span': { begin: '1982' }, relations: [] }))
+    const mb = crearCliente({ fetch, espera: 0 })
+    expect(await mb.datosDeArtista('soda')).toMatchObject({ tipo: 'grupo', pais: 'AR', inicio: 1982 })
+    expect(llamadas).toHaveLength(1)
+    expect(llamadas[0].url).toMatch(/artist\/soda\?.*inc=artist-rels/)
+  })
+})
