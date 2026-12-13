@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { armarBombo, claveFiltros, contarGeneros, discoVisible, elegir, empezarDeNuevo, rondaDe, sacar, secuenciaBatea, tiemposBatea } from './sorteo.js'
+import {
+  armarBombo,
+  cambiarFiltros,
+  claveFiltros,
+  contarGeneros,
+  discoVisible,
+  elegir,
+  empezarDeNuevo,
+  leerFiltros,
+  nuevaVisita,
+  ordenarChips,
+  rondaDe,
+  sacar,
+  secuenciaBatea,
+  tiemposBatea,
+} from './sorteo.js'
 
 const bandas = [
   { id: 'meg', nombre: 'Megadeth', generos: ['thrash metal', 'heavy metal', 'speed metal'] },
@@ -112,6 +127,66 @@ describe('ronda', () => {
 
   it('la clave no depende del orden ni de cómo están escritos los géneros', () => {
     expect(claveFiltros('todos', ['Thrash Metal', 'pop rock'])).toBe(claveFiltros('todos', ['pop rock', 'thrash metal']))
+  })
+})
+
+describe('filtros de la visita', () => {
+  it('arrancan en Todos y sin géneros', () => {
+    nuevaVisita()
+    expect(leerFiltros()).toEqual({ formato: 'todos', generos: [] })
+  })
+
+  it('se mantienen al cambiar una parte', () => {
+    nuevaVisita()
+    cambiarFiltros({ formato: 'cd' })
+    cambiarFiltros({ generos: ['thrash metal'] })
+    expect(leerFiltros()).toEqual({ formato: 'cd', generos: ['thrash metal'] })
+  })
+
+  it('nuevaVisita los limpia', () => {
+    cambiarFiltros({ formato: 'vinilo', generos: ['new wave'] })
+    nuevaVisita()
+    expect(leerFiltros()).toEqual({ formato: 'todos', generos: [] })
+  })
+
+  it('al limpiarlos, la ronda empieza de cero', () => {
+    nuevaVisita()
+    const { formato, generos } = cambiarFiltros({ formato: 'cd', generos: ['thrash metal'] })
+    const conFiltros = claveFiltros(formato, generos)
+    empezarDeNuevo(conFiltros)
+    sacar(armarBombo(discos, bandasPorId, { formato, generos }), conFiltros)
+    expect(rondaDe(conFiltros).actual).not.toBeNull()
+    nuevaVisita()
+    const limpia = rondaDe(claveFiltros(leerFiltros().formato, leerFiltros().generos))
+    expect(limpia.salidas.size).toBe(0)
+    expect(limpia.actual).toBeNull()
+  })
+})
+
+describe('ordenarChips', () => {
+  const generos = (...nombres) => nombres.map((nombre, i) => ({ nombre, cantidad: 100 - i }))
+  const nombres = (chips) => chips.map((g) => g.nombre)
+  const veinte = generos(...Array.from({ length: 20 }, (_, i) => `g${i + 1}`))
+
+  it('sin elegidos, los primeros por cantidad', () => {
+    expect(nombres(ordenarChips(veinte, [], 8))).toEqual(['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8'])
+  })
+
+  it('un elegido fuera de los primeros va al principio', () => {
+    expect(nombres(ordenarChips(veinte, ['g15'], 8))).toEqual(['g15', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'])
+  })
+
+  it('los elegidos van en su orden por cantidad, sin importar cómo están escritos', () => {
+    expect(nombres(ordenarChips(veinte, ['G12', 'g3'], 4))).toEqual(['g3', 'g12', 'g1', 'g2'])
+  })
+
+  it('con más elegidos que lugares, se ven todos los elegidos', () => {
+    const elegidos = ['g2', 'g4', 'g6', 'g8', 'g10', 'g12', 'g14', 'g16', 'g18']
+    expect(nombres(ordenarChips(veinte, elegidos, 8))).toEqual(elegidos)
+  })
+
+  it('con pocos géneros, todos', () => {
+    expect(nombres(ordenarChips(generos('a', 'b', 'c'), ['c'], 8))).toEqual(['c', 'a', 'b'])
   })
 })
 

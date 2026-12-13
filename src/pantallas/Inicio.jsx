@@ -33,6 +33,7 @@ import { mismoGenero } from '../lib/generos.js'
 import { criterioDe, marcaDe, primerasMarcas } from '../lib/indice.js'
 import { usePreferencias } from '../lib/preferencias.js'
 import { SLUG_FORMATO, navegar } from '../lib/router.js'
+import { nuevaVisita } from '../lib/sorteo.js'
 import { CELULAR_APAISADO, useMedia } from '../lib/useMedia.js'
 
 const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
@@ -171,7 +172,14 @@ export default function Inicio({ formato, busqueda, setBusqueda }) {
         <header ref={encabezado} className="sticky top-0 z-20 border-b border-metal/50 bg-fondo/92 pt-[env(safe-area-inset-top)]">
           <div className="flex items-center gap-2 px-4 pt-3">
             <h1 className="font-display min-w-0 flex-1 truncate text-[2.1rem] leading-none">Música Retro</h1>
-            <BotonCirculo etiqueta="Sortear un disco" onClick={() => navegar('sorteo')}>
+            {/* Cada entrada al sorteo es una visita nueva: arranca sin filtros. Otra entrada al sorteo tendría que decidir lo mismo. */}
+            <BotonCirculo
+              etiqueta="Sortear un disco"
+              onClick={() => {
+                nuevaVisita()
+                navegar('sorteo')
+              }}
+            >
               <IconoDado />
             </BotonCirculo>
             <BotonCirculo etiqueta="Ajustes" onClick={() => navegar('ajustes')}>

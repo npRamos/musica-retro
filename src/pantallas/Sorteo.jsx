@@ -12,7 +12,19 @@ import { generarImagenDisco } from '../lib/imagenCompartir.js'
 import { usePreferencias } from '../lib/preferencias.js'
 import { prepararSonido } from '../lib/sonido.js'
 import { SLUG_FORMATO, navegar } from '../lib/router.js'
-import { FORMATOS_SORTEO, armarBombo, claveFiltros, contarGeneros, discoVisible, empezarDeNuevo, rondaDe, sacar } from '../lib/sorteo.js'
+import {
+  FORMATOS_SORTEO,
+  armarBombo,
+  cambiarFiltros,
+  claveFiltros,
+  contarGeneros,
+  discoVisible,
+  empezarDeNuevo,
+  leerFiltros,
+  ordenarChips,
+  rondaDe,
+  sacar,
+} from '../lib/sorteo.js'
 
 // Chips de género visibles antes de "Ver todos".
 const CHIPS = 8
@@ -21,7 +33,10 @@ const contarDiscos = (n) => `${n} ${n === 1 ? 'disco' : 'discos'}`
 
 export default function Sorteo() {
   const { discos, bandasPorId } = useCatalogo()
-  const [{ sorteoFormato: formato, sorteoGeneros, sorteoSonido }, cambiar] = usePreferencias()
+  const [{ sorteoSonido }, cambiar] = usePreferencias()
+  // Los filtros duran la visita: se leen del módulo al volver del disco, la banda o Completar géneros.
+  const [{ formato, generos: generosElegidos }, setFiltros] = useState(leerFiltros)
+  const filtrar = (parcial) => setFiltros(cambiarFiltros(parcial))
   const [, refrescar] = useReducer((n) => n + 1, 0)
   const [revelando, setRevelando] = useState(false)
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
@@ -29,7 +44,7 @@ export default function Sorteo() {
 
   const { generos: disponibles, sinGenero } = useMemo(() => contarGeneros(discos, bandasPorId, formato), [discos, bandasPorId, formato])
   // Un género elegido que ya no está en este formato se descarta.
-  const elegidos = sorteoGeneros.filter((g) => disponibles.some((d) => mismoGenero(d.nombre, g)))
+  const elegidos = generosElegidos.filter((g) => disponibles.some((d) => mismoGenero(d.nombre, g)))
   const bombo = useMemo(() => armarBombo(discos, bandasPorId, { formato, generos: elegidos }), [discos, bandasPorId, formato, elegidos.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
   const filtros = claveFiltros(formato, elegidos)
   const ronda = rondaDe(filtros)
@@ -45,11 +60,12 @@ export default function Sorteo() {
     empezarDeNuevo(filtros)
     sortear()
   }
-  const alternarGenero = (g) => cambiar('sorteoGeneros', elegidos.some((e) => mismoGenero(e, g)) ? elegidos.filter((e) => !mismoGenero(e, g)) : [...elegidos, g])
+  const alternarGenero = (g) => filtrar({ generos: elegidos.some((e) => mismoGenero(e, g)) ? elegidos.filter((e) => !mismoGenero(e, g)) : [...elegidos, g] })
 
   const conResultado = Boolean(actual) || ronda.agotada
   const verFiltros = !conResultado || filtrosAbiertos
-  const chips = todosLosGeneros ? disponibles : disponibles.slice(0, CHIPS)
+  // Recortados, los elegidos van primero para que siempre se vean; con la lista completa, el orden por cantidad no cambia al tocarlos.
+  const chips = todosLosGeneros ? disponibles : ordenarChips(disponibles, elegidos, CHIPS)
   const resumen = [FORMATOS_SORTEO[formato], elegidos.length ? elegidos.join(', ') : 'todos los géneros', contarDiscos(bombo.length)].join(' · ')
 
   return (
@@ -81,7 +97,7 @@ export default function Sorteo() {
             <Segmentado
               etiqueta="Formato"
               valor={formato}
-              onChange={(v) => cambiar('sorteoFormato', v)}
+              onChange={(v) => filtrar({ formato: v })}
               opciones={Object.entries(FORMATOS_SORTEO).map(([valor, texto]) => ({ valor, texto }))}
             />
             {disponibles.length > 0 && (

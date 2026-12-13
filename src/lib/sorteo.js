@@ -51,7 +51,32 @@ export function elegir(bolas, salidas = new Set(), azar = azarSeguro) {
   return quedan.length ? quedan[azar(quedan.length)] : null
 }
 
+// Chips de género con la lista recortada: los elegidos primero (en el orden por cantidad) y los demás hasta
+// completar `cuantos`. Si hay más elegidos que `cuantos`, se ven todos: ninguno queda escondido.
+export function ordenarChips(disponibles, elegidos, cuantos) {
+  const esElegido = (g) => elegidos.some((e) => mismoGenero(e, g.nombre))
+  const primeros = disponibles.filter(esElegido)
+  const resto = disponibles.filter((g) => !esElegido(g))
+  return [...primeros, ...resto.slice(0, Math.max(0, cuantos - primeros.length))]
+}
+
 export const claveFiltros = (formato, generos) => [formato, ...generos.map(normalizar).sort()].join('|')
+
+// Filtros de la visita al sorteo. Viven en el módulo, como la ronda, para sobrevivir a ir al disco, a la banda
+// o a "Completar géneros" y volver; no se guardan en el dispositivo. Cada entrada al sorteo llama a nuevaVisita().
+const SIN_FILTROS = { formato: 'todos', generos: [] }
+let filtrosVisita = SIN_FILTROS
+
+export const leerFiltros = () => filtrosVisita
+
+export function cambiarFiltros(parcial) {
+  filtrosVisita = { ...filtrosVisita, ...parcial }
+  return filtrosVisita
+}
+
+export function nuevaVisita() {
+  filtrosVisita = SIN_FILTROS
+}
 
 // Ronda en curso: las bolas que ya salieron y la que se está mostrando. Vive en el módulo, no en la pantalla,
 // para sobrevivir a ir al detalle del disco y volver; recargar la app empieza de cero.
