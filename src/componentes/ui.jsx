@@ -160,7 +160,8 @@ export function Banner({ children, tono = 'suave' }) {
 // Capa modal sobre <dialog>: Escape y el atrás de Android la cierran sin tocar el historial.
 // La pantalla decide si está abierta (la monta o la desmonta); el <dialog> solo avisa cuando se cierra solo.
 // Si alCerrar no la cierra (por ejemplo, mientras se borra), la capa sigue abierta.
-export function Capa({ etiqueta, alCerrar, className = '', children }) {
+// Lo demás (por ejemplo, los handlers de useDeslizar) va al <dialog>.
+export function Capa({ etiqueta, alCerrar, className = '', children, ...resto }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     // Sin close() en la limpieza: en StrictMode dispararía un close que cerraría la capa recién montada.
@@ -168,6 +169,7 @@ export function Capa({ etiqueta, alCerrar, className = '', children }) {
   }, [])
   return (
     <dialog
+      {...resto}
       ref={ref}
       aria-label={etiqueta}
       onCancel={(e) => {
