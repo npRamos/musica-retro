@@ -522,8 +522,8 @@ En el detalle de un disco, deslizar horizontalmente fuera de la imagen SHALL pas
 - **THEN** el sistema vuelve a la pantalla de Soda Stereo
 
 #### Scenario: Con el visor abierto
-- **WHEN** la usuaria tiene la tapa ampliada y la desliza
-- **THEN** sigue en el visor del mismo disco
+- **WHEN** la usuaria tiene la tapa abierta en el visor y la desliza
+- **THEN** el visor pasa a la contratapa (si la tiene) y sigue en el mismo disco
 
 #### Scenario: Scroll vertical
 - **WHEN** la usuaria desplaza el detalle hacia abajo con un movimiento apenas inclinado
