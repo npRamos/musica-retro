@@ -7,12 +7,14 @@ import { formatosMezclados } from '../lib/estante.js'
 import { singular } from '../lib/formatos.js'
 import { referenciaGuia } from '../lib/guia.js'
 import { ABRIR, CAMBIAR_SENTIDO, CERRAR, ESPERA_FRENTE, casiDeFrente, esDobleToque, PONER_DE_FRENTE, VELOCIDAD_MINIMA, VOLVER_A_PASAR, anclar, avanzar, easeInOut, estiramiento, frenar, limites, primeroDesde, separacionPara, tamTapa, transformarPieza } from '../lib/hojear.js'
+import { cambiarPreferencia } from '../lib/preferencias.js'
 import { navegar, posiciones } from '../lib/router.js'
 import { REDUCIR_MOVIMIENTO, useMedia } from '../lib/useMedia.js'
 import { IconoCerrar } from './Iconos.jsx'
+import { LimiteDeError } from './LimiteDeError.jsx'
 import { TONOS, Tapa } from './Portadas.jsx'
 import { BadgeFormato } from './Tarjetas.jsx'
-import { Boton, BotonCirculo, Capa } from './ui.jsx'
+import { Boton, BotonCirculo, Capa, Vacio } from './ui.jsx'
 
 // Vista estante: los discos como lomos en una fila horizontal. Los tramos no se ven: sus anclas solo sirven a la guía.
 // Al arrastrarlo, se hojea (lib/hojear.js): los discos se separan, giran y muestran la tapa, y el estante se curva.
@@ -116,9 +118,32 @@ function DiscoAfuera({ lomo, alCerrar, alPasar }) {
   )
 }
 
+// Si el estante falla al dibujarse, la pantalla sigue entera (con la barra y el cambio de vista) y se puede volver a la
+// cuadrícula: la vista elegida se recuerda, y sin esto la app quedaba en blanco cada vez que se abría.
+export default function Estante(props) {
+  return (
+    <LimiteDeError clave={props.clave} alFallar={<FallaDelEstante />}>
+      <Lomos {...props} />
+    </LimiteDeError>
+  )
+}
+
+function FallaDelEstante() {
+  return (
+    <div role="alert">
+      <Vacio titulo="No se pudo mostrar el estante">
+        <p>Algo falló al dibujar los discos.</p>
+        <Boton className="mt-6" onClick={() => cambiarPreferencia('vista', 'grilla')}>
+          Ver como cuadrícula
+        </Boton>
+      </Vacio>
+    </div>
+  )
+}
+
 // llenar: pantalla completa; el estante ocupa todo el alto que queda, sin el tope de ALTO_MAXIMO.
 // control: ref opcional que recibe el control del estante (la guía lo usa): ver `motor` más abajo.
-export default function Estante({ secuencia, clave, control, bordesSeguros = false, llenar = false }) {
+function Lomos({ secuencia, clave, control, bordesSeguros = false, llenar = false }) {
   const contenedor = useRef(null)
   const pista = useRef(null)
   const motor = useRef(null)

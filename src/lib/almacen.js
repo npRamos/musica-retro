@@ -27,6 +27,19 @@ export function borrar(clave) {
   }
 }
 
+// Borra todo lo que la app guardó en el dispositivo: las claves con el prefijo y las imágenes.
+// La sesión de Supabase no lleva el prefijo, así que sigue iniciada.
+export async function borrarTodo() {
+  try {
+    const claves = []
+    for (let i = 0; i < localStorage.length; i++) claves.push(localStorage.key(i))
+    for (const clave of claves) if (clave?.startsWith(PREFIJO)) localStorage.removeItem(clave)
+  } catch {
+    // Sin almacenamiento disponible: no hay nada que borrar.
+  }
+  await borrarImagenesCacheadas()
+}
+
 // La URL firmada cambia en cada sincronización; la clave de caché es la ruta sin el token.
 export function claveImagen(url) {
   const u = new URL(url)

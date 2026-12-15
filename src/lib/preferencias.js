@@ -36,6 +36,14 @@ export function cambiarPreferencia(clave, valor, { sincronizar = true } = {}) {
   if (clave === 'acento' && sincronizar && supabase) supabase.auth.updateUser({ data: { acento: valor } }).catch(() => {})
 }
 
+// Vuelve a cómo se ve la lista por defecto (para salir de una vista que falla); el tema, el acento y lo demás quedan.
+const DE_LA_LISTA = ['vista', 'agrupar', 'orden', 'ordenBanda', 'formato', 'generosFiltro']
+export function restablecerLista() {
+  estado = { ...estado, ...Object.fromEntries(DE_LA_LISTA.map((clave) => [clave, POR_DEFECTO[clave]])) }
+  guardar('preferencias', estado)
+  oyentes.forEach((f) => f())
+}
+
 export function usePreferencias() {
   const valor = useSyncExternalStore(
     (f) => {
