@@ -15,5 +15,5 @@
 ## 3. Cierre
 
 - [x] 3.1 `npm test` y `npm run build` sin errores.
-- [ ] 3.2 Probar en el navegador: el estante se ve en la pantalla principal (por banda, por género, todos) y en la ficha de una banda con un solo CD. Con vinilos, CDs y un cassette mezclados, las alturas y las letras son las esperadas. Hojear y sacar un disco siguen andando.
+- [x] 3.2 Probar en el navegador: el estante se ve en la pantalla principal (por banda, por género, todos) y en la ficha de una banda con un solo CD. Con vinilos, CDs y un cassette mezclados, las alturas y las letras son las esperadas. Hojear y sacar un disco siguen andando.
 - [ ] 3.3 Comprobar el respaldo: forzar a mano, sin dejarlo en el código, un formato desconocido en un disco → lomo con las medidas del CD y el resto del estante normal.
