@@ -9,11 +9,11 @@
 
 ## 2. Corregir el lomo
 
-- [ ] 2.1 Reemplazar `ANCHO` y `ALTO` por la tabla `LOMO` (`ancho`, `alto`, `letra` con clases de Tailwind completas) y `LOMO_POR_DEFECTO = LOMO.cd`. Vinilo 24 / 1 / `0.7rem`, CD 34 / 0.75 / `0.8rem`, cassette 34 / 0.55 / `0.75rem`.
-- [ ] 2.2 `Lomo`: `const medidas = LOMO[disco.formato] ?? LOMO_POR_DEFECTO`. Ancho, alto (si está mezclado) y letra salen de `medidas`. No queda ningún uso de `cd` ni de `ANCHO`/`ALTO`.
+- [x] 2.1 Reemplazar `ANCHO` y `ALTO` por la tabla `LOMO` (`ancho`, `alto`, `letra` con clases de Tailwind completas) y `LOMO_POR_DEFECTO = LOMO.cd`. Vinilo 24 / 1 / `0.7rem`, CD 34 / 0.75 / `0.8rem`, cassette 34 / 0.55 / `0.75rem`.
+- [x] 2.2 `Lomo`: `const medidas = LOMO[disco.formato] ?? LOMO_POR_DEFECTO`. Ancho, alto (si está mezclado) y letra salen de `medidas`. No queda ningún uso de `cd` ni de `ANCHO`/`ALTO`.
 
 ## 3. Cierre
 
-- [ ] 3.1 `npm test` y `npm run build` sin errores.
+- [x] 3.1 `npm test` y `npm run build` sin errores.
 - [ ] 3.2 Probar en el navegador: el estante se ve en la pantalla principal (por banda, por género, todos) y en la ficha de una banda con un solo CD. Con vinilos, CDs y un cassette mezclados, las alturas y las letras son las esperadas. Hojear y sacar un disco siguen andando.
 - [ ] 3.3 Comprobar el respaldo: forzar a mano, sin dejarlo en el código, un formato desconocido en un disco → lomo con las medidas del CD y el resto del estante normal.

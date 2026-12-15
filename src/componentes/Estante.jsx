@@ -21,10 +21,16 @@ import { Boton, BotonCirculo, Capa, Vacio } from './ui.jsx'
 // secuencia: la de lib/estante.js. clave: identifica lo que se está viendo, para recuperar la posición horizontal
 // al volver del detalle.
 
-// Por formato. Ancho: el mínimo para leer el texto vertical, no la proporción real. Alto (solo con formatos mezclados):
-// junto a vinilos, el CD es un poco más bajo y el cassette más todavía; se nota el formato sin parecer cortado.
-const ANCHO = { vinilo: 24, cd: 34, cassette: 34 }
-const ALTO = { vinilo: 1, cd: 0.75, cassette: 0.55 }
+// Medidas del lomo por formato. ancho: el mínimo para leer el texto vertical, no la proporción real. alto (solo con
+// formatos mezclados): junto a vinilos, el CD es un poco más bajo y el cassette más todavía; se nota el formato sin
+// parecer cortado. letra: más chica en el lomo angosto. Las clases van completas para que Tailwind las encuentre.
+const LOMO = {
+  vinilo: { ancho: 24, alto: 1, letra: 'text-[0.7rem]' },
+  cd: { ancho: 34, alto: 0.75, letra: 'text-[0.8rem]' },
+  cassette: { ancho: 34, alto: 0.55, letra: 'text-[0.75rem]' },
+}
+// Un formato sin medidas propias (por ejemplo, uno nuevo que todavía no tiene dibujo) se ve como un CD.
+const LOMO_POR_DEFECTO = LOMO.cd
 const ALTO_MINIMO = 220
 const ALTO_MAXIMO = 520
 const ESPERA_CAPA = 180 // la capa aparece cuando el lomo ya subió
@@ -42,10 +48,11 @@ const fondoDe = (disco, banda) => disco.color ?? TONOS[tonoDe(`${banda?.nombre ?
 // La cara está escondida y sin imagen hasta que se hojea: la maneja el efecto de hojear, no React.
 const Lomo = memo(function Lomo({ clave, disco, banda, tapa, nuevaBanda, mezclado, afuera, reducido, onSacar }) {
   const fondo = fondoDe(disco, banda)
+  const medidas = LOMO[disco.formato] ?? LOMO_POR_DEFECTO
   return (
     <div
       data-pieza
-      style={{ width: ANCHO[disco.formato] ?? ANCHO.cd, height: mezclado ? `${(ALTO[disco.formato] ?? 1) * 100}%` : '100%' }}
+      style={{ width: medidas.ancho, height: mezclado ? `${medidas.alto * 100}%` : '100%' }}
       className={`relative shrink-0 ${nuevaBanda ? 'ml-1.5' : ''}`}
     >
       <button
@@ -65,7 +72,7 @@ const Lomo = memo(function Lomo({ clave, disco, banda, tapa, nuevaBanda, mezclad
         {/* Texto de arriba hacia abajo: primero la banda y después el título; lo que no entra se corta con "…". */}
         <span
           aria-hidden="true"
-          className={`h-full overflow-hidden py-2 text-ellipsis whitespace-nowrap [writing-mode:vertical-rl] ${cd ? 'text-[0.8rem]' : 'text-[0.7rem]'} leading-none`}
+          className={`h-full overflow-hidden py-2 text-ellipsis whitespace-nowrap [writing-mode:vertical-rl] ${medidas.letra} leading-none`}
         >
           <span className="etiqueta">{banda?.nombre}</span> <span className="font-normal">{disco.titulo}</span>
         </span>
