@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { motivoParaNoAgregar, ordenarDeseados, pendientesDeBanda, rutaCargar } from './deseados.js'
+import { buscarDeseados, motivoParaNoAgregar, ordenarDeseados, pendientesDeBanda, rutaCargar } from './deseados.js'
 
 const porId = new Map([
   ['soda', { id: 'soda', nombre: 'Soda Stereo' }],
@@ -17,6 +17,44 @@ describe('ordenarDeseados', () => {
     ]
     expect(ordenarDeseados(lista, porId).map((d) => d.id)).toEqual([4, 3, 2, 1])
     expect(lista[0].id).toBe(1)
+  })
+  it('por disco, y si se repite el título, por banda', () => {
+    const lista = [
+      { id: 1, banda_id: 'sumo', titulo: 'En Vivo' },
+      { id: 2, banda_id: 'soda', titulo: 'Signos' },
+      { id: 3, banda_id: 'acdc', titulo: 'en vivo' },
+      { id: 4, banda_id: 'sumo', titulo: 'Álbum' },
+    ]
+    expect(ordenarDeseados(lista, porId, 'titulo').map((d) => d.id)).toEqual([4, 3, 1, 2])
+  })
+  it('recientes: el último agregado primero, y los que no tienen fecha al final', () => {
+    const lista = [
+      { id: 1, banda_id: 'sumo', titulo: 'A', creado_en: '2026-11-10T10:00:00Z' },
+      { id: 2, banda_id: 'soda', titulo: 'B' },
+      { id: 3, banda_id: 'acdc', titulo: 'C', creado_en: '2026-12-01T10:00:00Z' },
+    ]
+    expect(ordenarDeseados(lista, porId, 'reciente').map((d) => d.id)).toEqual([3, 1, 2])
+  })
+  it('un orden desconocido cae en el de por defecto', () => {
+    const lista = [{ id: 1, banda_id: 'sumo', titulo: 'A' }, { id: 2, banda_id: 'acdc', titulo: 'B' }]
+    expect(ordenarDeseados(lista, porId, 'otro').map((d) => d.id)).toEqual([2, 1])
+  })
+})
+
+describe('buscarDeseados', () => {
+  const lista = [
+    { id: 1, banda_id: 'soda', titulo: 'Canción Animal' },
+    { id: 2, banda_id: 'soda', titulo: 'Signos' },
+    { id: 3, banda_id: 'sumo', titulo: 'After Chabón' },
+  ]
+  const ids = (texto) => buscarDeseados(lista, porId, texto).map((d) => d.id)
+  it('por título o banda, sin importar tildes, mayúsculas ni espacios', () => {
+    expect(ids('cancion  ANIMAL ')).toEqual([1])
+    expect(ids('soda')).toEqual([1, 2])
+    expect(ids('zzz')).toEqual([])
+  })
+  it('sin texto, todos', () => {
+    expect(ids('  ')).toEqual([1, 2, 3])
   })
 })
 

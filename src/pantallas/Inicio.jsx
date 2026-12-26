@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BarraLista, BotonCirculo, Boton, Fab, Hoja, Vacio } from '../componentes/ui.jsx'
+import { BarraLista, BotonCirculo, Boton, CampoBuscar, Fab, Hoja, Vacio } from '../componentes/ui.jsx'
 import Estante from '../componentes/Estante.jsx'
 import { ChipsGeneros } from '../componentes/Generos.jsx'
 import Guia from '../componentes/Guia.jsx'
 import Indice from '../componentes/Indice.jsx'
-import { IconoAjustes, IconoBuscar, IconoCerrar, IconoDado, IconoMas, IconoPantallaCompleta, IconoSalirPantallaCompleta, IconoSiguiente } from '../componentes/Iconos.jsx'
+import { IconoAjustes, IconoDado, IconoMas, IconoPantallaCompleta, IconoSalirPantallaCompleta, IconoSiguiente } from '../componentes/Iconos.jsx'
 import { Grilla, Lista, TarjetaBanda, TarjetaDisco } from '../componentes/Tarjetas.jsx'
 import {
   AGRUPACIONES,
@@ -198,22 +198,7 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
             </BotonCirculo>
           </div>
   
-          <label className="mx-4 mt-3 flex min-h-11 items-center gap-2 border-b border-metal focus-within:border-acento">
-            <IconoBuscar className="size-5 text-suave" />
-            <span className="sr-only">Buscar disco o banda</span>
-            <input
-              type="search"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar disco o banda…"
-              className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:font-light placeholder:text-suave/70 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {buscando && (
-              <button type="button" aria-label="Limpiar búsqueda" onClick={() => setBusqueda('')} className="grid size-11 place-items-center text-suave">
-                <IconoCerrar />
-              </button>
-            )}
-          </label>
+          <CampoBuscar etiqueta="Buscar disco o banda" valor={busqueda} onChange={setBusqueda} className="mx-4 mt-3" />
   
           <nav className="mt-2 flex" aria-label="Formato">
             {pestanasVisibles(cuenta).map((p) => (

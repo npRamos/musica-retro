@@ -4,10 +4,24 @@ import { normalizar } from './texto.js'
 
 const comparar = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true })
 
-// Por banda y título.
-export function ordenarDeseados(deseados, bandasPorId) {
+export const ORDENES_DESEADOS = { banda: 'Banda', titulo: 'Disco (A-Z)', reciente: 'Agregados recientemente' }
+
+// Por banda y título, por título, o el último agregado primero (los que no tienen fecha, al final).
+export function ordenarDeseados(deseados, bandasPorId, orden = 'banda') {
   const banda = (d) => bandasPorId.get(d.banda_id)?.nombre ?? ''
-  return [...deseados].sort((a, b) => comparar(banda(a), banda(b)) || comparar(a.titulo, b.titulo))
+  const porBanda = (a, b) => comparar(banda(a), banda(b)) || comparar(a.titulo, b.titulo)
+  const criterios = {
+    titulo: (a, b) => comparar(a.titulo, b.titulo) || porBanda(a, b),
+    reciente: (a, b) => (Date.parse(b.creado_en) || 0) - (Date.parse(a.creado_en) || 0) || porBanda(a, b),
+  }
+  return [...deseados].sort(criterios[orden] ?? porBanda)
+}
+
+// Los que coinciden por título o banda; sin texto, todos.
+export function buscarDeseados(deseados, bandasPorId, texto) {
+  const q = normalizar(texto)
+  if (!q) return deseados
+  return deseados.filter((d) => normalizar(d.titulo).includes(q) || normalizar(bandasPorId.get(d.banda_id)?.nombre ?? '').includes(q))
 }
 
 // Los de una banda con el formato elegido o sin formato ('todos': cualquiera), por año (los que no tienen, al final) y título.

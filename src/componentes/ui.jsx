@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import { volver } from '../lib/router.js'
-import { IconoAtras, IconoEstante, IconoGrilla, IconoLista, IconoSiguiente } from './Iconos.jsx'
+import { IconoAtras, IconoBuscar, IconoCerrar, IconoEstante, IconoGrilla, IconoLista, IconoSiguiente } from './Iconos.jsx'
 
 const VARIANTES = {
   primario: 'bg-acento text-sobre-acento shadow-[3px_3px_0_0_var(--metal)] active:translate-x-px active:translate-y-px active:shadow-[2px_2px_0_0_var(--metal)]',
@@ -104,6 +104,28 @@ export function BarraLista({ cantidad, orden, onOrden, vista, onVista, acciones 
         ))}
       </div>
     </div>
+  )
+}
+
+// Buscador de una lista, con el botón para limpiarlo. etiqueta: para lectores de pantalla.
+export function CampoBuscar({ etiqueta, valor, onChange, className = '' }) {
+  return (
+    <label className={`flex min-h-11 items-center gap-2 border-b border-metal focus-within:border-acento ${className}`}>
+      <IconoBuscar className="size-5 text-suave" />
+      <span className="sr-only">{etiqueta}</span>
+      <input
+        type="search"
+        value={valor}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={`${etiqueta}…`}
+        className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:font-light placeholder:text-suave/70 [&::-webkit-search-cancel-button]:hidden"
+      />
+      {valor.trim() !== '' && (
+        <button type="button" aria-label="Limpiar búsqueda" onClick={() => onChange('')} className="grid size-11 place-items-center text-suave">
+          <IconoCerrar />
+        </button>
+      )}
+    </label>
   )
 }
 
