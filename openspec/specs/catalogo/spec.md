@@ -4,7 +4,7 @@
 Cargar y mantener los discos y las bandas: altas con autocompletado, normalización de nombres para comparar, formato tipo título, detección de duplicados, edición, corrección y unión de bandas y borrado, con las escrituras habilitadas solo con conexión.
 ## Requirements
 ### Requirement: Alta de disco
-El sistema SHALL permitir agregar un disco indicando banda, título y formato (`vinilo`, `cd` o `cassette`), con tapa, contratapa, año y lista de temas opcionales. La fecha de carga MUST registrarse automáticamente con el momento del alta y la cantidad de copias MUST valer 1 por defecto, editable antes de guardar.
+El sistema SHALL permitir agregar un disco indicando banda, título y formato (`vinilo`, `cd` o `cassette`), con tapa, contratapa, año y lista de temas opcionales. La fecha de carga MUST ser por defecto la del momento del alta y MUST poder cambiarse antes de guardar, dentro de "Más datos", por otra que no sea futura; la cantidad de copias MUST valer 1 por defecto, editable antes de guardar.
 
 #### Scenario: Alta con valores por defecto
 - **WHEN** la usuaria carga banda "Sumo", título "Divididos por la felicidad", formato CD, y guarda sin tocar las copias
@@ -25,6 +25,14 @@ El sistema SHALL permitir agregar un disco indicando banda, título y formato (`
 #### Scenario: Alta de un cassette
 - **WHEN** la usuaria carga banda "Sumo", título "Llegando los monos", formato cassette, y guarda
 - **THEN** el sistema guarda el disco como cassette y aparece en la pestaña "Otros"
+
+#### Scenario: Alta con otra fecha
+- **WHEN** la usuaria abre "Más datos", elige el 20/12/2026 como fecha de carga y guarda el 26/12/2026
+- **THEN** el disco queda con fecha 20 de diciembre de 2026 y se ordena con ella en "Última compra"
+
+#### Scenario: Alta con fecha futura
+- **WHEN** la usuaria elige una fecha posterior a hoy en el alta
+- **THEN** el sistema no guarda e indica que la fecha no puede ser futura
 
 ### Requirement: Autocompletado y creación de bandas
 El sistema SHALL sugerir bandas existentes mientras la usuaria escribe. Si no elige ninguna, la banda MUST crearse al guardar el disco y desde ese momento quedar disponible para elegirla.
@@ -99,7 +107,7 @@ El sistema MUST detectar un alta de un disco que ya existe con la misma banda, e
 - **THEN** el sistema lo guarda como un disco nuevo, sin aviso de duplicado
 
 ### Requirement: Edición de disco
-El sistema SHALL permitir modificar el título, la banda, el formato, las copias (entero ≥ 1), el año (entre 1900 y 2100, opcional), la tapa, la contratapa, un link de Spotify opcional (que MUST ser de un álbum o de una playlist de `open.spotify.com` y MUST guardarse sin parámetros) y, dentro de una sección plegada "Más datos", la fecha de carga (que MUST NOT ser futura). El título editado MUST guardarse exactamente como se escribió. Si la edición lo convierte en un disco que ya existe, el sistema MUST NOT guardarla y SHALL ofrecer ir al disco existente.
+El sistema SHALL permitir modificar el título, la banda, el formato, las copias (entero ≥ 1), el año (entre 1900 y 2100, opcional), la tapa, la contratapa, un link de Spotify opcional (que MUST ser de un álbum o de una playlist de `open.spotify.com` y MUST guardarse sin parámetros) y, dentro de una sección plegada "Más datos", la fecha de carga (que MUST NOT ser futura) y el origen. El título editado MUST guardarse exactamente como se escribió. Si la edición lo convierte en un disco que ya existe, el sistema MUST NOT guardarla y SHALL ofrecer ir al disco existente.
 
 #### Scenario: Corregir título
 - **WHEN** la usuaria cambia el título "Sigons" por "Signos" y guarda
@@ -281,4 +289,31 @@ La edición de una banda SHALL permitir cambiar su tipo, origen (zona y país), 
 #### Scenario: Unir bandas
 - **WHEN** la usuaria une "Los Redondos", sin datos, con "Patricio Rey y sus Redonditos de Ricota", que tiene datos
 - **THEN** la banda que queda tiene los datos de la otra
+
+### Requirement: Origen del disco
+El sistema SHALL permitir indicar, en el alta y en la edición, dentro de "Más datos", si un disco fue una compra o un regalo y, si fue un regalo, quién lo hizo (opcional, hasta 100 caracteres). El origen MUST ser opcional: los discos sin origen MUST NOT mostrarse como comprados. Cambiar el origen a compra o quitarlo MUST descartar quién lo regaló. Sumar copias a un disco existente MUST NOT cambiar su origen ni su fecha de carga. Al unir dos bandas con el mismo disco, el que queda MUST conservar su origen y, si no tenía, MUST tomar el del otro.
+
+#### Scenario: Regalo con nombre
+- **WHEN** la usuaria marca "Regalo", escribe "Juan" y guarda
+- **THEN** el disco queda como regalo de Juan
+
+#### Scenario: Regalo sin nombre
+- **WHEN** la usuaria marca "Regalo" y guarda sin escribir quién lo hizo
+- **THEN** el disco queda como regalo
+
+#### Scenario: Sin indicar
+- **WHEN** la usuaria guarda un disco sin elegir origen
+- **THEN** el disco queda sin origen
+
+#### Scenario: Quitar el origen
+- **WHEN** la usuaria toca la opción que ya estaba elegida y guarda
+- **THEN** el disco queda sin origen
+
+#### Scenario: Pasa a compra
+- **WHEN** un disco es regalo de Juan y la usuaria lo cambia a "Compra" y guarda
+- **THEN** el disco queda como compra, sin nombre
+
+#### Scenario: Unir bandas
+- **WHEN** se unen dos bandas que tienen el mismo disco y solo el que desaparece es un regalo de Juan
+- **THEN** el disco que queda es un regalo de Juan
 

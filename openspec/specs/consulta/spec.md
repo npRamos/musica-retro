@@ -178,7 +178,7 @@ Los discos se muestran en la vista (cuadrícula o lista) elegida y ordenados por
 - **THEN** el selector ofrece "Todos · Vinilos · CDs · Cassettes" y entra en el ancho de la pantalla
 
 ### Requirement: Detalle de disco
-Al tocar un disco, el sistema SHALL mostrar su detalle con la tapa grande, banda, título, año (si lo tiene), formato, cantidad de copias, fecha de carga, la lista de temas (si la tiene) y las acciones "Escuchar en Spotify", "Editar" y "Borrar". La lista de temas MUST mostrar el número y la duración de cada tema, y separar los medios cuando hay más de uno.
+Al tocar un disco, el sistema SHALL mostrar su detalle con la tapa grande, banda, título, año (si lo tiene), formato, cantidad de copias, fecha de carga, origen (si lo tiene), la lista de temas (si la tiene) y las acciones "Escuchar en Spotify", "Editar" y "Borrar". La lista de temas MUST mostrar el número y la duración de cada tema, y separar los medios cuando hay más de uno. Un regalo MUST mostrarse con un ícono de regalo y el nombre de quien lo hizo, si se sabe.
 
 #### Scenario: Abrir detalle
 - **WHEN** la usuaria toca "Signos" en la pantalla de Soda Stereo
@@ -203,6 +203,14 @@ Al tocar un disco, el sistema SHALL mostrar su detalle con la tapa grande, banda
 #### Scenario: Sin temas
 - **WHEN** el disco no tiene lista de temas
 - **THEN** el detalle no muestra esa sección
+
+#### Scenario: Disco regalado
+- **WHEN** la usuaria abre un disco regalado por Juan
+- **THEN** ve el ícono de regalo y "Regalo de Juan"
+
+#### Scenario: Sin origen
+- **WHEN** el disco no tiene origen
+- **THEN** el detalle no muestra esa fila
 
 ### Requirement: Buscador
 El sistema SHALL ofrecer un buscador siempre visible que filtra por título de disco o nombre de banda dentro de la pestaña activa, ignorando mayúsculas, tildes y espacios sobrantes. Con texto en el buscador, MUST mostrar directamente los discos que coinciden. Si hay coincidencias en otras pestañas, MUST avisarlo con un acceso por cada una que lleve a esa pestaña con la misma búsqueda.

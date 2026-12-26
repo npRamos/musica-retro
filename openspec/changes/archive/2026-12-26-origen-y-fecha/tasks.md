@@ -2,7 +2,7 @@
 
 - [x] 1.1 Migración `20261226000000_origen.sql`: columnas con sus checks, `importar_discos` y `fusionar_bandas`.
 - [x] 1.2 Probar todas las migraciones y las dos funciones en una base descartable.
-- [ ] 1.3 Aplicar la migración en Supabase, antes de publicar.
+- [x] 1.3 Aplicar la migración en Supabase, antes de publicar.
 
 ## 2. Lógica
 
