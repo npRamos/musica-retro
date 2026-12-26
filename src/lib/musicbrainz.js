@@ -46,6 +46,12 @@ function dormir(ms, signal) {
   })
 }
 
+// Respuestas de un servidor saturado: conviene insistir. Un error de red o de tiempo se reintenta una sola vez.
+const OCUPADO = [429, 502, 503, 504]
+const REINTENTOS_DE_RED = 1
+// Pausas entre intentos, en múltiplos de `reintento`; la última se repite. Insistir cada segundo casi no da resultado.
+const PAUSAS = [1, 2, 4]
+
 const escapar = (palabra) => palabra.replace(/[+\-&|!(){}[\]^"~*?:\\/]/g, '\\$&')
 
 // Signos que separan palabras: con comodín, "ac\/dc*" no encuentra AC/DC y "ac AND dc*" sí.
@@ -63,7 +69,7 @@ export function consultaParcial(campo, texto) {
   return `${campo}:(${palabras.join(' AND ')})`
 }
 
-export function crearCliente({ fetch: pedirHttp = (...a) => fetch(...a), espera = 1100, reintento = 2000, limite = 8000 } = {}) {
+export function crearCliente({ fetch: pedirHttp = (...a) => fetch(...a), espera = 1100, reintento = 1000, reintentos = 6, limite = 8000 } = {}) {
   let ultimo = 0
   let cola = Promise.resolve()
   const cache = new Map()
@@ -72,6 +78,14 @@ export function crearCliente({ fetch: pedirHttp = (...a) => fetch(...a), espera 
     const resultado = cola.then(tarea)
     cola = resultado.catch(() => {})
     return resultado
+  }
+
+  // Cuántos pedidos se están reintentando, con suscripción para que las pantallas lo avisen.
+  let insistiendo = 0
+  const oyentes = new Set()
+  const cambiarInsistiendo = (n) => {
+    insistiendo += n
+    oyentes.forEach((f) => f())
   }
 
   // fetch con tiempo límite. Distingue la cancelación (al seguir escribiendo) de una falla.
@@ -91,25 +105,55 @@ export function crearCliente({ fetch: pedirHttp = (...a) => fetch(...a), espera 
     }
   }
 
+  // Un turno de la cola: respeta la espera entre pedidos.
+  const turno = (url, signal) =>
+    enCola(async () => {
+      if (signal?.aborted) throw cancelado()
+      const falta = ultimo + espera - Date.now()
+      if (falta > 0) await dormir(falta, signal)
+      ultimo = Date.now()
+      return obtener(url, signal)
+    })
+
+  // Con el servidor ocupado, insiste. Cada intento es un turno nuevo, así no frena a los demás pedidos.
+  async function insistir(url, signal) {
+    let rechazos = 0
+    let cortes = 0
+    try {
+      for (;;) {
+        const respuesta = await turno(url, signal).catch((e) => {
+          if (esCancelado(e) || cortes >= REINTENTOS_DE_RED) throw e
+          cortes++
+          return null
+        })
+        if (respuesta && !OCUPADO.includes(respuesta.status)) {
+          if (!respuesta.ok) throw new ErrorMusicBrainz()
+          return await respuesta.json()
+        }
+        if (respuesta) {
+          if (rechazos >= reintentos) throw new ErrorMusicBrainz()
+          if (++rechazos === 1) cambiarInsistiendo(1)
+        }
+        await dormir(reintento * PAUSAS[Math.min(rechazos + cortes, PAUSAS.length) - 1], signal)
+      }
+    } finally {
+      if (rechazos) cambiarInsistiendo(-1)
+    }
+  }
+
   async function pedir(ruta, parametros, signal) {
     const url = `${MB}${ruta}?${new URLSearchParams({ ...parametros, fmt: 'json' })}`
     // Se guarda la promesa: dos pedidos iguales al mismo tiempo comparten una sola llamada.
-    if (cache.has(url)) return cache.get(url)
-    const datos = enCola(async () => {
-      for (let intento = 0; ; intento++) {
-        if (signal?.aborted) throw cancelado()
-        const falta = ultimo + espera - Date.now()
-        if (falta > 0) await dormir(falta, signal)
-        ultimo = Date.now()
-        const respuesta = await obtener(url, signal)
-        if (respuesta.status === 503 && intento === 0) {
-          await dormir(reintento, signal)
-          continue
-        }
-        if (!respuesta.ok) throw new ErrorMusicBrainz()
-        return respuesta.json()
+    if (cache.has(url)) {
+      try {
+        return await cache.get(url)
+      } catch (e) {
+        // Lo canceló quien lo había pedido primero, pero acá sigue haciendo falta.
+        if (esCancelado(e) && !signal?.aborted) return pedir(ruta, parametros, signal)
+        throw e
       }
-    })
+    }
+    const datos = insistir(url, signal)
     cache.set(url, datos)
     datos.catch(() => cache.delete(url))
     return datos
@@ -122,6 +166,13 @@ export function crearCliente({ fetch: pedirHttp = (...a) => fetch(...a), espera 
   }
 
   const cliente = {
+    // Para useSyncExternalStore: si MusicBrainz está ocupado y se está insistiendo.
+    ocupado: () => insistiendo > 0,
+    suscribir(f) {
+      oyentes.add(f)
+      return () => oyentes.delete(f)
+    },
+
     async buscarArtistas(texto, { signal } = {}) {
       const query = consultaParcial('artist', texto)
       if (!query) return []

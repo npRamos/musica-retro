@@ -60,24 +60,71 @@ describe('cola de pedidos', () => {
     expect(llamadas).toHaveLength(1)
   })
 
-  it('reintenta una vez si el servidor está ocupado', async () => {
+  it('insiste mientras el servidor está ocupado, avisa y se recupera', async () => {
     let veces = 0
-    const { fetch } = simular(() => (++veces === 1 ? json({}, 503) : json(artistas)))
-    const mb = crearCliente({ fetch, espera: 0, reintento: 10 })
+    const { fetch } = simular(() => (++veces <= 6 ? json({}, 503) : json(artistas)))
+    const mb = crearCliente({ fetch, espera: 0, reintento: 2 })
+    const avisos = []
+    mb.suscribir(() => avisos.push(mb.ocupado()))
     expect((await mb.buscarArtistas('soda'))[0].nombre).toBe('Soda Stereo')
+    expect(veces).toBe(7)
+    expect(avisos).toEqual([true, false])
+  })
+
+  it('después de 6 reintentos avisa que no responde, y se puede volver a pedir', async () => {
+    let veces = 0
+    let ocupado = true
+    const { fetch } = simular(() => (veces++, ocupado ? json({}, 503) : json(artistas)))
+    const mb = crearCliente({ fetch, espera: 0, reintento: 1 })
+    await expect(mb.buscarArtistas('soda')).rejects.toBeInstanceOf(ErrorMusicBrainz)
+    expect(veces).toBe(7)
+    expect(mb.ocupado()).toBe(false)
+    ocupado = false
+    expect(await mb.buscarArtistas('soda')).toHaveLength(1)
+  })
+
+  it('un error de red se reintenta una sola vez', async () => {
+    let veces = 0
+    const sinRed = crearCliente({ fetch: async () => { veces++; throw new TypeError('Failed to fetch') }, espera: 0, reintento: 1 })
+    await expect(sinRed.buscarArtistas('soda')).rejects.toThrow('MusicBrainz no responde')
     expect(veces).toBe(2)
   })
 
-  it('después del reintento, o ante un error de red, avisa que no responde', async () => {
-    const ocupado = crearCliente({ fetch: simular(() => json({}, 503)).fetch, espera: 0, reintento: 10 })
-    await expect(ocupado.buscarArtistas('soda')).rejects.toBeInstanceOf(ErrorMusicBrainz)
-    const sinRed = crearCliente({ fetch: async () => { throw new TypeError('Failed to fetch') }, espera: 0 })
-    await expect(sinRed.buscarArtistas('soda')).rejects.toThrow('MusicBrainz no responde')
+  it('un pedido que se reintenta no frena a los demás ni saltea la espera entre pedidos', async () => {
+    const { fetch, llamadas } = simular((url) => (url.includes('uno') ? json({}, 503) : json(artistas)))
+    const mb = crearCliente({ fetch, espera: 20, reintento: 60 })
+    const uno = mb.buscarArtistas('uno').catch((e) => e)
+    expect(await mb.buscarArtistas('dos')).toHaveLength(1)
+    expect(llamadas).toHaveLength(2)
+    await uno
+    for (let i = 1; i < llamadas.length; i++) expect(llamadas[i].momento - llamadas[i - 1].momento).toBeGreaterThanOrEqual(18)
+  })
+
+  it('cancelar corta los reintentos y saca el aviso', async () => {
+    const { fetch, llamadas } = simular(() => json({}, 503))
+    const mb = crearCliente({ fetch, espera: 0, reintento: 50 })
+    const control = new AbortController()
+    mb.suscribir(() => mb.ocupado() && setTimeout(() => control.abort(), 5))
+    expect(esCancelado(await mb.buscarArtistas('soda', { signal: control.signal }).catch((e) => e))).toBe(true)
+    expect(llamadas).toHaveLength(1)
+    expect(mb.ocupado()).toBe(false)
+  })
+
+  it('si cancela quien inició un pedido compartido, el otro lo recibe igual', async () => {
+    const { fetch } = simular(() => json(artistas))
+    const mb = crearCliente({ fetch, espera: 20 })
+    await mb.buscarArtistas('antes')
+    const control = new AbortController()
+    const primero = mb.buscarArtistas('soda', { signal: control.signal }).catch((e) => e)
+    const segundo = mb.buscarArtistas('soda')
+    control.abort()
+    expect(esCancelado(await primero)).toBe(true)
+    expect(await segundo).toHaveLength(1)
   })
 
   it('corta por tiempo', async () => {
     const lento = (url, { signal }) => new Promise((_, rechazar) => signal.addEventListener('abort', () => rechazar(new DOMException('x', 'AbortError'))))
-    const mb = crearCliente({ fetch: lento, espera: 0, limite: 20 })
+    const mb = crearCliente({ fetch: lento, espera: 0, reintento: 1, limite: 20 })
     await expect(mb.buscarArtistas('soda')).rejects.toBeInstanceOf(ErrorMusicBrainz)
   })
 

@@ -4,7 +4,7 @@ import { agruparDiscos, describirEdicion, ordenarEdiciones } from '../lib/discog
 import { singular } from '../lib/formatos.js'
 import { musicbrainz } from '../lib/musicbrainz.js'
 import { normalizar } from '../lib/texto.js'
-import { useConsultaMb } from '../lib/useConsultaMb.js'
+import { OCUPADO, useConsultaMb } from '../lib/useConsultaMb.js'
 import { IconoCamara, IconoGaleria } from './Iconos.jsx'
 import { Boton, Hoja } from './ui.jsx'
 
@@ -139,8 +139,13 @@ export function CampoBanda({ valor, onChange, onElegirMb, enlazada = false, conM
                   <span className="max-w-[45%] truncate text-sm font-light text-suave">{detalleArtista(a)}</span>
                 </Opcion>
               ))}
-              {mb.cargando && !artistas.length && <Aviso>Buscando…</Aviso>}
+              {mb.cargando && (mb.insistiendo || !artistas.length) && <Aviso>{mb.insistiendo ? OCUPADO : 'Buscando…'}</Aviso>}
               {mb.error && <Aviso>MusicBrainz no responde. Podés escribirla igual.</Aviso>}
+              {mb.error && (
+                <Opcion nueva onClick={mb.reintentar}>
+                  Reintentar
+                </Opcion>
+              )}
               {mb.datos && !artistas.length && <Aviso>No aparece en MusicBrainz.</Aviso>}
               <Opcion
                 nueva
@@ -225,8 +230,13 @@ export function CampoDisco({ valor, onChange, onElegir, banda, artista, conMusic
               </ul>
             </li>
           ))}
-          {fuente.cargando && !grupos.length && <Aviso>Buscando en MusicBrainz…</Aviso>}
+          {fuente.cargando && (fuente.insistiendo || !grupos.length) && <Aviso>{fuente.insistiendo ? OCUPADO : 'Buscando en MusicBrainz…'}</Aviso>}
           {fuente.error && <Aviso>MusicBrainz no responde. Podés escribirlo igual.</Aviso>}
+          {fuente.error && (
+            <Opcion nueva onClick={fuente.reintentar}>
+              Reintentar
+            </Opcion>
+          )}
           {fuente.datos && !grupos.length && <Aviso>{q ? 'No aparece en MusicBrainz.' : 'MusicBrainz no tiene discos de esta banda.'}</Aviso>}
           {valor.trim() && (
             <Opcion

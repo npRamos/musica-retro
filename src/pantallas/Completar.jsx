@@ -9,7 +9,7 @@ import { singular } from '../lib/formatos.js'
 import { imagenesDeMusicbrainz } from '../lib/imagen.js'
 import { datosParaGuardar, musicbrainz } from '../lib/musicbrainz.js'
 import { subir, volver } from '../lib/router.js'
-import { useConsultaMb } from '../lib/useConsultaMb.js'
+import { OCUPADO, useConsultaMb } from '../lib/useConsultaMb.js'
 
 // Imágenes ya bajadas y procesadas por edición: el disco siguiente se prepara mientras se decide el actual.
 const imagenes = new Map()
@@ -182,7 +182,7 @@ function Candidato({ disco, banda, enCola, onListo }) {
         {buscando ? (
           <ElegirDisco banda={banda} artista={c?.artista ?? banda?.mbid ?? null} titulo={disco.titulo} onElegir={elegirOtro} onCancelar={() => setBuscando(false)} />
         ) : candidato.cargando ? (
-          <p className="mt-3 font-light text-suave">Buscando…</p>
+          <p className="mt-3 font-light text-suave">{candidato.insistiendo ? OCUPADO : 'Buscando…'}</p>
         ) : candidato.error ? (
           <div className="mt-3">
             <p className="font-light text-suave">MusicBrainz no responde.</p>
@@ -350,8 +350,15 @@ function ElegirDisco({ banda, artista, titulo, onElegir, onCancelar }) {
           </li>
         ))}
       </ul>
-      {fuente.cargando && !grupos.length && <p className="mt-3 font-light text-suave">Buscando…</p>}
-      {fuente.error && <p className="mt-3 font-light text-suave">MusicBrainz no responde.</p>}
+      {fuente.cargando && !grupos.length && <p className="mt-3 font-light text-suave">{fuente.insistiendo ? OCUPADO : 'Buscando…'}</p>}
+      {fuente.error && (
+        <div className="mt-3">
+          <p className="font-light text-suave">MusicBrainz no responde.</p>
+          <Boton variante="secundario" className="mt-3" onClick={fuente.reintentar}>
+            Reintentar
+          </Boton>
+        </div>
+      )}
       {fuente.datos && !grupos.length && <p className="mt-3 font-light text-suave">No aparece en MusicBrainz.</p>}
       <Boton variante="fantasma" className="mt-4 w-full" onClick={onCancelar}>
         Cancelar

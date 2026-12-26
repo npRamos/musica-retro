@@ -16,7 +16,7 @@ import { datosParaGuardar, musicbrainz } from '../lib/musicbrainz.js'
 import { LARGO_REGALO_DE, ORIGENES, datosDeOrigen } from '../lib/origen.js'
 import { navegar, subir } from '../lib/router.js'
 import { formatearTitulo, normalizar } from '../lib/texto.js'
-import { useConsultaMb } from '../lib/useConsultaMb.js'
+import { OCUPADO, useConsultaMb } from '../lib/useConsultaMb.js'
 
 const OPCIONES_FORMATO = ORDEN.map((f) => ({ valor: f, texto: etiquetaDe(f), icono: <IconoFormato formato={f} /> }))
 const OPCIONES_ORIGEN = Object.entries(ORIGENES).map(([valor, texto]) => ({ valor, texto, icono: valor === 'regalo' ? <IconoRegalo /> : undefined }))
@@ -85,7 +85,10 @@ export default function FormDisco({ disco, inicial = {} }) {
         : (automatica?.edicion ?? null)
   const temas = useConsultaMb(edicion ? edicion.id : null, (signal) => musicbrainz.temasDeEdicion(edicion.id, { signal }))
   const imagenesMb = useConsultaMb(edicion ? edicion.id : null, (signal) => imagenesDeMusicbrainz(edicion.id, signal))
-  const errorMb = ediciones.error || temas.error || imagenesMb.error
+  const consultasMb = [ediciones, temas, imagenesMb]
+  const errorMb = consultasMb.some((c) => c.error)
+  // Repite solo lo que falló; lo que ya llegó queda.
+  const reintentarMb = () => consultasMb.filter((c) => c.error).forEach((c) => c.reintentar())
 
   // Las imágenes de la edición llenan los lugares que la usuaria no tocó; sin edición, se sacan.
   // Una imagen que el disco ya tiene solo se reemplaza si la usuaria lo marcó.
@@ -281,7 +284,15 @@ export default function FormDisco({ disco, inicial = {} }) {
               <p className="mt-1 text-sm text-acento-texto">No encontramos la edición en {singular(formato)}.</p>
             )}
             {ediciones.datos && !ediciones.datos.length && <p className="mt-1 text-sm font-light text-suave">MusicBrainz no tiene ediciones de este disco.</p>}
-            {errorMb && <p className="mt-1 text-sm font-light text-suave">MusicBrainz no responde: podés guardar igual, sin esos datos.</p>}
+            {(ediciones.insistiendo || temas.insistiendo) && <p role="status" className="mt-1 text-sm font-light text-suave">{OCUPADO}</p>}
+            {errorMb && (
+              <div className="mt-1 flex items-center gap-3">
+                <p className="min-w-0 flex-1 text-sm font-light text-suave">MusicBrainz no responde: podés guardar igual, sin esos datos.</p>
+                <Boton variante="secundario" className="shrink-0 px-3" onClick={reintentarMb}>
+                  Reintentar
+                </Boton>
+              </div>
+            )}
           </div>
         )}
 

@@ -8,7 +8,7 @@ import { mensajeError } from '../lib/errores.js'
 import { generosDelCatalogo, resolverGenero } from '../lib/generos.js'
 import { musicbrainz } from '../lib/musicbrainz.js'
 import { volver } from '../lib/router.js'
-import { useConsultaMb } from '../lib/useConsultaMb.js'
+import { OCUPADO, useConsultaMb } from '../lib/useConsultaMb.js'
 
 const comparar = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true })
 
@@ -177,7 +177,7 @@ function PasoArtista({ banda, ocupado, onElegir, onNoEsta, onSaltar }) {
             </Boton>
           </div>
         ) : !candidato ? (
-          <p className="mt-3 font-light text-suave">Buscando…</p>
+          <p className="mt-3 font-light text-suave">{busqueda.insistiendo ? OCUPADO : 'Buscando…'}</p>
         ) : (
           <>
             <p className="mt-3 font-light text-suave">¿Es esta?</p>
@@ -241,8 +241,15 @@ function PasoArtista({ banda, ocupado, onElegir, onNoEsta, onSaltar }) {
           </li>
         ))}
       </ul>
-      {busqueda.cargando && !artistas.length && <p className="mt-3 font-light text-suave">Buscando…</p>}
-      {busqueda.error && <p className="mt-3 font-light text-suave">MusicBrainz no responde.</p>}
+      {busqueda.cargando && !artistas.length && <p className="mt-3 font-light text-suave">{busqueda.insistiendo ? OCUPADO : 'Buscando…'}</p>}
+      {busqueda.error && (
+        <div className="mt-3">
+          <p className="font-light text-suave">MusicBrainz no responde.</p>
+          <Boton variante="secundario" className="mt-3" onClick={busqueda.reintentar}>
+            Reintentar
+          </Boton>
+        </div>
+      )}
       {busqueda.datos && !artistas.length && <p className="mt-3 font-light text-suave">No aparece en MusicBrainz.</p>}
       <div className="mt-6 space-y-3">
         <Boton variante="peligro" className="w-full" disabled={ocupado} onClick={onNoEsta}>
@@ -273,7 +280,7 @@ function PasoGeneros({ banda, mbid, ocupado, onGuardar, onSaltar }) {
       {!mbid ? (
         <p className="font-light text-suave">No está en MusicBrainz: cargá los géneros a mano.</p>
       ) : consulta.cargando ? (
-        <p className="font-light text-suave">Buscando géneros…</p>
+        <p className="font-light text-suave">{consulta.insistiendo ? OCUPADO : 'Buscando géneros…'}</p>
       ) : consulta.error ? (
         <div>
           <p className="font-light text-suave">MusicBrainz no responde.</p>
