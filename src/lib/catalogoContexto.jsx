@@ -4,7 +4,7 @@ import { elegirGeneros } from './discografia.js'
 import { esErrorDeRed } from './errores.js'
 import { GENEROS_POR_DEFECTO, generosDelCatalogo, resolverGenero } from './generos.js'
 import { borrarImagenes, colorDeImagen, firmarImagenes, procesarImagen, procesarLogo, subirImagen } from './imagen.js'
-import { musicbrainz } from './musicbrainz.js'
+import { cambiosAlEditar, musicbrainz } from './musicbrainz.js'
 import { supabase } from './supabase.js'
 import { formatearTitulo, normalizar } from './texto.js'
 
@@ -226,12 +226,13 @@ export function CatalogoProvider({ sesion, children }) {
   }
 
   // Devuelve { estado: 'ok' } o { estado: 'conflicto', existente } si choca con otro disco.
-  // fecha_carga: solo si cambió (undefined = no se toca).
-  const actualizarDisco = async (disco, { banda, titulo, formato, copias, anio = null, fecha_carga, spotify_url, imagen, contratapa, estado = [], observacion = null, origen = {} }) => {
-    const bandaDestino = await bandaPorNombre(banda)
+  // fecha_carga: solo si cambió (undefined = no se toca). datosMb: el disco elegido de MusicBrainz (p_datos), o el
+  // artista de una banda nueva ({ banda_mbid }). Va todo en un solo update: si hay conflicto, no cambia nada.
+  const actualizarDisco = async (disco, { banda, titulo, formato, copias, anio = null, fecha_carga, spotify_url, imagen, contratapa, estado = [], observacion = null, origen = {}, datosMb = null, bandaTalCual = false }) => {
+    const bandaDestino = await bandaPorNombre(banda, { talCual: bandaTalCual })
     const { error: err } = await supabase
       .from('discos')
-      .update({ banda_id: bandaDestino.id, titulo: titulo.trim(), formato, copias, anio, spotify_url: spotify_url || null, estado, observacion, ...origen, ...(fecha_carga && { fecha_carga }) })
+      .update({ banda_id: bandaDestino.id, titulo: titulo.trim(), formato, copias, anio, spotify_url: spotify_url || null, estado, observacion, ...origen, ...cambiosAlEditar(disco, datosMb), ...(fecha_carga && { fecha_carga }) })
       .eq('id', disco.id)
     if (err?.code === '23505') {
       const existente = datos.discos.find(
@@ -242,6 +243,12 @@ export function CatalogoProvider({ sesion, children }) {
     if (err) throw err
     await ponerImagen(disco, 'tapa_path', imagen)
     await ponerImagen(disco, 'contratapa_path', contratapa)
+    // El disco ya está guardado: si no se puede enlazar la banda, se enlaza después desde Editar banda.
+    const mbid = datosMb?.banda_mbid
+    if (mbid && !bandaDestino.mbid) {
+      const enlazada = await enlazarBanda(bandaDestino, mbid, { recargar: false }).catch(() => null)
+      if (enlazada) buscarGenerosSiFalta(enlazada, mbid)
+    }
     await sincronizar()
     return { estado: 'ok' }
   }

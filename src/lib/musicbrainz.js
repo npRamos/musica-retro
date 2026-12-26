@@ -261,3 +261,16 @@ export function datosParaGuardar({ artista, disco, edicion, temas }) {
     mb_release: edicion?.id ?? null,
   }
 }
+
+// Al editar un disco y elegir otro de MusicBrainz: las columnas que cambian. Los temas anteriores se conservan solo si
+// es el mismo disco y no llegaron nuevos: los de otro disco no van. Sin disco elegido no cambia nada.
+export function cambiosAlEditar(disco, datos) {
+  if (!datos?.mb_release_group) return {}
+  const mismo = disco.mb_release_group === datos.mb_release_group
+  return {
+    temas: datos.temas ?? (mismo ? (disco.temas ?? null) : null),
+    mb_release_group: datos.mb_release_group,
+    mb_release: datos.mb_release,
+    mb_estado: 'enlazado',
+  }
+}

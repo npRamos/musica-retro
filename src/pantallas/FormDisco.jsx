@@ -31,7 +31,9 @@ export default function FormDisco({ disco, inicial = {} }) {
   if (inicial.deseado) deseadoGuardado.current ??= deseados.find((d) => d.id === inicial.deseado) ?? null
   const deseado = deseadoGuardado.current
   const editando = Boolean(disco)
-  const conMusicbrainz = !editando && online
+  // En la edición, MusicBrainz se consulta recién al cambiar la banda o el nombre.
+  const [cambioNombre, setCambioNombre] = useState(false)
+  const conMusicbrainz = online && (!editando || cambioNombre)
   const [banda, setBanda] = useState(editando ? (bandasPorId.get(disco.banda_id)?.nombre ?? '') : (inicial.banda ?? ''))
   const [titulo, setTitulo] = useState(editando ? disco.titulo : (inicial.titulo ?? ''))
   const [formato, setFormato] = useState(editando ? disco.formato : (inicial.formato ?? null))
@@ -52,6 +54,8 @@ export default function FormDisco({ disco, inicial = {} }) {
   const [contratapa, setContratapa] = useState(undefined)
   // Si la usuaria eligió o quitó una imagen, MusicBrainz ya no la pisa.
   const [propias, setPropias] = useState({ tapa: false, contratapa: false })
+  // En la edición: si la imagen de MusicBrainz reemplaza a la que el disco ya tiene.
+  const [reemplazar, setReemplazar] = useState({ tapa: false, contratapa: false })
   const [errores, setErrores] = useState({})
   const [guardando, setGuardando] = useState(false)
   const [errorGeneral, setErrorGeneral] = useState(null)
@@ -84,10 +88,21 @@ export default function FormDisco({ disco, inicial = {} }) {
   const errorMb = ediciones.error || temas.error || imagenesMb.error
 
   // Las imágenes de la edición llenan los lugares que la usuaria no tocó; sin edición, se sacan.
+  // Una imagen que el disco ya tiene solo se reemplaza si la usuaria lo marcó.
+  const conTapa = Boolean(editando && disco.tapa_path)
+  const conContratapa = Boolean(editando && disco.contratapa_path)
   useEffect(() => {
-    if (!propias.tapa) setImagen(imagenesMb.datos?.tapa ?? undefined)
-    if (!propias.contratapa) setContratapa(imagenesMb.datos?.contratapa ?? undefined)
+    if (!propias.tapa && (!conTapa || reemplazar.tapa)) setImagen(imagenesMb.datos?.tapa ?? undefined)
+    if (!propias.contratapa && (!conContratapa || reemplazar.contratapa)) setContratapa(imagenesMb.datos?.contratapa ?? undefined)
   }, [imagenesMb.datos]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // cara: 'tapa' | 'contratapa'. Al desmarcar vuelve la que el disco tenía.
+  const marcarReemplazo = (cara, si) => {
+    const poner = cara === 'tapa' ? setImagen : setContratapa
+    setReemplazar((r) => ({ ...r, [cara]: si }))
+    setPropias((p) => ({ ...p, [cara]: false }))
+    poner(si ? imagenesMb.datos[cara] : undefined)
+  }
 
   const elegirDisco = (d) => {
     setEdicionManual(null)
@@ -99,6 +114,7 @@ export default function FormDisco({ disco, inicial = {} }) {
 
   const cambiarBanda = (texto) => {
     setBanda(texto)
+    setCambioNombre(true)
     if (discoMb) elegirDisco(null)
   }
 
@@ -113,6 +129,7 @@ export default function FormDisco({ disco, inicial = {} }) {
   // Escribir otro título suelta el disco elegido.
   const cambiarTitulo = (texto) => {
     setTitulo(texto)
+    setCambioNombre(true)
     if (discoMb && normalizar(texto) !== normalizar(formatearTitulo(discoMb.titulo))) elegirDisco(null)
   }
 
@@ -155,6 +172,8 @@ export default function FormDisco({ disco, inicial = {} }) {
           copias,
           anio: leerAnio(anioTexto).anio,
           fecha_carga,
+          datosMb: datosMb(),
+          bandaTalCual: Boolean(artistaElegido && !bandaLocal),
           spotify_url: limpiarLinkSpotify(spotify),
           imagen,
           contratapa,
@@ -210,6 +229,8 @@ export default function FormDisco({ disco, inicial = {} }) {
   }
 
   const cargandoTemas = Boolean(edicion) && temas.cargando
+  // En la edición también se esperan las ediciones: guardar antes borraría los temas viejos sin tener los nuevos.
+  const cargandoEdiciones = editando && Boolean(discoMb) && ediciones.cargando
 
   return (
     <>
@@ -228,7 +249,7 @@ export default function FormDisco({ disco, inicial = {} }) {
           <Segmentado etiqueta="Formato" opciones={OPCIONES_FORMATO} valor={formato} onChange={cambiarFormato} />
           {errores.formato && <p className="mt-1 text-sm text-acento-texto">{errores.formato}</p>}
         </div>
-        {conMusicbrainz ? (
+        {online ? (
           <CampoDisco
             valor={titulo}
             onChange={cambiarTitulo}
@@ -282,9 +303,15 @@ export default function FormDisco({ disco, inicial = {} }) {
           onChange={(v) => {
             setImagen(v)
             setPropias((p) => ({ ...p, tapa: true }))
+            setReemplazar((r) => ({ ...r, tapa: false }))
           }}
           deshabilitado={guardando}
         />
+        {conTapa && imagenesMb.datos?.tapa && (
+          <Reemplazo valor={reemplazar.tapa} onChange={(si) => marcarReemplazo('tapa', si)}>
+            Reemplazar la tapa por la de MusicBrainz
+          </Reemplazo>
+        )}
         <SelectorImagen
           etiqueta="Contratapa (lista de temas)"
           actual={editando && disco.contratapa_path ? <Imagen ruta={disco.contratapa_path} ajuste="contain" /> : null}
@@ -292,11 +319,17 @@ export default function FormDisco({ disco, inicial = {} }) {
           onChange={(v) => {
             setContratapa(v)
             setPropias((p) => ({ ...p, contratapa: true }))
+            setReemplazar((r) => ({ ...r, contratapa: false }))
           }}
           deshabilitado={guardando}
           opciones={OPCIONES_CONTRATAPA}
           ajuste="contain"
         />
+        {conContratapa && imagenesMb.datos?.contratapa && (
+          <Reemplazo valor={reemplazar.contratapa} onChange={(si) => marcarReemplazo('contratapa', si)}>
+            Reemplazar la contratapa por la de MusicBrainz
+          </Reemplazo>
+        )}
         {edicion && imagenesMb.cargando && <p className="text-sm font-light text-suave">Bajando tapa y contratapa…</p>}
         {edicion && <TemasPlegables temas={temas.datos} />}
         {editando && (
@@ -330,8 +363,8 @@ export default function FormDisco({ disco, inicial = {} }) {
         )}
         {!editando && <p className="text-sm font-light text-suave">Si no la cambiás en “Más datos”, la fecha de carga es la de hoy. Ahí también podés indicar si fue un regalo.</p>}
         {errorGeneral && <p className="text-sm text-acento-texto">{errorGeneral}</p>}
-        <Boton type="submit" className="w-full" disabled={guardando || !online || cargandoTemas}>
-          {!online ? 'Sin conexión' : guardando ? 'Guardando…' : cargandoTemas ? 'Buscando los temas…' : 'Guardar'}
+        <Boton type="submit" className="w-full" disabled={guardando || !online || cargandoTemas || cargandoEdiciones}>
+          {!online ? 'Sin conexión' : guardando ? 'Guardando…' : cargandoEdiciones ? 'Buscando ediciones…' : cargandoTemas ? 'Buscando los temas…' : 'Guardar'}
         </Boton>
       </form>
 
@@ -386,5 +419,14 @@ export default function FormDisco({ disco, inicial = {} }) {
         </Dialogo>
       )}
     </>
+  )
+}
+
+function Reemplazo({ valor, onChange, children }) {
+  return (
+    <label className="flex min-h-11 items-center gap-3">
+      <input type="checkbox" checked={valor} onChange={(e) => onChange(e.target.checked)} className="size-5 accent-[var(--acento)]" />
+      <span>{children}</span>
+    </label>
   )
 }

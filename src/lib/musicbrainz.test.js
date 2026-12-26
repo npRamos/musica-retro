@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ErrorMusicBrainz, consultaParcial, crearCliente, datosParaGuardar, esCancelado } from './musicbrainz.js'
+import { cambiosAlEditar, ErrorMusicBrainz, consultaParcial, crearCliente, datosParaGuardar, esCancelado } from './musicbrainz.js'
 
 const json = (datos, status = 200) => ({ ok: status < 400, status, json: async () => datos, blob: async () => new Blob(['x']) })
 
@@ -268,5 +268,30 @@ describe('datosDeArtista', () => {
     expect(await mb.datosDeArtista('soda')).toMatchObject({ tipo: 'grupo', pais: 'AR', inicio: 1982 })
     expect(llamadas).toHaveLength(1)
     expect(llamadas[0].url).toMatch(/artist\/soda\?.*inc=artist-rels/)
+  })
+})
+
+describe('cambiosAlEditar', () => {
+  const viejos = [{ temas: [{ titulo: 'Viejo' }] }]
+  const nuevos = [{ temas: [{ titulo: 'Nuevo' }] }]
+  const disco = { temas: viejos, mb_release_group: 'g1', mb_release: 'r1' }
+
+  it('otro disco: reemplaza los temas y el enlace', () => {
+    expect(cambiosAlEditar(disco, { mb_release_group: 'g2', mb_release: 'r2', temas: nuevos })).toEqual({
+      temas: nuevos,
+      mb_release_group: 'g2',
+      mb_release: 'r2',
+      mb_estado: 'enlazado',
+    })
+  })
+  it('otro disco sin temas: no quedan los del anterior', () => {
+    expect(cambiosAlEditar(disco, { mb_release_group: 'g2', mb_release: null, temas: null }).temas).toBeNull()
+  })
+  it('el mismo disco sin temas nuevos: conserva los que tenía', () => {
+    expect(cambiosAlEditar(disco, { mb_release_group: 'g1', mb_release: null, temas: null }).temas).toBe(viejos)
+  })
+  it('sin disco elegido, no cambia nada', () => {
+    expect(cambiosAlEditar(disco, { banda_mbid: 'a', anio: 1986 })).toEqual({})
+    expect(cambiosAlEditar(disco, null)).toEqual({})
   })
 })
