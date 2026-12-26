@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EditorEstado } from '../componentes/Estado.jsx'
 import { CampoBanda, CampoDisco, Copias, HojaEdiciones, SelectorImagen } from '../componentes/Formulario.jsx'
-import { IconoFormato } from '../componentes/Iconos.jsx'
+import { IconoFormato, IconoRegalo } from '../componentes/Iconos.jsx'
 import { Imagen } from '../componentes/Portadas.jsx'
 import { TemasPlegables } from '../componentes/Temas.jsx'
 import { Boton, Campo, Dialogo, Encabezado, Segmentado } from '../componentes/ui.jsx'
@@ -13,11 +13,13 @@ import { estadoDe, estadoDelFormato, tieneEstado } from '../lib/estado.js'
 import { ORDEN, etiquetaDe, formatosEnTexto, singular } from '../lib/formatos.js'
 import { OPCIONES_CONTRATAPA, imagenesDeMusicbrainz } from '../lib/imagen.js'
 import { datosParaGuardar, musicbrainz } from '../lib/musicbrainz.js'
+import { LARGO_REGALO_DE, ORIGENES, datosDeOrigen } from '../lib/origen.js'
 import { navegar, subir } from '../lib/router.js'
 import { formatearTitulo, normalizar } from '../lib/texto.js'
 import { useConsultaMb } from '../lib/useConsultaMb.js'
 
 const OPCIONES_FORMATO = ORDEN.map((f) => ({ valor: f, texto: etiquetaDe(f), icono: <IconoFormato formato={f} /> }))
+const OPCIONES_ORIGEN = Object.entries(ORIGENES).map(([valor, texto]) => ({ valor, texto, icono: valor === 'regalo' ? <IconoRegalo /> : undefined }))
 
 // Alta (sin disco) o edición (con disco). En la edición se guarda tal cual lo escrito.
 export default function FormDisco({ disco, inicial = {} }) {
@@ -36,7 +38,11 @@ export default function FormDisco({ disco, inicial = {} }) {
   const [copias, setCopias] = useState(editando ? disco.copias : 1)
   const [anioTexto, setAnioTexto] = useState(editando ? String(disco.anio ?? '') : String(deseado?.anio ?? ''))
   const [spotify, setSpotify] = useState(editando ? (disco.spotify_url ?? '') : '')
-  const [fecha, setFecha] = useState(editando ? fechaLocal(disco.fecha_carga) : '')
+  // Si no se toca, no se manda: en el alta queda el momento exacto, aunque el formulario siga abierto al otro día.
+  const [fechaInicial] = useState(() => fechaLocal(editando ? disco.fecha_carga : new Date()))
+  const [fecha, setFecha] = useState(fechaInicial)
+  const [origen, setOrigen] = useState(editando ? (disco.origen ?? null) : null)
+  const [regaloDe, setRegaloDe] = useState(editando ? (disco.regalo_de ?? '') : '')
   const [estado, setEstado] = useState(editando ? estadoDe(disco) : [])
   const [observacion, setObservacion] = useState(editando ? (disco.observacion ?? '') : '')
   // "Más datos" arranca plegado, salvo que el disco ya tenga un estado.
@@ -128,8 +134,8 @@ export default function FormDisco({ disco, inicial = {} }) {
     const { error: errorAnio } = leerAnio(anioTexto)
     if (errorAnio) e.anio = errorAnio
     if (spotify.trim() && !limpiarLinkSpotify(spotify)) e.spotify = 'Tiene que ser el link de un álbum o una playlist de open.spotify.com'
-    if (editando && !fecha) e.fecha = 'Elegí una fecha'
-    else if (editando && fecha > hoy) e.fecha = 'La fecha no puede ser futura'
+    if (!fecha) e.fecha = 'Elegí una fecha'
+    else if (fecha > hoy) e.fecha = 'La fecha no puede ser futura'
     setErrores(e)
     return Object.keys(e).length === 0
   }
@@ -137,6 +143,7 @@ export default function FormDisco({ disco, inicial = {} }) {
   const guardar = async (ev) => {
     ev.preventDefault()
     if (!validar()) return
+    const fecha_carga = fecha !== fechaInicial ? mediodiaLocal(fecha) : undefined
     setGuardando(true)
     setErrorGeneral(null)
     try {
@@ -147,12 +154,13 @@ export default function FormDisco({ disco, inicial = {} }) {
           formato,
           copias,
           anio: leerAnio(anioTexto).anio,
-          fecha_carga: fecha !== fechaLocal(disco.fecha_carga) ? mediodiaLocal(fecha) : undefined,
+          fecha_carga,
           spotify_url: limpiarLinkSpotify(spotify),
           imagen,
           contratapa,
           estado,
           observacion: observacion.trim() || null,
+          origen: datosDeOrigen(origen, regaloDe),
         })
         if (r.estado === 'conflicto') setConflicto(r.existente)
         else subir(`disco/${disco.id}`)
@@ -168,6 +176,8 @@ export default function FormDisco({ disco, inicial = {} }) {
           bandaTalCual: Boolean(artistaElegido && !bandaLocal),
           estado,
           observacion: observacion.trim() || null,
+          fecha_carga,
+          origen: datosDeOrigen(origen, regaloDe),
         })
         if (r.estado === 'duplicado') setDuplicado(r.disco)
         else {
@@ -305,7 +315,12 @@ export default function FormDisco({ disco, inicial = {} }) {
           <summary className="etiqueta flex min-h-12 cursor-pointer items-center text-sm">Más datos</summary>
           <div className="space-y-5 pb-4">
             <EditorEstado formato={formato} estado={estado} onEstado={setEstado} observacion={observacion} onObservacion={setObservacion} />
-            {editando && <Campo etiqueta="Fecha de carga" type="date" max={hoy} value={fecha} onChange={(e) => setFecha(e.target.value)} error={errores.fecha} />}
+            <Campo etiqueta="Fecha de carga" type="date" max={hoy} value={fecha} onChange={(e) => setFecha(e.target.value)} error={errores.fecha} />
+            {/* Opcional: tocar la opción elegida la quita. */}
+            <Segmentado etiqueta="Origen (opcional)" opciones={OPCIONES_ORIGEN} valor={origen} onChange={(o) => setOrigen(o === origen ? null : o)} />
+            {origen === 'regalo' && (
+              <Campo etiqueta="Regalo de (opcional)" maxLength={LARGO_REGALO_DE} value={regaloDe} onChange={(e) => setRegaloDe(e.target.value)} autoComplete="off" autoCapitalize="words" />
+            )}
           </div>
         </details>
         {editando && online && (
@@ -313,7 +328,7 @@ export default function FormDisco({ disco, inicial = {} }) {
             Completar desde MusicBrainz
           </Boton>
         )}
-        {!editando && <p className="text-sm font-light text-suave">La fecha de carga se guarda sola.</p>}
+        {!editando && <p className="text-sm font-light text-suave">Si no la cambiás en “Más datos”, la fecha de carga es la de hoy. Ahí también podés indicar si fue un regalo.</p>}
         {errorGeneral && <p className="text-sm text-acento-texto">{errorGeneral}</p>}
         <Boton type="submit" className="w-full" disabled={guardando || !online || cargandoTemas}>
           {!online ? 'Sin conexión' : guardando ? 'Guardando…' : cargandoTemas ? 'Buscando los temas…' : 'Guardar'}

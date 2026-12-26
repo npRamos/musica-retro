@@ -4,6 +4,7 @@ import { Boton, Encabezado } from '../componentes/ui.jsx'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { mensajeError } from '../lib/errores.js'
 import { clasificar, parsearLista } from '../lib/importar.js'
+import { textoOrigen } from '../lib/origen.js'
 import { navegar } from '../lib/router.js'
 
 const ESTADOS = {
@@ -92,7 +93,7 @@ export default function Importar() {
               className="mt-2 block w-full resize-y border border-metal bg-superficie p-3 font-mono text-sm leading-relaxed outline-none placeholder:text-suave/50 focus:border-acento"
             />
             <p className="mt-2 text-sm font-light text-suave">
-              También podés pegar tres columnas copiadas de una planilla, o elegir la planilla que exporta la app (con sus copias, años y fechas).
+              También podés pegar tres columnas copiadas de una planilla, o elegir la planilla que exporta la app (con sus copias, años, fechas y origen).
               Formatos: vinilo, lp, v · cd, c · cassette, casete, k7.
             </p>
             <Boton variante="secundario" className="mt-4 w-full" onClick={() => archivo.current.click()}>
@@ -131,6 +132,7 @@ export default function Importar() {
                       {i.anio && ` · ${i.anio}`}
                       {i.copias > 1 && ` · ${i.copias} copias${i.lineas.length > 1 ? ` (líneas ${i.lineas.join(', ')})` : ''}`}
                       {i.fecha_carga && ` · cargado ${new Date(i.fecha_carga).toLocaleDateString('es-AR')}`}
+                      {i.origen && ` · ${textoOrigen(i)}`}
                     </span>
                   </span>
                   <span className={`etiqueta shrink-0 text-xs ${ESTADOS[i.estado].clase}`}>

@@ -89,6 +89,7 @@ select ultima, veces from public.actividad;
 | Modelo, RLS y RPC (`agregar_disco`, `completar_disco`, `importar_discos`, `renombrar_banda`, `fusionar_bandas`…) | `supabase/migrations/` |
 | Ajustes del catálogo (máximo de géneros por banda, igual para todos los miembros) | tabla `ajustes_catalogo`, `src/pantallas/Ajustes.jsx` |
 | Estado de los discos y lista de deseados, compartida entre los miembros | columnas `discos.estado` y `discos.observacion`, tabla `deseados`, `src/lib/estado.js`, `src/lib/deseados.js` |
+| Origen de los discos (compra o regalo, y de quién) | columnas `discos.origen` y `discos.regalo_de`, `src/lib/origen.js` |
 | MusicBrainz y Cover Art Archive: cola de 1 pedido/s, búsquedas, edición según el formato, temas e imágenes | `src/lib/musicbrainz.js`, `src/lib/discografia.js` |
 | Normalización y formato tipo título | `src/lib/texto.js` (espejo de `public.normalizar()`) |
 | Sincronización, caché offline y escrituras | `src/lib/catalogoContexto.jsx`, `src/lib/almacen.js` |
@@ -109,7 +110,7 @@ Sumo; After Chabón; vinilo
 
 Formatos aceptados: `vinilo`, `vinil`, `lp`, `v`, `cd`, `c`. Antes de guardar se ve una vista previa. La importación es todo o nada.
 
-También se puede elegir un `.csv`: la planilla que genera la app (ver abajo) se vuelve a importar con sus copias, años, fechas de carga y links de Spotify. Con una fila de encabezado, las columnas se toman por nombre (Banda o Artista, Disco o Álbum, Formato, Copias, Año, Cargado, Spotify).
+También se puede elegir un `.csv`: la planilla que genera la app (ver abajo) se vuelve a importar con sus copias, años, fechas de carga, links de Spotify, estado y origen. Con una fila de encabezado, las columnas se toman por nombre (Banda o Artista, Disco o Álbum, Formato, Copias, Año, Cargado, Spotify, Estado, Observación, Origen, Regalo de).
 
 Los discos importados quedan **pendientes** de datos de MusicBrainz. **Ajustes → Completar pendientes** los recorre de a uno y propone año, temas, tapa y contratapa para confirmar con un toque.
 

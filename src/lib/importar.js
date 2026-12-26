@@ -1,6 +1,7 @@
 import { leerAnio, limpiarLinkSpotify, mediodiaLocal } from './catalogo.js'
 import { leerEstado } from './estado.js'
 import { formatoDeAlias } from './formatos.js'
+import { leerOrigen } from './origen.js'
 import { formatearTitulo, normalizar } from './texto.js'
 
 // Los alias de cada formato están en el registro.
@@ -17,6 +18,8 @@ const COLUMNAS = {
   spotify: ['spotify', 'spotify_url'],
   estado: ['estado'],
   observacion: ['observacion', 'observaciones'],
+  origen: ['origen'],
+  regalo_de: ['regalo de', 'regalo_de'],
 }
 
 // Separa una línea en campos con ";" o tabulación, respetando las comillas de un CSV: "Uno; ""Dos""".
@@ -97,11 +100,16 @@ function leerOpcionales(campos, indice, formato) {
     datos.estado = estado
   }
   if (valor('observacion')) datos.observacion = valor('observacion')
+  if (valor('origen') || valor('regalo_de')) {
+    const { error, ...origen } = leerOrigen(valor('origen'), valor('regalo_de'))
+    if (error) return { error }
+    Object.assign(datos, origen)
+  }
   return { datos }
 }
 
 // Una línea por disco: "banda; disco; formato" (también separado por tabulaciones).
-// Con una fila de encabezado (Banda, Disco, Formato, Copias, Año, Cargado, Spotify, Estado, Observación) las columnas van por nombre.
+// Con una fila de encabezado (Banda, Disco, Formato, Copias, Año, Cargado, Spotify, Estado, Observación, Origen, Regalo de) las columnas van por nombre.
 export function parsearLista(texto) {
   const lineas = texto
     .replace(/^﻿/, '')
@@ -142,9 +150,9 @@ export function clasificar(lineas, bandas, discos) {
       item.copias += l.copias ?? 1
       item.lineas.push(l.numero)
     } else {
-      const { banda, titulo, formato, copias = 1, anio, fecha_carga, spotify_url, estado, observacion } = l
+      const { banda, titulo, formato, copias = 1, anio, fecha_carga, spotify_url, estado, observacion, origen, regalo_de } = l
       // `estado` ya es la clasificación del ítem (nuevo, existe…): el del disco va aparte.
-      items.set(clave, { banda, titulo, formato, copias, anio, fecha_carga, spotify_url, estado_disco: estado, observacion, lineas: [l.numero] })
+      items.set(clave, { banda, titulo, formato, copias, anio, fecha_carga, spotify_url, estado_disco: estado, observacion, origen, regalo_de, lineas: [l.numero] })
     }
   }
 

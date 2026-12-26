@@ -98,6 +98,23 @@ describe('planilla con encabezado', () => {
     expect(linea).toMatchObject({ estado: ['muy_rayado', 'tapa_rota'], observacion: 'Nota; con punto y coma' })
   })
 
+  it('lee el origen, lo pasa a los ítems y marca los inválidos', () => {
+    const lineas = parsearLista(['Banda;Disco;Formato;Origen;Regalo de', 'A;B;CD;regalo;Juan', 'A;C;CD;;Ana', 'A;D;CD;Canje;', 'A;E;CD;Compra;Juan', 'A;F;CD;;'].join('\n'))
+    expect(lineas[0]).toMatchObject({ origen: 'regalo', regalo_de: 'Juan' })
+    expect(lineas[1]).toMatchObject({ origen: 'regalo', regalo_de: 'Ana' })
+    expect(lineas[2].error).toMatch(/Origen inválido/)
+    expect(lineas[3].error).toMatch(/Regalo de/)
+    expect(lineas[4].origen).toBeUndefined()
+    expect(clasificar(lineas, [], []).items[0]).toMatchObject({ origen: 'regalo', regalo_de: 'Juan' })
+  })
+
+  it('ida y vuelta del origen con la planilla exportada', async () => {
+    const { generarCsv } = await import('./exportar.js')
+    const bandas = new Map([['b', { id: 'b', nombre: 'Sumo' }]])
+    const [linea] = parsearLista(generarCsv([{ banda_id: 'b', titulo: 'T', formato: 'cd', copias: 1, fecha_carga: '2026-01-02T15:00:00Z', origen: 'regalo', regalo_de: 'Juan; y Ana' }], bandas))
+    expect(linea).toMatchObject({ origen: 'regalo', regalo_de: 'Juan; y Ana' })
+  })
+
   it('repetidas suman las copias de cada fila', () => {
     const lineas = parsearLista('Banda;Disco;Formato;Copias\nSoda Stereo;Signos;CD;2\nsoda stereo;signos;cd;1')
     const { items } = clasificar(lineas, [], [])

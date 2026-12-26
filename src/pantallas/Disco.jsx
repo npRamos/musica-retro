@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Boton, Dialogo, Encabezado, Vacio } from '../componentes/ui.jsx'
-import { IconoBorrar, IconoEditar, IconoSiguiente, IconoSpotify } from '../componentes/Iconos.jsx'
+import { IconoBorrar, IconoEditar, IconoRegalo, IconoSiguiente, IconoSpotify } from '../componentes/Iconos.jsx'
 import Carrusel from '../componentes/Carrusel.jsx'
 import { ListaTemas } from '../componentes/Temas.jsx'
 import { FilaEstado } from '../componentes/Estado.jsx'
@@ -11,6 +11,7 @@ import { useDeslizar } from '../lib/deslizar.js'
 import { estadoDe, tieneEstado } from '../lib/estado.js'
 import { mensajeError } from '../lib/errores.js'
 import { singular, slugDeFormato } from '../lib/formatos.js'
+import { textoOrigen } from '../lib/origen.js'
 import { usePreferencias } from '../lib/preferencias.js'
 import { navegar, posiciones, subir } from '../lib/router.js'
 
@@ -100,6 +101,15 @@ export default function Disco({ id }) {
             <dt className="etiqueta text-xs text-suave">Cargado</dt>
             <dd className="font-light">{new Date(disco.fecha_carga).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
           </div>
+          {disco.origen && (
+            <div className="flex min-h-12 items-center justify-between gap-4">
+              <dt className="etiqueta text-xs text-suave">Origen</dt>
+              <dd className="flex min-w-0 items-center gap-2 text-right font-light">
+                {disco.origen === 'regalo' && <IconoRegalo className="size-5 shrink-0 text-acento-texto" />}
+                <span className="min-w-0 break-words">{textoOrigen(disco)}</span>
+              </dd>
+            </div>
+          )}
         </dl>
         {otros.map((otro) => (
           <button key={otro.id} type="button" onClick={() => irA(otro)} className="flex min-h-12 w-full items-center gap-2 border-b border-metal/40 text-left">

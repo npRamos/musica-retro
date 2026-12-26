@@ -156,6 +156,12 @@ export const IconoBorrar = (p) => (
   </Icono>
 )
 
+export const IconoRegalo = (p) => (
+  <Icono {...p}>
+    <path d="M4 8.5h16v3.5H4zM5.5 12v8h13v-8M12 8.5V20M12 8.5C9.5 8.5 7.5 7.5 7.5 5.8S10.8 3.8 12 8.5c1.2-4.7 4.5-4.4 4.5-2.7S14.5 8.5 12 8.5" />
+  </Icono>
+)
+
 export const IconoCamara = (p) => (
   <Icono {...p}>
     <path d="M3.5 8h4l1.8-2.5h5.4L16.5 8h4v11h-17z" />

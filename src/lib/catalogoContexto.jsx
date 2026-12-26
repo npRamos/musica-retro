@@ -87,7 +87,7 @@ export function CatalogoProvider({ sesion, children }) {
           supabase
             .from('discos')
             .select(
-              'id, banda_id, titulo, titulo_norm, formato, copias, fecha_carga, spotify_url, tapa_path, contratapa_path, color, anio, temas, mb_estado, mb_release_group, mb_release, estado, observacion',
+              'id, banda_id, titulo, titulo_norm, formato, copias, fecha_carga, spotify_url, tapa_path, contratapa_path, color, anio, temas, mb_estado, mb_release_group, mb_release, estado, observacion, origen, regalo_de',
             ),
           supabase.from('deseados').select('id, banda_id, titulo, titulo_norm, formato, anio, mb_release_group, creado_en'),
           supabase.rpc('es_miembro'),
@@ -169,8 +169,9 @@ export function CatalogoProvider({ sesion, children }) {
     if (anterior) await borrarImagenes([anterior]).catch(() => {})
   }
 
+  // fecha_carga: solo si se eligió otra (undefined = la del momento). origen: { origen, regalo_de }.
   // datos: año y datos de MusicBrainz (p_datos). bandaTalCual: el nombre viene de MusicBrainz y no se formatea.
-  const agregarDisco = async ({ banda, titulo, formato, copias, imagen, contratapa, datos = null, bandaTalCual = false, estado = [], observacion = null }) => {
+  const agregarDisco = async ({ banda, titulo, formato, copias, imagen, contratapa, datos = null, bandaTalCual = false, estado = [], observacion = null, fecha_carga, origen = {} }) => {
     const resultado = await rpc('agregar_disco', {
       p_banda: bandaTalCual ? banda.trim() : formatearTitulo(banda),
       p_titulo: formatearTitulo(titulo),
@@ -180,11 +181,12 @@ export function CatalogoProvider({ sesion, children }) {
     })
     if (resultado.estado === 'creado' && imagen) await ponerImagen(resultado.disco, 'tapa_path', imagen)
     if (resultado.estado === 'creado' && contratapa) await ponerImagen(resultado.disco, 'contratapa_path', contratapa)
-    // Si esto falla, el disco ya está creado: se recarga igual, y el estado se completa editándolo.
-    const conEstado = resultado.estado === 'creado' && (estado.length > 0 || observacion)
-    const errEstado = conEstado ? (await supabase.from('discos').update({ estado, observacion }).eq('id', resultado.disco.id)).error : null
+    // Si esto falla, el disco ya está creado: se recarga igual, y estos datos se completan editándolo.
+    const extras = { ...(estado.length > 0 && { estado }), ...(observacion && { observacion }), ...(fecha_carga && { fecha_carga }), ...(origen.origen && origen) }
+    const conExtras = resultado.estado === 'creado' && Object.keys(extras).length > 0
+    const errExtras = conExtras ? (await supabase.from('discos').update(extras).eq('id', resultado.disco.id)).error : null
     if (resultado.estado === 'creado') await sincronizar()
-    if (errEstado) throw errEstado
+    if (errExtras) throw errExtras
     buscarLogoSiFalta(resultado.banda, resultado.banda?.mbid)
     buscarGenerosSiFalta(resultado.banda, resultado.banda?.mbid)
     traerDatosSiFalta(resultado.banda, resultado.banda?.mbid)
@@ -225,11 +227,11 @@ export function CatalogoProvider({ sesion, children }) {
 
   // Devuelve { estado: 'ok' } o { estado: 'conflicto', existente } si choca con otro disco.
   // fecha_carga: solo si cambió (undefined = no se toca).
-  const actualizarDisco = async (disco, { banda, titulo, formato, copias, anio = null, fecha_carga, spotify_url, imagen, contratapa, estado = [], observacion = null }) => {
+  const actualizarDisco = async (disco, { banda, titulo, formato, copias, anio = null, fecha_carga, spotify_url, imagen, contratapa, estado = [], observacion = null, origen = {} }) => {
     const bandaDestino = await bandaPorNombre(banda)
     const { error: err } = await supabase
       .from('discos')
-      .update({ banda_id: bandaDestino.id, titulo: titulo.trim(), formato, copias, anio, spotify_url: spotify_url || null, estado, observacion, ...(fecha_carga && { fecha_carga }) })
+      .update({ banda_id: bandaDestino.id, titulo: titulo.trim(), formato, copias, anio, spotify_url: spotify_url || null, estado, observacion, ...origen, ...(fecha_carga && { fecha_carga }) })
       .eq('id', disco.id)
     if (err?.code === '23505') {
       const existente = datos.discos.find(
@@ -442,7 +444,9 @@ export function CatalogoProvider({ sesion, children }) {
 
   const importar = async (items, duplicados) => {
     const resumen = await rpc('importar_discos', {
-      p_items: items.map(({ banda, titulo, formato, copias, anio, fecha_carga, spotify_url, estado_disco, observacion }) => ({ banda, titulo, formato, copias, anio, fecha_carga, spotify_url, estado: estado_disco, observacion })),
+      p_items: items.map(({ banda, titulo, formato, copias, anio, fecha_carga, spotify_url, estado_disco, observacion, origen, regalo_de }) => ({
+        banda, titulo, formato, copias, anio, fecha_carga, spotify_url, estado: estado_disco, observacion, origen, regalo_de,
+      })),
       p_duplicados: duplicados,
     })
     await sincronizar()

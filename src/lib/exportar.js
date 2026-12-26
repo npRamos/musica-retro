@@ -1,6 +1,7 @@
 import { fechaLocal, limpiarLinkSpotify, ordenarDiscos } from './catalogo.js'
 import { estadoDe, textoEstado } from './estado.js'
 import { FORMATOS, formatosConDiscos, nombre, singular } from './formatos.js'
+import { ORIGENES } from './origen.js'
 import { normalizar } from './texto.js'
 
 // Planilla CSV (para Excel en español y Google Sheets) y texto para copiar o mandar por WhatsApp.
@@ -16,7 +17,7 @@ const deAlcance = (discos, alcance) => (alcance === 'todo' ? discos : discos.fil
 const ordenados = (discos, bandasPorId) => ordenarDiscos(discos, 'az', bandasPorId)
 
 // ─── CSV ────────────────────────────────────────────────────────────────
-export const COLUMNAS = ['Banda', 'Disco', 'Formato', 'Copias', 'Año', 'Cargado', 'Spotify', 'Estado', 'Observación']
+export const COLUMNAS = ['Banda', 'Disco', 'Formato', 'Copias', 'Año', 'Cargado', 'Spotify', 'Estado', 'Observación', 'Origen', 'Regalo de']
 
 // RFC 4180: entre comillas si tiene ; comillas o salto de línea, con las comillas duplicadas.
 export function celdaCsv(valor) {
@@ -41,6 +42,8 @@ export function generarCsv(discos, bandasPorId, alcance = 'todo') {
     limpiarLinkSpotify(d.spotify_url) ?? '',
     textoEstado(estadoDe(d)),
     d.observacion ?? '',
+    ORIGENES[d.origen] ?? '',
+    d.regalo_de ?? '',
   ])
   return `﻿${[COLUMNAS, ...filas].map((fila) => fila.map(celdaCsv).join(';')).join('\r\n')}\r\n`
 }
