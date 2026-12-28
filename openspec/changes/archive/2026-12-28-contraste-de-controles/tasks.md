@@ -16,3 +16,5 @@
 - [ ] 3.3 Mirar en el celular, en el tema oscuro, un formulario y los filtros.
 
 Issues de la rama: #32 · base: `main`
+
+Revisado hasta: `f6ff556b35c508a3adedb7772cfbbfe6d70a2e66`
