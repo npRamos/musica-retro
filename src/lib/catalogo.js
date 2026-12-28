@@ -1,6 +1,6 @@
 import { ORDEN, PESTANAS, formatosDePestana, ordenFormato, pestanaDe } from './formatos.js'
 import { mismoGenero } from './generos.js'
-import { normalizar } from './texto.js'
+import { coincidencia, normalizar } from './texto.js'
 
 export const ORDENES = { az: 'A → Z', za: 'Z → A', reciente: 'Última compra', genero: 'Género' }
 // Dentro de una banda se suma la discografía por año (el orden por defecto ahí); por género no, porque es uno solo.
@@ -200,16 +200,15 @@ export function filtrarPorGenero(elementos, bandaDe, elegidos) {
 
 export const filtrarSecciones = (secciones, elegidos) => (elegidos.length ? secciones.filter((s) => generoElegido(s.genero, elegidos)) : secciones)
 
-// Discos que coinciden por título o banda en la pestaña activa y, por cada otra pestaña con coincidencias (en el orden
+// Discos que coinciden por título y banda en la pestaña activa y, por cada otra pestaña con coincidencias (en el orden
 // de las pestañas), cuántas hay y de qué formatos: [{ pestana, cantidad, formatos }].
 export function buscar(discos, bandasPorId, texto, pestana) {
-  const q = normalizar(texto)
-  if (!q) return { enPestana: [], otras: [] }
-  const coincide = (d) => normalizar(d.titulo).includes(q) || normalizar(bandasPorId.get(d.banda_id)?.nombre ?? '').includes(q)
+  const coincide = coincidencia(texto)
+  if (!coincide) return { enPestana: [], otras: [] }
   const enPestana = []
   const otras = new Map()
   for (const d of discos) {
-    if (!coincide(d)) continue
+    if (!coincide(d.titulo, bandasPorId.get(d.banda_id)?.nombre)) continue
     const suya = pestanaDe(d.formato)
     if (suya === pestana) enPestana.push(d)
     else if (suya) {
