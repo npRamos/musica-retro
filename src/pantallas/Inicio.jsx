@@ -4,6 +4,7 @@ import Estante from '../componentes/Estante.jsx'
 import { ChipsGeneros } from '../componentes/Generos.jsx'
 import Guia from '../componentes/Guia.jsx'
 import Indice from '../componentes/Indice.jsx'
+import { Esqueleto, FallaDeCarga } from '../componentes/PrimeraCarga.jsx'
 import { IconoAjustes, IconoDado, IconoMas, IconoPantallaCompleta, IconoSalirPantallaCompleta, IconoSiguiente } from '../componentes/Iconos.jsx'
 import { FilaDeseado, Grilla, Lista, TarjetaBanda, TarjetaDisco } from '../componentes/Tarjetas.jsx'
 import {
@@ -43,7 +44,7 @@ const ALTO_CHIPS = 69 // la fila de chips: botón de 44 px, márgenes y borde
 
 // pestana: la de la ruta o la recordada. Si ya no se muestra (Otros sin discos), se abre la de por defecto.
 export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }) {
-  const { bandas, discos, deseados, bandasPorId, online, actualizadoEn } = useCatalogo()
+  const { bandas, discos, deseados, bandasPorId, online, actualizadoEn, carga } = useCatalogo()
   const [prefs, cambiar] = usePreferencias()
   const [eligiendoOrden, setEligiendoOrden] = useState(false)
   const encabezado = useRef(null)
@@ -180,14 +181,16 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
   const Contenedor = vista === 'lista' ? Lista : Grilla
   // La barra cuenta lo que se ve: resultados, discos sueltos o bandas, con el filtro de géneros aplicado.
   // En el estante, discos, aunque se muestre por banda o por género.
-  const cantidad = buscando
+  const cantidad = carga === 'cargando'
+    ? 'Cargando'
+    : buscando
     ? contar(resultados.enPestana.length, 'resultado', 'resultados')
     : enEstante
       ? contar(discosEnEstante(secuencia), 'disco', 'discos')
       : sonDiscos && sueltos.length > 0
       ? contar(visibles.length, 'disco', 'discos')
       : contar(sonDiscos ? items.length : visibles.length, 'banda', 'bandas')
-  const hayLista = buscando || items.length > 0
+  const hayLista = carga === 'cargando' || (carga === 'listo' && (buscando || items.length > 0))
   const tarjetaBanda = (item, marca) => (
     <TarjetaBanda
       key={item.banda.id}
@@ -246,7 +249,8 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
                   p === pestana ? 'border-b-[3px] border-acento text-texto' : 'border-b-[3px] border-transparent text-suave'
                 }`}
               >
-                {PESTANAS[p].nombre} <span className="font-medium opacity-70">{cuenta[p]}</span>
+                {/* El lugar de la cantidad está reservado: al llegar los datos, nada se corre. */}
+                {PESTANAS[p].nombre} <span className="inline-block min-w-[3ch] text-left font-medium opacity-70">{carga === 'listo' ? cuenta[p] : ''}</span>
               </button>
             ))}
           </nav>
@@ -273,7 +277,7 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
         </div>
       )}
 
-      {!online && !inmersivo && (
+      {!online && !inmersivo && carga === 'listo' && (
         <p role="status" className="border-b border-metal/50 px-4 py-2 text-center text-sm text-suave">
           Sin conexión · datos del {actualizadoEn ? new Date(actualizadoEn).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
         </p>
@@ -297,7 +301,11 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
           />
         )}
         {chips.length > 0 && !inmersivo && <ChipsGeneros chips={chips} elegidos={elegidos} onAlternar={alternarGenero} />}
-        {buscando ? (
+        {carga === 'cargando' ? (
+          <Esqueleto vista={vista} />
+        ) : carga === 'fallo' ? (
+          <FallaDeCarga />
+        ) : buscando ? (
           <>
             {/* Un aviso por cada otra pestaña con coincidencias, que lleva a esa pestaña con la misma búsqueda. */}
             {resultados.otras.map((otra, i) => (

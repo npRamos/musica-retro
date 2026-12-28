@@ -38,11 +38,72 @@ function aplicarPendiente() {
   pendiente = null
 }
 
+// ─── Salir con cambios sin guardar ───
+// Un formulario con cambios pone una guardia: cualquier salida la consulta antes de cambiar de pantalla.
+// { alSalir, pila, ruta }, con la entrada del formulario. preguntando: la pregunta está abierta. restaurando: se está
+// volviendo a la entrada del formulario después de un atrás del celular.
+let guardia = null
+let preguntando = false
+let restaurando = false
+
+export function quitarGuardia() {
+  guardia = null
+  preguntando = false
+}
+
+// alSalir(continuar): pregunta; continuar repite la salida, ya sin guardia. Devuelve cómo sacarla.
+export function ponerGuardia(alSalir) {
+  const propia = { alSalir, pila: pilaActual(), ruta: rutaActual() }
+  guardia = propia
+  preguntando = false
+  return () => {
+    if (guardia === propia) quitarGuardia()
+  }
+}
+
+// La persona eligió quedarse: la próxima salida vuelve a preguntar.
+export const seguirEnElFormulario = () => {
+  preguntando = false
+}
+
+// Si hay una guardia, le pasa la salida y devuelve true.
+function frenar(continuar) {
+  if (!guardia) return false
+  preguntando = true
+  guardia.alSalir(() => {
+    quitarGuardia()
+    continuar()
+  })
+  return true
+}
+
+// Cuánto hay que moverse para volver a la entrada del formulario desde la que llegó: positivo si se retrocedió.
+// llegada: { pila, ruta }. Sin pila es la primera entrada de la app, o una dirección escrita a mano, que quedó delante.
+export function pasosDeRegreso({ pila, ruta }, llegada) {
+  if (llegada.pila) return pila.length - llegada.pila.length
+  if (llegada.ruta === ruta) return 0
+  return llegada.ruta === pila[0] ? pila.length : -1
+}
+
 export function useRuta() {
   const [ruta, setRuta] = useState(leerRuta)
   useEffect(() => {
-    const actualizar = () => setRuta(leerRuta())
+    // Al moverse por el historial llegan popstate y hashchange: mientras se vuelve al formulario, ninguno cuenta.
+    const actualizar = () => !restaurando && setRuta(leerRuta())
     const alVolver = () => {
+      if (restaurando) {
+        restaurando = false
+        return
+      }
+      // Con la pregunta ya abierta, otro atrás sale (en los navegadores donde atrás no cierra las capas).
+      if (preguntando) quitarGuardia()
+      const n = guardia ? pasosDeRegreso(guardia, { pila: history.state?.pila, ruta: rutaActual() }) : 0
+      if (n !== 0) {
+        restaurando = true
+        history.go(n)
+        frenar(() => history.go(-n))
+        return
+      }
       aplicarPendiente()
       actualizar()
     }
@@ -58,7 +119,9 @@ export function useRuta() {
 
 // Bajar o saltar a otra pantalla: agrega una entrada (o reemplaza la actual, conservando lo que tiene detrás).
 export function navegar(destino, { reemplazar = false } = {}) {
+  if (frenar(() => navegar(destino, { reemplazar }))) return
   pendiente = null
+  restaurando = false
   if (reemplazar) history.replaceState({ app: true, pila: pilaActual() }, '', url(destino))
   else history.pushState({ app: true, pila: [...pilaActual(), rutaActual()] }, '', url(destino))
   dispatchEvent(new HashChangeEvent('hashchange'))
@@ -77,6 +140,7 @@ export function reemplazoAlSubir(llegada, destino) {
 // Subir en la jerarquía: retrocede hasta la entrada del destino si está detrás; si no, reemplaza la actual.
 // Con `en`, la entrada a la que se retrocede es otra pantalla (por ejemplo, la banda que se unió) y se cambia por el destino.
 export function subir(destino, { en = destino } = {}) {
+  if (frenar(() => subir(destino, { en }))) return
   const clave = claveDe(en)
   const pila = pilaActual()
   const pasos = pasosHasta(pila, clave)
@@ -88,6 +152,7 @@ export function subir(destino, { en = destino } = {}) {
 
 // Flecha ← del encabezado: lo mismo que el atrás del celular; sin nada de la app detrás, va a la pantalla padre.
 export function volver(alternativa) {
+  if (frenar(() => volver(alternativa))) return
   if (pilaActual().length > 0) history.back()
   else navegar(alternativa, { reemplazar: true })
 }

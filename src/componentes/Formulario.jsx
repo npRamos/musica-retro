@@ -6,7 +6,7 @@ import { musicbrainz } from '../lib/musicbrainz.js'
 import { normalizar } from '../lib/texto.js'
 import { OCUPADO, useConsultaMb } from '../lib/useConsultaMb.js'
 import { IconoCamara, IconoGaleria } from './Iconos.jsx'
-import { Boton, Hoja } from './ui.jsx'
+import { Boton, Hoja, MensajeCampo, marcaDeError } from './ui.jsx'
 
 const ESTILO_INPUT =
   'mt-1 block min-h-11 w-full border-0 border-b border-metal bg-transparent px-0 text-lg outline-none focus:border-acento focus-visible:outline-none'
@@ -106,8 +106,9 @@ export function CampoBanda({ valor, onChange, onElegirMb, enlazada = false, conM
         onFocus={() => setAbierto(true)}
         onBlur={() => setTimeout(cerrar, 150)}
         className={ESTILO_INPUT}
+        {...marcaDeError(error, `${id}-error`)}
       />
-      {error ? <p className="mt-1 text-sm text-acento-texto">{error}</p> : ayuda && <p className="mt-1 text-sm font-light text-suave">{ayuda}</p>}
+      <MensajeCampo id={`${id}-error`} error={error} ayuda={ayuda} />
       {hayLista && (
         <Desplegable id={`${id}-lista`}>
           {sugerencias.length > 0 && buscarMb && <Grupo>En tu catálogo</Grupo>}
@@ -207,8 +208,9 @@ export function CampoDisco({ valor, onChange, onElegir, banda, artista, conMusic
         onFocus={() => setAbierto(true)}
         onBlur={() => setTimeout(cerrar, 150)}
         className={ESTILO_INPUT}
+        {...marcaDeError(error, `${id}-error`)}
       />
-      {error && <p className="mt-1 text-sm text-acento-texto">{error}</p>}
+      <MensajeCampo id={`${id}-error`} error={error} />
       {hayLista && (
         <Desplegable id={`${id}-lista`}>
           {grupos.map((g) => (

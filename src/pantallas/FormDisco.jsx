@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { EditorEstado } from '../componentes/Estado.jsx'
 import { CampoBanda, CampoDisco, Copias, HojaEdiciones, SelectorImagen } from '../componentes/Formulario.jsx'
 import { IconoFormato, IconoRegalo } from '../componentes/Iconos.jsx'
 import { Imagen } from '../componentes/Portadas.jsx'
+import { useSalirSinGuardar } from '../componentes/SalirSinGuardar.jsx'
 import { TemasPlegables } from '../componentes/Temas.jsx'
 import { Boton, Campo, Dialogo, Encabezado, Segmentado } from '../componentes/ui.jsx'
+import { hayCambios, imagenAMano } from '../lib/cambios.js'
 import { fechaLocal, leerAnio, limpiarLinkSpotify, mediodiaLocal } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { coincideFormato, describirEdicion, elegirEdicion } from '../lib/discografia.js'
@@ -14,6 +17,7 @@ import { ORDEN, etiquetaDe, formatosEnTexto, singular } from '../lib/formatos.js
 import { OPCIONES_CONTRATAPA, imagenesDeMusicbrainz } from '../lib/imagen.js'
 import { datosParaGuardar, musicbrainz } from '../lib/musicbrainz.js'
 import { LARGO_REGALO_DE, ORIGENES, datosDeOrigen } from '../lib/origen.js'
+import { irAlPrimerError } from '../lib/primerError.js'
 import { navegar, subir } from '../lib/router.js'
 import { formatearTitulo, normalizar } from '../lib/texto.js'
 import { OCUPADO, useConsultaMb } from '../lib/useConsultaMb.js'
@@ -107,6 +111,33 @@ export default function FormDisco({ disco, inicial = {} }) {
     poner(si ? imagenesMb.datos[cara] : undefined)
   }
 
+  // Lo que la persona puede tocar. Las imágenes que completa MusicBrainz no cuentan; marcar que reemplacen, sí.
+  const actual = {
+    banda,
+    titulo,
+    formato,
+    copias,
+    anio: anioTexto,
+    spotify,
+    fecha,
+    origen,
+    regaloDe: origen === 'regalo' ? regaloDe : '',
+    estado,
+    observacion,
+    disco: discoMb?.id ?? null,
+    edicion: edicionManual,
+    tapa: imagenAMano(propias.tapa, imagen, imagenesMb.datos?.tapa),
+    contratapa: imagenAMano(propias.contratapa, contratapa, imagenesMb.datos?.contratapa),
+    reemplazarTapa: reemplazar.tapa,
+    reemplazarContratapa: reemplazar.contratapa,
+  }
+  const [alAbrir] = useState(actual)
+  const { pregunta, soltar } = useSalirSinGuardar(hayCambios(alAbrir, actual), () => {
+    setEligiendoEdicion(false)
+    setDuplicado(null)
+    setConflicto(null)
+  })
+
   const elegirDisco = (d) => {
     setEdicionManual(null)
     setDiscoMb(d)
@@ -156,13 +187,14 @@ export default function FormDisco({ disco, inicial = {} }) {
     if (spotify.trim() && !limpiarLinkSpotify(spotify)) e.spotify = 'Tiene que ser el link de un álbum o una playlist de open.spotify.com'
     if (!fecha) e.fecha = 'Elegí una fecha'
     else if (fecha > hoy) e.fecha = 'La fecha no puede ser futura'
-    setErrores(e)
+    // Se dibujan ya: el foco va al primero en cada intento, también si el error es el mismo.
+    flushSync(() => setErrores(e))
     return Object.keys(e).length === 0
   }
 
   const guardar = async (ev) => {
     ev.preventDefault()
-    if (!validar()) return
+    if (!validar()) return irAlPrimerError(ev.currentTarget)
     const fecha_carga = fecha !== fechaInicial ? mediodiaLocal(fecha) : undefined
     setGuardando(true)
     setErrorGeneral(null)
@@ -185,7 +217,10 @@ export default function FormDisco({ disco, inicial = {} }) {
           origen: datosDeOrigen(origen, regaloDe),
         })
         if (r.estado === 'conflicto') setConflicto(r.existente)
-        else subir(`disco/${disco.id}`)
+        else {
+          soltar()
+          subir(`disco/${disco.id}`)
+        }
       } else {
         const r = await catalogo.agregarDisco({
           banda,
@@ -204,6 +239,7 @@ export default function FormDisco({ disco, inicial = {} }) {
         if (r.estado === 'duplicado') setDuplicado(r.disco)
         else {
           await resolverDeseado()
+          soltar()
           navegar(`disco/${r.disco.id}`, { reemplazar: true })
         }
       }
@@ -222,6 +258,7 @@ export default function FormDisco({ disco, inicial = {} }) {
     try {
       await catalogo.sumarCopia(duplicado, copias, imagen ?? undefined, contratapa ?? undefined, datosMb())
       await resolverDeseado()
+      soltar()
       navegar(`disco/${duplicado.id}`, { reemplazar: true })
     } catch (e) {
       setErrorGeneral(mensajeError(e, 'sumar la copia'))
@@ -248,10 +285,7 @@ export default function FormDisco({ disco, inicial = {} }) {
           error={errores.banda}
           autoFocus={!editando && !inicial.banda}
         />
-        <div>
-          <Segmentado etiqueta="Formato" opciones={OPCIONES_FORMATO} valor={formato} onChange={cambiarFormato} />
-          {errores.formato && <p className="mt-1 text-sm text-acento-texto">{errores.formato}</p>}
-        </div>
+        <Segmentado etiqueta="Formato" opciones={OPCIONES_FORMATO} valor={formato} onChange={cambiarFormato} error={errores.formato} />
         {online ? (
           <CampoDisco
             valor={titulo}
@@ -355,7 +389,7 @@ export default function FormDisco({ disco, inicial = {} }) {
             ayuda="Si lo dejás vacío, se busca por banda y título."
           />
         )}
-        <details className="border-y border-metal/40" open={Boolean(errores.fecha) || conEstadoInicial}>
+        <details className="border-y border-metal/40" open={conEstadoInicial}>
           <summary className="etiqueta flex min-h-12 cursor-pointer items-center text-sm">Más datos</summary>
           <div className="space-y-5 pb-4">
             <EditorEstado formato={formato} estado={estado} onEstado={setEstado} observacion={observacion} onObservacion={setObservacion} />
@@ -429,6 +463,8 @@ export default function FormDisco({ disco, inicial = {} }) {
           Con esa banda, título y formato ya hay otro disco. Si es el mismo, sumale copias allí y borrá este.
         </Dialogo>
       )}
+
+      {pregunta}
     </>
   )
 }

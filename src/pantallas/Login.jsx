@@ -1,13 +1,7 @@
 import { useState } from 'react'
+import { mensajeIngreso } from '../lib/ingreso.js'
 import { supabase } from '../lib/supabase.js'
 import { Boton, Campo } from '../componentes/ui.jsx'
-
-// El límite de 60 s por dirección trae los segundos en el mensaje; el otro es por hora.
-function mensajeLimite(err) {
-  const segundos = err.message?.match(/after (\d+) seconds?/)?.[1]
-  if (segundos) return `Esperá ${segundos} segundos antes de pedir otro mail.`
-  return 'El servicio de mail permite pocos envíos por hora. Probá más tarde o entrá con contraseña.'
-}
 
 export default function Login() {
   const [paso, setPaso] = useState('clave')
@@ -28,10 +22,7 @@ export default function Login() {
     setError(null)
     const { error: err } = await supabase.auth.signInWithPassword({ email: mail.trim(), password: clave })
     setEnviando(false)
-    if (!err) return
-    if (err.code === 'email_not_confirmed') setError('La cuenta todavía no está confirmada.')
-    else if (err.status === 429) setError('Demasiados intentos seguidos. Esperá unos minutos.')
-    else setError('Mail o contraseña incorrectos.')
+    if (err) setError(mensajeIngreso(err, 'clave'))
   }
 
   const pedirRecuperacion = async (e) => {
@@ -40,7 +31,7 @@ export default function Login() {
     setError(null)
     const { error: err } = await supabase.auth.resetPasswordForEmail(mail.trim(), { redirectTo: location.origin + location.pathname })
     setEnviando(false)
-    if (err) setError(err.status === 429 ? mensajeLimite(err) : 'No se pudo enviar el link. Probá de nuevo.')
+    if (err) setError(mensajeIngreso(err, 'olvide'))
     else setPaso('olvide-enviado')
   }
 
@@ -53,7 +44,7 @@ export default function Login() {
       options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname },
     })
     setEnviando(false)
-    if (err) setError(err.status === 429 ? mensajeLimite(err) : 'No se pudo enviar el acceso. Revisá el mail.')
+    if (err) setError(mensajeIngreso(err, 'mail'))
     else setPaso('codigo')
   }
 
@@ -63,7 +54,7 @@ export default function Login() {
     setError(null)
     const { error: err } = await supabase.auth.verifyOtp({ email: mail.trim(), token: codigo.trim(), type: 'email' })
     setEnviando(false)
-    if (err) setError('El código no es válido o venció. Pedí un mail nuevo.')
+    if (err) setError(mensajeIngreso(err, 'codigo'))
   }
 
   const campoMail = (
@@ -79,7 +70,7 @@ export default function Login() {
         <form onSubmit={entrarConClave} className="mt-12 space-y-6">
           {campoMail}
           <Campo etiqueta="Contraseña" type="password" autoComplete="current-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
-          {error && <p className="text-sm text-acento-texto">{error}</p>}
+          {error && <p role="alert" className="text-sm text-acento-texto">{error}</p>}
           <Boton type="submit" className="w-full" disabled={enviando || !mail.trim() || !clave}>
             {enviando ? 'Entrando…' : 'Entrar'}
           </Boton>
@@ -98,7 +89,7 @@ export default function Login() {
         <form onSubmit={pedirRecuperacion} className="mt-12 space-y-6">
           <p className="font-light text-suave">Te mandamos un link por mail. Abrilo en este dispositivo y elegí una contraseña nueva.</p>
           {campoMail}
-          {error && <p className="text-sm text-acento-texto">{error}</p>}
+          {error && <p role="alert" className="text-sm text-acento-texto">{error}</p>}
           <Boton type="submit" className="w-full" disabled={enviando || !mail.trim()}>
             {enviando ? 'Enviando…' : 'Mandame el link'}
           </Boton>
@@ -122,7 +113,7 @@ export default function Login() {
       {paso === 'mail' && (
         <form onSubmit={pedirLink} className="mt-12 space-y-6">
           {campoMail}
-          {error && <p className="text-sm text-acento-texto">{error}</p>}
+          {error && <p role="alert" className="text-sm text-acento-texto">{error}</p>}
           <Boton type="submit" className="w-full" disabled={enviando || !mail.trim()}>
             {enviando ? 'Enviando…' : 'Mandame el acceso'}
           </Boton>
@@ -147,7 +138,7 @@ export default function Login() {
             value={codigo}
             onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
           />
-          {error && <p className="text-sm text-acento-texto">{error}</p>}
+          {error && <p role="alert" className="text-sm text-acento-texto">{error}</p>}
           <Boton type="submit" className="w-full" disabled={enviando || codigo.length < 6}>
             {enviando ? 'Entrando…' : 'Entrar con el código'}
           </Boton>
