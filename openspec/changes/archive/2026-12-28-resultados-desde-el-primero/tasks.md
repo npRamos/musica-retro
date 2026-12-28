@@ -11,3 +11,5 @@
 - [ ] 2.3 Probar en el celular, con el teclado abierto: buscar con la lista desplazada, volver de un disco y limpiar.
 
 Issues de la rama: #36 · base: `main`
+
+Revisado hasta: `64495c99c955634e0910df10ba9aa54f61161b9e`
