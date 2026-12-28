@@ -1,4 +1,5 @@
 Issues de la rama: #31 · base: `main`
+Revisado hasta: `23d908c0bf07ef9815596b264132c2f143b050f6`
 
 ## 1. Teclado en las sugerencias
 
