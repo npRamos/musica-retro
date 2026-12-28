@@ -1,8 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { agruparDiscos, describirEdicion, ordenarEdiciones } from '../lib/discografia.js'
 import { singular } from '../lib/formatos.js'
 import { musicbrainz } from '../lib/musicbrainz.js'
+import { useTecladoSugerencias } from '../lib/sugerencias.js'
 import { normalizar } from '../lib/texto.js'
 import { OCUPADO, useConsultaMb } from '../lib/useConsultaMb.js'
 import { IconoCamara, IconoGaleria } from './Iconos.jsx'
@@ -11,36 +12,57 @@ import { Boton, Hoja, MensajeCampo, marcaDeError } from './ui.jsx'
 const ESTILO_INPUT =
   'mt-1 block min-h-11 w-full border-0 border-b border-control bg-transparent px-0 text-lg outline-none focus:border-acento-texto focus-visible:outline-none'
 
-// Lista desplegable bajo un campo. Los botones no roban el foco (mousedown) para que el blur no la cierre antes del clic.
-export function Desplegable({ id, children }) {
+// El id de la opción marcada con el teclado en la lista que la contiene.
+const Marcada = createContext(null)
+
+// Lista desplegable bajo un campo, que conserva el foco. marcada: id de la opción marcada con el teclado, si la hay.
+export function Desplegable({ id, marcada = null, children }) {
   return (
-    <ul id={id} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto border border-control bg-superficie-solida">
-      {children}
-    </ul>
+    <Marcada value={marcada}>
+      <ul
+        id={id}
+        role="listbox"
+        tabIndex={-1}
+        className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto border border-control bg-superficie-solida"
+      >
+        {children}
+      </ul>
+    </Marcada>
   )
 }
 
 export function Grupo({ children }) {
-  return <li className="etiqueta border-b border-metal/40 px-3 pt-3 pb-1 text-xs text-acento-texto">{children}</li>
+  return (
+    <li role="presentation" className="etiqueta border-b border-metal/40 px-3 pt-3 pb-1 text-xs text-acento-texto">
+      {children}
+    </li>
+  )
 }
 
+// Sin botón adentro: Tab sigue al próximo campo. No roba el foco (mousedown), para que el blur no cierre la lista antes del clic.
 export function Opcion({ onClick, children, nueva = false }) {
+  const id = useId()
+  const marcada = useContext(Marcada) === id
   return (
-    <li role="option" aria-selected="false">
-      <button
-        type="button"
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={onClick}
-        className={`flex min-h-12 w-full items-center gap-3 border-b border-metal/40 px-3 text-left ${nueva ? 'text-acento-texto' : ''}`}
-      >
-        {children}
-      </button>
+    <li
+      id={id}
+      role="option"
+      aria-selected={marcada}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClick}
+      className={`flex min-h-12 items-center gap-3 border-b border-metal/40 px-3 text-left select-none ${nueva ? 'text-acento-texto' : ''} ${marcada ? 'outline-2 -outline-offset-2 outline-acento-texto' : ''}`}
+    >
+      {children}
     </li>
   )
 }
 
 export function Aviso({ children }) {
-  return <li className="border-b border-metal/40 px-3 py-3 text-sm font-light text-suave">{children}</li>
+  return (
+    <li role="presentation" className="border-b border-metal/40 px-3 py-3 text-sm font-light text-suave">
+      {children}
+    </li>
+  )
 }
 
 const detalleArtista = (a) => [a.pais, a.desambiguacion].filter(Boolean).join(' · ')
@@ -84,6 +106,7 @@ export function CampoBanda({ valor, onChange, onElegirMb, enlazada = false, conM
 
   const cerrar = () => setAbierto(false)
   const hayLista = abierto && (sugerencias.length > 0 || buscarMb)
+  const { marcada, alApretar } = useTecladoSugerencias({ idLista: `${id}-lista`, abierta: hayLista, valor, abrir: () => setAbierto(true), cerrar })
 
   return (
     <div className="relative">
@@ -99,18 +122,21 @@ export function CampoBanda({ valor, onChange, onElegirMb, enlazada = false, conM
         role="combobox"
         aria-expanded={hayLista}
         aria-controls={`${id}-lista`}
+        aria-autocomplete="list"
+        aria-activedescendant={marcada ?? undefined}
         onChange={(e) => {
           onChange(e.target.value)
           setAbierto(true)
         }}
         onFocus={() => setAbierto(true)}
+        onKeyDown={alApretar}
         onBlur={() => setTimeout(cerrar, 150)}
         className={ESTILO_INPUT}
         {...marcaDeError(error, `${id}-error`)}
       />
       <MensajeCampo id={`${id}-error`} error={error} ayuda={ayuda} />
       {hayLista && (
-        <Desplegable id={`${id}-lista`}>
+        <Desplegable id={`${id}-lista`} marcada={marcada}>
           {sugerencias.length > 0 && buscarMb && <Grupo>En tu catálogo</Grupo>}
           {sugerencias.map((b) => (
             <Opcion
@@ -186,7 +212,8 @@ export function CampoDisco({ valor, onChange, onElegir, banda, artista, conMusic
 
   const cerrar = () => setAbierto(false)
   const conLista = conMusicbrainz && (artista || buscar)
-  const hayLista = abierto && conLista
+  const hayLista = abierto && Boolean(conLista)
+  const { marcada, alApretar } = useTecladoSugerencias({ idLista: `${id}-lista`, abierta: hayLista, valor, abrir: () => setAbierto(true), cerrar })
 
   return (
     <div className="relative">
@@ -201,21 +228,24 @@ export function CampoDisco({ valor, onChange, onElegir, banda, artista, conMusic
         role="combobox"
         aria-expanded={hayLista}
         aria-controls={`${id}-lista`}
+        aria-autocomplete="list"
+        aria-activedescendant={marcada ?? undefined}
         onChange={(e) => {
           onChange(e.target.value)
           setAbierto(true)
         }}
         onFocus={() => setAbierto(true)}
+        onKeyDown={alApretar}
         onBlur={() => setTimeout(cerrar, 150)}
         className={ESTILO_INPUT}
         {...marcaDeError(error, `${id}-error`)}
       />
       <MensajeCampo id={`${id}-error`} error={error} />
       {hayLista && (
-        <Desplegable id={`${id}-lista`}>
+        <Desplegable id={`${id}-lista`} marcada={marcada}>
           {grupos.map((g) => (
-            <li key={g.clave}>
-              <ul>
+            <li key={g.clave} role="presentation">
+              <ul role="group" aria-label={g.titulo}>
                 <Grupo>{g.titulo}</Grupo>
                 {g.discos.map((d) => (
                   <Opcion
