@@ -1,11 +1,15 @@
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { CampoBanda, CampoDisco } from '../componentes/Formulario.jsx'
 import { IconoFormato } from '../componentes/Iconos.jsx'
+import { useSalirSinGuardar } from '../componentes/SalirSinGuardar.jsx'
 import { Boton, Encabezado, Segmentado } from '../componentes/ui.jsx'
+import { hayCambios } from '../lib/cambios.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { motivoParaNoAgregar } from '../lib/deseados.js'
 import { mensajeError } from '../lib/errores.js'
 import { ORDEN, etiquetaDe } from '../lib/formatos.js'
+import { irAlPrimerError } from '../lib/primerError.js'
 import { volver } from '../lib/router.js'
 import { formatearTitulo, normalizar } from '../lib/texto.js'
 
@@ -32,6 +36,10 @@ export default function FormDeseado({ bandaInicial = '' }) {
   const artistaElegido = artistaMb && normalizar(artistaMb.nombre) === normalizar(banda) ? artistaMb : null
   const artista = bandaLocal?.mbid ?? artistaElegido?.id ?? null
 
+  const actual = { banda, titulo, formato, disco: discoMb?.id ?? null }
+  const [alAbrir] = useState(actual)
+  const { pregunta, soltar } = useSalirSinGuardar(hayCambios(alAbrir, actual))
+
   const cambiarBanda = (texto) => {
     setBanda(texto)
     setDiscoMb(null)
@@ -51,8 +59,9 @@ export default function FormDeseado({ bandaInicial = '' }) {
     const e = {}
     if (!banda.trim()) e.banda = 'Falta la banda'
     if (!titulo.trim()) e.titulo = 'Falta el disco'
-    setErrores(e)
-    if (Object.keys(e).length) return
+    // Se dibujan ya: el foco va al primero en cada intento, también si el error es el mismo.
+    flushSync(() => setErrores(e))
+    if (Object.keys(e).length) return irAlPrimerError(ev.currentTarget)
 
     const elegido = formato === CUALQUIERA ? null : formato
     setErrorGeneral(null)
@@ -74,7 +83,10 @@ export default function FormDeseado({ bandaInicial = '' }) {
         mbid: artista ?? discoMb?.artista?.id ?? null,
       })
       if (r.estado === 'repetido') setErrorGeneral(MOTIVOS['ya-esta'])
-      else volver('deseados')
+      else {
+        soltar()
+        volver('deseados')
+      }
     } catch (err) {
       setErrorGeneral(mensajeError(err))
     } finally {
@@ -109,6 +121,8 @@ export default function FormDeseado({ bandaInicial = '' }) {
           {!online ? 'Sin conexión' : guardando ? 'Guardando…' : 'Guardar'}
         </Boton>
       </form>
+
+      {pregunta}
     </>
   )
 }

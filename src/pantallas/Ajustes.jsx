@@ -16,8 +16,11 @@ const ACENTOS = [
 ]
 
 export default function Ajustes({ mail }) {
-  const { bandas, discos, deseados, online, actualizadoEn, sincronizando, sincronizar, cerrarSesion, maximoGeneros, ajusteGenerosLeido, cambiarMaximoGeneros } =
+  const { bandas, discos, deseados, online, actualizadoEn, sincronizando, sincronizar, cerrarSesion, maximoGeneros, ajusteGenerosLeido, cambiarMaximoGeneros, carga } =
     useCatalogo()
+  // Antes de la primera carga no hay cantidades: se guarda su lugar.
+  const conDatos = carga === 'listo'
+  const siHayDatos = (texto) => (conDatos ? texto : '—')
   const pendientes = discos.filter((d) => d.mb_estado === 'pendiente').length
   const sinGeneros = pendientesDeGeneros(bandas, discos).length
   const conEstado = discosConEstado(discos).length
@@ -73,10 +76,13 @@ export default function Ajustes({ mail }) {
           valor={maximoGeneros}
           onChange={cambiarMaximoGeneros}
           deshabilitado={!online || !ajusteGenerosLeido}
-          aviso={!ajusteGenerosLeido ? 'Falta actualizar la base para poder cambiarlo.' : !online ? 'Sin conexión: se cambia con conexión.' : null}
+          aviso={!conDatos ? null : !ajusteGenerosLeido ? 'Falta actualizar la base para poder cambiarlo.' : !online ? 'Sin conexión: se cambia con conexión.' : null}
         />
 
-        <CompartirCatalogo />
+        {/* Sin datos no se puede usar, pero ocupa su lugar: al llegar, la lista de abajo no se corre. */}
+        <div inert={!conDatos} className={conDatos ? '' : 'opacity-60'}>
+          <CompartirCatalogo />
+        </div>
 
         <ul className="border-t border-metal/40">
           <li>
@@ -84,7 +90,7 @@ export default function Ajustes({ mail }) {
               <IconoDeseado />
               <span className="flex-1">
                 Lista de deseados
-                <span className="block text-sm font-light text-suave">{deseados.length ? `${deseados.length} ${deseados.length === 1 ? 'disco' : 'discos'}` : 'Vacía'}</span>
+                <span className="block text-sm font-light text-suave">{siHayDatos(deseados.length ? `${deseados.length} ${deseados.length === 1 ? 'disco' : 'discos'}` : 'Vacía')}</span>
               </span>
               <IconoSiguiente className="size-4 text-suave" />
             </button>
@@ -99,7 +105,7 @@ export default function Ajustes({ mail }) {
               <IconoEstado />
               <span className="flex-1">
                 Discos con estado
-                <span className="block text-sm font-light text-suave">{conEstado ? `${conEstado} ${conEstado === 1 ? 'disco' : 'discos'}` : 'Ninguno'}</span>
+                <span className="block text-sm font-light text-suave">{siHayDatos(conEstado ? `${conEstado} ${conEstado === 1 ? 'disco' : 'discos'}` : 'Ninguno')}</span>
               </span>
               <IconoSiguiente className="size-4 text-suave" />
             </button>
@@ -127,7 +133,7 @@ export default function Ajustes({ mail }) {
               <span className="flex-1">
                 Completar pendientes
                 <span className="block text-sm font-light text-suave">
-                  {pendientes ? `${pendientes} ${pendientes === 1 ? 'disco' : 'discos'} sin datos de MusicBrainz` : 'Todos completos'}
+                  {siHayDatos(pendientes ? `${pendientes} ${pendientes === 1 ? 'disco' : 'discos'} sin datos de MusicBrainz` : 'Todos completos')}
                 </span>
               </span>
               <IconoSiguiente className="size-4 text-suave" />
@@ -144,7 +150,7 @@ export default function Ajustes({ mail }) {
               <span className="flex-1">
                 Completar géneros
                 <span className="block text-sm font-light text-suave">
-                  {sinGeneros ? `${sinGeneros} ${sinGeneros === 1 ? 'banda' : 'bandas'} sin géneros revisados` : 'Todas revisadas'}
+                  {siHayDatos(sinGeneros ? `${sinGeneros} ${sinGeneros === 1 ? 'banda' : 'bandas'} sin géneros revisados` : 'Todas revisadas')}
                 </span>
               </span>
               <IconoSiguiente className="size-4 text-suave" />

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { borrar, borrarImagenesCacheadas, guardar, leer, pedirAlmacenamientoPersistente, precargarImagenes } from './almacen.js'
+import { estadoDeCarga } from './carga.js'
 import { elegirGeneros } from './discografia.js'
 import { esErrorDeRed } from './errores.js'
 import { GENEROS_POR_DEFECTO, generosDelCatalogo, resolverGenero } from './generos.js'
@@ -25,7 +26,7 @@ export function CatalogoProvider({ sesion, children }) {
   const uid = sesion.user.id
   const [datos, setDatos] = useState(() => leer(CLAVE_CACHE) ?? VACIO)
   const [online, setOnline] = useState(navigator.onLine)
-  const [sincronizando, setSincronizando] = useState(false)
+  const [sincronizando, setSincronizando] = useState(true) // al abrir se sincroniza siempre
   const [error, setError] = useState(null)
   const [miembro, setMiembro] = useState(null)
   const enCurso = useRef(null)
@@ -117,7 +118,10 @@ export function CatalogoProvider({ sesion, children }) {
         }
       } catch (e) {
         if (esErrorDeRed(e)) setOnline(false)
-        else setError(e.message)
+        else {
+          setOnline(true) // respondió: hay conexión
+          setError(e.message)
+        }
       } finally {
         setSincronizando(false)
         enCurso.current = null
@@ -475,6 +479,7 @@ export function CatalogoProvider({ sesion, children }) {
     miembro,
     sincronizando,
     error,
+    carga: estadoDeCarga({ actualizadoEn: datos.actualizadoEn, sincronizando, online, error }),
     sincronizar,
     procesarImagen,
     agregarDisco,

@@ -3,6 +3,7 @@ import { CampoBanda, SelectorImagen } from '../componentes/Formulario.jsx'
 import { EditorGeneros } from '../componentes/Generos.jsx'
 import { IconoBorrar, IconoFormato, IconoMas, IconoSiguiente } from '../componentes/Iconos.jsx'
 import { Imagen } from '../componentes/Portadas.jsx'
+import { useSalirSinGuardar } from '../componentes/SalirSinGuardar.jsx'
 import { Boton, BotonCirculo, Campo, Dialogo, Encabezado, Segmentado, Vacio } from '../componentes/ui.jsx'
 import {
   camposCorregidos,
@@ -14,6 +15,7 @@ import {
   listaDePaises,
   mismasCorrecciones,
 } from '../lib/bandaDatos.js'
+import { hayCambios } from '../lib/cambios.js'
 import { ordenarDiscos } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { elegirGeneros } from '../lib/discografia.js'
@@ -46,6 +48,15 @@ export default function EditarBanda({ id }) {
   const [conflicto, setConflicto] = useState(null)
   const suyos = useMemo(() => ordenarDiscos(discos.filter((d) => d.banda_id === id), 'az'), [discos, id])
 
+  // El artista elegido vale mientras el nombre siga siendo el suyo; escribir otra cosa lo suelta.
+  const artistaElegido = artistaMb && normalizar(artistaMb.nombre) === normalizar(nombre) ? artistaMb : null
+  const mbid = artistaElegido?.id ?? banda?.mbid
+
+  const actual = { nombre, imagen, logo, invertirLogo: Boolean(invertirLogo), generos }
+  const [alAbrir] = useState({ ...actual, datosBanda })
+  const conCambios = Boolean(banda) && (hayCambios(alAbrir, actual) || mbid !== banda.mbid || camposCorregidos(datosBanda, alAbrir.datosBanda).size > 0)
+  const { pregunta, soltar } = useSalirSinGuardar(conCambios, () => setConflicto(null))
+
   if (!banda) {
     return (
       <>
@@ -55,13 +66,12 @@ export default function EditarBanda({ id }) {
     )
   }
 
-  // El artista elegido vale mientras el nombre siga siendo el suyo; escribir otra cosa lo suelta.
-  const artistaElegido = artistaMb && normalizar(artistaMb.nombre) === normalizar(nombre) ? artistaMb : null
-  const mbid = artistaElegido?.id ?? banda.mbid
-
   const pestanaDestino = suyos.some((d) => pestanaDe(d.formato) === pestana) ? pestana : (pestanaDe(suyos[0]?.formato) ?? pestana)
   // Vuelve a la banda que se estaba editando; al unir, esa entrada pasa a ser la de la otra banda.
-  const irABanda = (bandaId) => subir(`${slugDePestana(pestanaDestino)}/banda/${bandaId}`, { en: `banda/${id}` })
+  const irABanda = (bandaId) => {
+    soltar()
+    subir(`${slugDePestana(pestanaDestino)}/banda/${bandaId}`, { en: `banda/${id}` })
+  }
 
   // Enlaza al artista elegido y, si sus géneros siguen sin revisar, trae los de MusicBrainz.
   // enlazarBanda devuelve la banda como quedó: así no se pisan un logo o unos géneros recién puestos.
@@ -187,6 +197,8 @@ export default function EditarBanda({ id }) {
           a «{conflicto.nombre}» y los repetidos suman copias.
         </Dialogo>
       )}
+
+      {pregunta}
     </>
   )
 }

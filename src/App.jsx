@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
+import { EsperaDelCatalogo } from './componentes/PrimeraCarga.jsx'
 import { Encabezado, Vacio } from './componentes/ui.jsx'
 import { CatalogoProvider, useCatalogo } from './lib/catalogoContexto.jsx'
 import { pestanaDeSlug } from './lib/formatos.js'
@@ -60,10 +61,26 @@ export default function App() {
   )
 }
 
+// El encabezado de las pantallas que dependen del catálogo, mientras se espera la primera carga. El inicio y Ajustes
+// resuelven la espera ellos; null: no espera.
+function encabezadoDeEspera(primera, segunda, tercera) {
+  if (segunda === 'banda') return { titulo: 'Banda', atras: primera }
+  if (primera === 'banda') return { titulo: 'Editar banda', atras: '' }
+  if (primera === 'disco') return { titulo: { editar: 'Editar disco', completar: 'Completar' }[tercera] ?? 'Detalle', atras: tercera ? `disco/${segunda}` : '' }
+  if (primera === 'completar') return { titulo: 'Pendientes', atras: 'ajustes' }
+  if (primera === 'sorteo') return { titulo: 'Sorteo', atras: '' }
+  if (primera === 'generos') return { titulo: 'Géneros', atras: 'ajustes' }
+  if (primera === 'agregar') return { titulo: 'Agregar disco', atras: '' }
+  if (primera === 'deseados') return { titulo: segunda ? 'Agregar a deseados' : 'Lista de deseados', atras: segunda ? 'deseados' : 'ajustes', display: false }
+  if (primera === 'estados') return { titulo: 'Discos con estado', atras: 'ajustes', display: false }
+  if (primera === 'importar') return { titulo: 'Importar', atras: 'ajustes' }
+  return null
+}
+
 function Rutas({ mail }) {
   const { partes, consulta } = useRuta()
   const [prefs] = usePreferencias()
-  const { discosPorId, error, miembro } = useCatalogo()
+  const { discosPorId, error, miembro, carga } = useCatalogo()
   const [busqueda, setBusqueda] = useState('')
   const [primera, segunda, tercera] = partes
   // La pestaña de la ruta (#/vinilos, #/otros/banda/:id). La preferencia `formato` guarda la última pestaña.
@@ -80,9 +97,18 @@ function Rutas({ mail }) {
     return () => posiciones.set(claveRuta, scrollY)
   }, [claveRuta])
 
+  const espera = carga === 'listo' ? null : encabezadoDeEspera(primera, segunda, tercera)
+
   let pantalla
   if (!primera || (pestanaDeRuta && !segunda)) {
     pantalla = <Inicio pestana={pestanaDeRuta ?? prefs.formato} busqueda={busqueda} setBusqueda={setBusqueda} />
+  } else if (espera) {
+    pantalla = (
+      <>
+        <Encabezado {...espera} />
+        <EsperaDelCatalogo />
+      </>
+    )
   } else if (pestanaDeRuta && segunda === 'banda') {
     pantalla = <Banda key={tercera} id={tercera} pestana={pestanaDeRuta} ver={consulta.get('ver')} />
   } else if (primera === 'banda' && tercera === 'editar') {
@@ -133,7 +159,8 @@ function Rutas({ mail }) {
           Tu cuenta todavía no está habilitada en el catálogo compartido. Hay que sumarla a los miembros en Supabase.
         </p>
       )}
-      {error && (
+      {/* Sin una copia, el motivo lo dice la pantalla. */}
+      {error && carga === 'listo' && (
         <p role="alert" className="border-b border-metal/50 px-4 py-2 text-center text-sm text-acento-texto">
           No se pudo sincronizar: {error}
         </p>

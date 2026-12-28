@@ -129,6 +129,15 @@ export function CampoBuscar({ etiqueta, valor, onChange, className = '' }) {
   )
 }
 
+// Lo que marca un campo con error, también para los lectores de pantalla y para lib/primerError.js.
+export const marcaDeError = (error, idMensaje) => (error ? { 'aria-invalid': true, 'aria-describedby': idMensaje } : {})
+
+// El mensaje de error de un campo o, si no hay, su ayuda.
+export function MensajeCampo({ id, error, ayuda }) {
+  if (error) return <p id={id} className="mt-1 text-sm text-acento-texto">{error}</p>
+  return ayuda ? <p className="mt-1 text-sm font-light text-suave">{ayuda}</p> : null
+}
+
 export function Campo({ etiqueta, ayuda, error, className = '', ...props }) {
   const id = useId()
   return (
@@ -139,9 +148,10 @@ export function Campo({ etiqueta, ayuda, error, className = '', ...props }) {
       <input
         id={id}
         className="mt-1 block min-h-11 w-full border-0 border-b border-metal bg-transparent px-0 text-lg outline-none placeholder:text-suave/60 focus:border-acento focus-visible:outline-none"
+        {...marcaDeError(error, `${id}-error`)}
         {...props}
       />
-      {error ? <p className="mt-1 text-sm text-acento-texto">{error}</p> : ayuda && <p className="mt-1 text-sm font-light text-suave">{ayuda}</p>}
+      <MensajeCampo id={`${id}-error`} error={error} ayuda={ayuda} />
     </div>
   )
 }
@@ -149,9 +159,10 @@ export function Campo({ etiqueta, ayuda, error, className = '', ...props }) {
 // Selector segmentado (formato, tema, acento…)
 // compacto: letra más chica y menos espaciada, para cuatro opciones con palabras largas (Todos · Vinilos · CDs ·
 // Cassettes): en 360 px, "Cassettes 1" llenaba su botón sin margen.
-export function Segmentado({ etiqueta, opciones, valor, onChange, deshabilitado = false, ocultarEtiqueta = false, compacto = false }) {
+export function Segmentado({ etiqueta, opciones, valor, onChange, deshabilitado = false, ocultarEtiqueta = false, compacto = false, error }) {
+  const id = useId()
   return (
-    <fieldset disabled={deshabilitado} className="disabled:opacity-60">
+    <fieldset disabled={deshabilitado} className="disabled:opacity-60" {...marcaDeError(error, `${id}-error`)}>
       <legend className={ocultarEtiqueta ? 'sr-only' : 'etiqueta text-xs text-suave'}>{etiqueta}</legend>
       <div className={`flex border border-metal ${ocultarEtiqueta ? '' : 'mt-2'}`}>
         {opciones.map((o) => (
@@ -171,6 +182,7 @@ export function Segmentado({ etiqueta, opciones, valor, onChange, deshabilitado 
           </button>
         ))}
       </div>
+      <MensajeCampo id={`${id}-error`} error={error} />
     </fieldset>
   )
 }

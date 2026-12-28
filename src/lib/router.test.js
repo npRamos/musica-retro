@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { claveDe, pasosHasta, reemplazoAlSubir } from './router.js'
+import { claveDe, pasosDeRegreso, pasosHasta, reemplazoAlSubir } from './router.js'
 
 describe('claveDe', () => {
   it('trata las pestañas como el inicio', () => {
@@ -59,5 +59,28 @@ describe('reemplazoAlSubir', () => {
   })
   it('las pestañas cambian al formato del destino', () => {
     expect(reemplazoAlSubir('vinilos', 'cd')).toBe('cd')
+  })
+})
+
+describe('pasosDeRegreso', () => {
+  const form = { pila: ['', 'cd/banda/7', 'disco/3'], ruta: 'disco/3/editar' }
+
+  it('un atrás se deshace con un paso adelante; si se retrocedieron varias, con todos', () => {
+    expect(pasosDeRegreso(form, { pila: ['', 'cd/banda/7'], ruta: 'disco/3' })).toBe(1)
+    expect(pasosDeRegreso(form, { pila: [''], ruta: 'cd/banda/7' })).toBe(2)
+  })
+  it('la primera entrada de la app no tiene pila', () => {
+    expect(pasosDeRegreso(form, { pila: undefined, ruta: '' })).toBe(3)
+  })
+  it('hacia adelante, vuelve para atrás', () => {
+    expect(pasosDeRegreso(form, { pila: [...form.pila, form.ruta], ruta: 'disco/3/completar' })).toBe(-1)
+  })
+  it('una dirección escrita a mano queda delante del formulario', () => {
+    expect(pasosDeRegreso(form, { pila: undefined, ruta: 'ajustes' })).toBe(-1)
+    expect(pasosDeRegreso({ pila: [], ruta: 'agregar' }, { pila: undefined, ruta: 'cd' })).toBe(-1)
+  })
+  it('en la misma entrada no hay que moverse', () => {
+    expect(pasosDeRegreso(form, { pila: form.pila, ruta: form.ruta })).toBe(0)
+    expect(pasosDeRegreso({ pila: [], ruta: 'agregar' }, { pila: undefined, ruta: 'agregar' })).toBe(0)
   })
 })
