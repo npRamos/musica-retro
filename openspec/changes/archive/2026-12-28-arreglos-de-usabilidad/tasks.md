@@ -1,4 +1,5 @@
 Issues de la rama: #28 · base: `main`
+Revisado hasta: `a16b6b8b63827a995402aaeb852c0bd67e4e1ccf`
 
 ## 1. Errores a la vista
 

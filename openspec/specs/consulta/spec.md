@@ -381,15 +381,19 @@ El visor de imágenes, los diálogos de confirmación y las hojas de opciones SH
 - **THEN** el sistema vuelve a la pantalla anterior de la app, sin salir de ella
 
 ### Requirement: Navegación jerárquica
-Las pantallas SHALL seguir una jerarquía: inicio → banda → detalle de disco → edición del disco → Completar; inicio → banda → edición de la banda; inicio → sorteo; inicio → Ajustes → sus pantallas. Las acciones que llevan a una pantalla de más arriba (guardar, completar, borrar, unir bandas, tocar el nombre de la banda en el detalle) MUST volver a la entrada de esa pantalla si ya está en el historial, y MUST NOT agregar una entrada nueva. Al volver a la ficha de una banda, la ficha MUST mostrar lo mismo que se había elegido en su selector. Ninguna acción SHALL dejar en el historial una pantalla repetida ni una pantalla de algo que ya no existe. Los saltos laterales (abrir un disco desde el buscador, "Ir al existente", abrir un disco desde la edición de una banda, abrir el disco sorteado, abrir la banda del disco sorteado, ir a "Completar géneros" desde el sorteo) SHALL agregar una entrada, y atrás MUST volver a la pantalla desde donde se saltó. La flecha ← del encabezado MUST llevar al mismo lugar que el botón atrás del celular.
+Las pantallas SHALL seguir una jerarquía: inicio → banda → detalle de disco → edición del disco → Completar; inicio → banda → edición de la banda; inicio → sorteo; inicio → Ajustes → sus pantallas. Las acciones que llevan a una pantalla de más arriba (guardar, completar, borrar, unir bandas, tocar el nombre de la banda en el detalle) MUST volver a la entrada de esa pantalla si ya está en el historial, y MUST NOT agregar una entrada nueva. Al volver a la ficha de una banda, la ficha MUST mostrar lo mismo que se había elegido en su selector. Ninguna acción SHALL dejar en el historial una pantalla repetida ni una pantalla de algo que ya no existe. Los saltos laterales (abrir un disco desde el buscador, "Ir al existente", abrir un disco desde la edición de una banda, abrir el disco sorteado, abrir la banda del disco sorteado, ir a "Completar géneros" desde el sorteo) SHALL agregar una entrada, y atrás MUST volver a la pantalla desde donde se saltó. La flecha ← del encabezado MUST llevar al mismo lugar que el botón atrás del celular. En un formulario con cambios sin guardar, las dos MUST preguntar antes de salir.
 
 #### Scenario: Guardar la edición de un disco
 - **WHEN** la usuaria entra a Soda Stereo, abre "Signos", toca "Editar" y guarda
 - **THEN** el sistema vuelve al detalle de "Signos", y un solo atrás la lleva a la pantalla de Soda Stereo
 
 #### Scenario: Atrás desde la edición de un disco
-- **WHEN** la usuaria usa atrás en la edición de "Signos" sin guardar
+- **WHEN** la usuaria usa atrás en la edición de "Signos" sin haber cambiado nada
 - **THEN** el sistema vuelve al detalle de "Signos"
+
+#### Scenario: Atrás desde una edición con cambios
+- **WHEN** la usuaria cambió el año de "Signos" y usa atrás
+- **THEN** el sistema pregunta antes de salir y, si elige "Salir sin guardar", vuelve al detalle de "Signos", sin pasos intermedios en el historial
 
 #### Scenario: Completar desde la edición
 - **WHEN** la usuaria, desde la edición de "Signos", abre "Completar" y confirma el candidato
@@ -781,4 +785,27 @@ Al escribir o cambiar la búsqueda del inicio, o al pasar a otra pestaña con un
 #### Scenario: Limpiar en otra pestaña
 - **WHEN** la usuaria busca desde "Vinilos", pasa a "CDs" con la misma búsqueda y la limpia
 - **THEN** la lista de CDs se ve desde el principio
+
+### Requirement: Primera carga del catálogo
+Mientras el dispositivo no tenga una copia del catálogo, el sistema MUST NOT indicar que la colección o una lista está vacía, ni que un disco o una banda no existe. Durante la carga, la pantalla principal SHALL mostrar un solo esqueleto con la forma de la vista elegida, y las pestañas SHALL reservar el lugar de sus cantidades para que nada se corra al llegar los datos. Si la carga no se puede completar, el sistema MUST indicar el motivo y ofrecer "Reintentar". Con una copia guardada, MUST mostrarla directamente, sin esqueleto.
+
+#### Scenario: Dispositivo nuevo
+- **WHEN** la usuaria entra por primera vez en un celular y el catálogo tarda en llegar
+- **THEN** ve el esqueleto y después sus discos, sin ver antes "Todavía no hay vinilos"
+
+#### Scenario: Colección vacía
+- **WHEN** termina la primera carga y el catálogo no tiene discos
+- **THEN** ve "Todavía no hay vinilos", con la opción de importar una lista
+
+#### Scenario: Sin conexión en la primera carga
+- **WHEN** no hay copia en el dispositivo ni conexión
+- **THEN** el sistema indica que hace falta conexión para la primera carga y ofrece "Reintentar"
+
+#### Scenario: Entrada directa a un disco
+- **WHEN** la usuaria abre el link de un disco en un dispositivo sin copia
+- **THEN** ve que se está cargando y después el disco, sin ver antes "No encontramos ese disco"
+
+#### Scenario: Con copia guardada
+- **WHEN** la usuaria abre la app en un dispositivo donde ya la usó
+- **THEN** ve la copia guardada de inmediato, sin esqueleto
 
