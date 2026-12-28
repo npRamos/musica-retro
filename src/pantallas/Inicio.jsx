@@ -246,7 +246,7 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
                 aria-current={p === pestana ? 'page' : undefined}
                 onClick={() => irAPestana(p)}
                 className={`etiqueta min-h-12 flex-1 text-sm transition-colors ${
-                  p === pestana ? 'border-b-[3px] border-acento text-texto' : 'border-b-[3px] border-transparent text-suave'
+                  p === pestana ? 'border-b-[3px] border-acento-texto text-texto' : 'border-b-[3px] border-transparent text-suave'
                 }`}
               >
                 {/* El lugar de la cantidad está reservado: al llegar los datos, nada se corre. */}

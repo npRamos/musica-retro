@@ -50,7 +50,7 @@ export default function Ajustes({ mail }) {
                 type="button"
                 aria-pressed={prefs.acento === a.valor}
                 onClick={() => cambiar('acento', a.valor)}
-                className={`flex min-h-14 items-center gap-3 border px-3 text-left ${prefs.acento === a.valor ? 'border-acento' : 'border-metal'}`}
+                className={`flex min-h-14 items-center gap-3 border px-3 text-left ${prefs.acento === a.valor ? 'border-acento-texto' : 'border-control'}`}
               >
                 <span className="size-6 shrink-0 rounded-full" style={{ background: a.muestra }} />
                 <span className="etiqueta text-sm">{a.texto}</span>

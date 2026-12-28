@@ -131,7 +131,7 @@ export default function Indice({ contenido, encabezado, version, extra = 0 }) {
             aria-label={`Ir a ${m.texto}`}
             onClick={() => saltar(m.top)}
             style={{ top: m.y + MANIJA / 2 - 12 }}
-            className={`etiqueta ${tocable} absolute right-2.5 block h-6 min-w-6 max-w-32 truncate rounded-full border border-metal/60 bg-fondo/85 text-center text-[0.7rem] leading-[1.4rem] ${
+            className={`etiqueta ${tocable} absolute right-2.5 block h-6 min-w-6 max-w-32 truncate rounded-full border border-control bg-fondo/85 text-center text-[0.7rem] leading-[1.4rem] ${
               m.texto.length > 1 ? 'px-2' : ''
             } ${
               m.texto === actual?.texto ? 'text-acento-texto' : 'text-suave'

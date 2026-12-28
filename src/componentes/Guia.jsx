@@ -117,7 +117,7 @@ export default function Guia({ estante, marcas, secuencia, className = '' }) {
             onClick={() => ir(m)}
             className={`etiqueta grid h-8 min-w-8 shrink-0 place-items-center rounded-full border text-xs whitespace-nowrap transition-colors ${
               m.marca.length > 1 ? 'px-3' : ''
-            } ${i === actual ? 'border-acento bg-acento text-sobre-acento' : 'border-metal/70 text-suave'}`}
+            } ${i === actual ? 'border-acento-texto bg-acento text-sobre-acento' : 'border-control text-suave'}`}
           >
             {m.marca}
           </button>

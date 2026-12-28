@@ -34,7 +34,7 @@ export function AccionesTexto({ texto }) {
             href={enlaceWhatsapp(texto)}
             target="_blank"
             rel="noopener noreferrer"
-            className="etiqueta inline-flex min-h-11 items-center justify-center gap-2 rounded-[2px] border border-metal px-5 text-sm text-texto active:bg-superficie"
+            className="etiqueta inline-flex min-h-11 items-center justify-center gap-2 rounded-[2px] border border-control px-5 text-sm text-texto active:bg-superficie"
           >
             <IconoMensaje /> WhatsApp
           </a>

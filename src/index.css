@@ -3,7 +3,9 @@
 /* ─── Tokens ─────────────────────────────────────────────────────────────
    Tema oscuro "escenario" por defecto; claro "fanzine" por preferencia del
    sistema o elección manual. El acento (violeta Sabbath / rojo sangre) es
-   independiente del tema. */
+   independiente del tema.
+   Líneas: --control para lo que se escribe, se toca o se elige (3:1 con el fondo), y --acento-texto si está
+   activo o con el foco; --metal para separadores, marcos y etiquetas que no se tocan. */
 :root {
   color-scheme: dark;
   --fondo: #0d0c0f;
@@ -12,6 +14,7 @@
   --texto: #ebe5f0;
   --texto-suave: #9b95a3;
   --metal: #3d3942;
+  --control: #716b7a;
   --violeta: #7a2bd1;
   --violeta-texto: #b88cff;
   --rojo: #c1121f;
@@ -33,6 +36,7 @@
     --texto: #141214;
     --texto-suave: #5a5450;
     --metal: #2a2725;
+    --control: #2a2725;
     --violeta: #5b1a9e;
     --violeta-texto: #5b1a9e;
     --rojo: #a10e19;
@@ -50,6 +54,7 @@
   --texto: #141214;
   --texto-suave: #5a5450;
   --metal: #2a2725;
+  --control: #2a2725;
   --violeta: #5b1a9e;
   --violeta-texto: #5b1a9e;
   --rojo: #a10e19;
@@ -74,6 +79,7 @@
   --color-texto: var(--texto);
   --color-suave: var(--texto-suave);
   --color-metal: var(--metal);
+  --color-control: var(--control);
   --color-acento: var(--acento);
   --color-acento-texto: var(--acento-texto);
   --color-sobre-acento: var(--sobre-acento);

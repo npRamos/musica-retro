@@ -23,7 +23,7 @@ export function ChipAlternable({ activo, onClick, children }) {
       type="button"
       aria-pressed={activo}
       onClick={onClick}
-      className={`etiqueta min-h-11 rounded-full border px-4 text-xs transition-colors ${activo ? 'border-acento text-acento-texto' : 'border-metal/70 text-suave'}`}
+      className={`etiqueta min-h-11 rounded-full border px-4 text-xs transition-colors ${activo ? 'border-acento-texto text-acento-texto' : 'border-control text-suave'}`}
     >
       {children}
     </button>

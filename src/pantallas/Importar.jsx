@@ -90,7 +90,7 @@ export default function Importar() {
               rows={12}
               placeholder={EJEMPLO}
               spellCheck={false}
-              className="mt-2 block w-full resize-y border border-metal bg-superficie p-3 font-mono text-sm leading-relaxed outline-none placeholder:text-suave/50 focus:border-acento"
+              className="mt-2 block w-full resize-y border border-control bg-superficie p-3 font-mono text-sm leading-relaxed outline-none placeholder:text-suave/50 focus:border-acento-texto"
             />
             <p className="mt-2 text-sm font-light text-suave">
               También podés pegar tres columnas copiadas de una planilla, o elegir la planilla que exporta la app (con sus copias, años, fechas y origen).
