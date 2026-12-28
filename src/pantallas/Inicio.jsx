@@ -5,7 +5,7 @@ import { ChipsGeneros } from '../componentes/Generos.jsx'
 import Guia from '../componentes/Guia.jsx'
 import Indice from '../componentes/Indice.jsx'
 import { IconoAjustes, IconoDado, IconoMas, IconoPantallaCompleta, IconoSalirPantallaCompleta, IconoSiguiente } from '../componentes/Iconos.jsx'
-import { Grilla, Lista, TarjetaBanda, TarjetaDisco } from '../componentes/Tarjetas.jsx'
+import { FilaDeseado, Grilla, Lista, TarjetaBanda, TarjetaDisco } from '../componentes/Tarjetas.jsx'
 import {
   AGRUPACIONES,
   ORDENES,
@@ -23,6 +23,7 @@ import {
   seccionesPorOrden,
 } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
+import { buscarDeseados, ordenarDeseados } from '../lib/deseados.js'
 import { discosEnEstante, lomosDeDiscos, marcasDeGuia, secuenciaEstante } from '../lib/estante.js'
 import { PESTANAS, contarPorPestana, formatosDePestana, pestanaVigente, pestanasVisibles, slugDePestana, textoDePestana } from '../lib/formatos.js'
 import { mismoGenero } from '../lib/generos.js'
@@ -39,7 +40,7 @@ const ALTO_CHIPS = 69 // la fila de chips: botón de 44 px, márgenes y borde
 
 // pestana: la de la ruta o la recordada. Si ya no se muestra (Otros sin discos), se abre la de por defecto.
 export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }) {
-  const { bandas, discos, bandasPorId, online, actualizadoEn } = useCatalogo()
+  const { bandas, discos, deseados, bandasPorId, online, actualizadoEn } = useCatalogo()
   const [prefs, cambiar] = usePreferencias()
   const [eligiendoOrden, setEligiendoOrden] = useState(false)
   const encabezado = useRef(null)
@@ -98,6 +99,14 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
     const r = buscar(discos, bandasPorId, busqueda, pestana)
     return { ...r, enPestana: ordenarDiscos(r.enPestana, orden, bandasPorId) }
   }, [discos, bandasPorId, busqueda, pestana, orden])
+  // Los deseados que coinciden, de cualquier formato: se pueden cargar desde acá.
+  const deseadosHallados = useMemo(
+    () => (buscando ? ordenarDeseados(buscarDeseados(deseados, bandasPorId, busqueda), bandasPorId) : []),
+    [buscando, deseados, bandasPorId, busqueda],
+  )
+  const sinDiscos = resultados.enPestana.length === 0 && resultados.otras.length === 0
+  // El alta con lo buscado en el campo elegido: 'banda' o 'titulo'.
+  const agregarBuscado = (campo) => navegar(`agregar?${new URLSearchParams({ [campo]: busqueda.trim(), formato: formatos[0] })}`)
 
   // Estante: lomos y separadores a partir de lo mismo que se lista; al buscar, los resultados sin separadores.
   const secuencia = useMemo(() => {
@@ -285,19 +294,32 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
               <Contenedor>
                 {resultados.enPestana.map((d) => tarjetaDisco(d))}
               </Contenedor>
-            ) : (
-              resultados.otras.length === 0 && (
-                <Vacio titulo="No lo tenés">
-                  <p>Nada coincide con “{busqueda.trim()}” en tu colección.</p>
-                  <Boton
-                    className="mt-5"
-                    disabled={!online}
-                    onClick={() => navegar(`agregar?titulo=${encodeURIComponent(busqueda.trim())}&formato=${formatos[0]}`)}
-                  >
-                    <IconoMas /> Agregarlo
+            ) : null}
+            {deseadosHallados.length > 0 && (
+              <section className="px-4 pt-6">
+                <h2 className="etiqueta text-lg tracking-[0.08em]">{sinDiscos ? 'No lo tenés, pero está en deseados' : 'En deseados'}</h2>
+                <ul>
+                  {deseadosHallados.map((d) => (
+                    <FilaDeseado key={d.id} deseado={d} banda={bandasPorId.get(d.banda_id)} online={online} />
+                  ))}
+                </ul>
+              </section>
+            )}
+            {sinDiscos && (
+              <Vacio titulo={deseadosHallados.length > 0 ? 'Agregar otro disco' : 'No lo tenés'}>
+                {deseadosHallados.length === 0 && <p className="mb-5">Nada coincide con “{busqueda.trim()}” en tu colección.</p>}
+                <p>
+                  {deseadosHallados.length > 0 ? '¿Qué es' : 'Para agregarlo: ¿qué es'} “{busqueda.trim()}”?
+                </p>
+                <div className="mt-3 flex flex-wrap justify-center gap-3">
+                  <Boton variante="secundario" disabled={!online} onClick={() => agregarBuscado('banda')}>
+                    Es la banda
                   </Boton>
-                </Vacio>
-              )
+                  <Boton variante="secundario" disabled={!online} onClick={() => agregarBuscado('titulo')}>
+                    Es el disco
+                  </Boton>
+                </div>
+              </Vacio>
             )}
           </>
         ) : hayEstante ? (
