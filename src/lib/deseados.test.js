@@ -46,6 +46,7 @@ describe('buscarDeseados', () => {
     { id: 1, banda_id: 'soda', titulo: 'Canción Animal' },
     { id: 2, banda_id: 'soda', titulo: 'Signos' },
     { id: 3, banda_id: 'sumo', titulo: 'After Chabón' },
+    { id: 4, banda_id: 'acdc', titulo: 'Powerage' },
   ]
   const ids = (texto) => buscarDeseados(lista, porId, texto).map((d) => d.id)
   it('por título o banda, sin importar tildes, mayúsculas ni espacios', () => {
@@ -53,8 +54,13 @@ describe('buscarDeseados', () => {
     expect(ids('soda')).toEqual([1, 2])
     expect(ids('zzz')).toEqual([])
   })
+  it('por banda y disco juntos, y sin los signos del nombre', () => {
+    expect(ids('soda signos')).toEqual([2])
+    expect(ids('signos soda')).toEqual([2])
+    for (const texto of ['acdc', 'ac dc', 'ac/dc']) expect(ids(texto)).toEqual([4])
+  })
   it('sin texto, todos', () => {
-    expect(ids('  ')).toEqual([1, 2, 3])
+    expect(ids('  ')).toEqual([1, 2, 3, 4])
   })
 })
 

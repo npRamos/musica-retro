@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { IconoBorrar, IconoMas, IconoSiguiente } from '../componentes/Iconos.jsx'
+import { FilaDeseado } from '../componentes/Tarjetas.jsx'
 import { Boton, BotonCirculo, CampoBuscar, Dialogo, Encabezado, Fab, Hoja, Vacio } from '../componentes/ui.jsx'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
-import { ORDENES_DESEADOS, buscarDeseados, ordenarDeseados, rutaCargar } from '../lib/deseados.js'
+import { ORDENES_DESEADOS, buscarDeseados, ordenarDeseados } from '../lib/deseados.js'
 import { mensajeError } from '../lib/errores.js'
-import { singular } from '../lib/formatos.js'
 import { usePreferencias } from '../lib/preferencias.js'
 import { navegar } from '../lib/router.js'
 
@@ -57,25 +57,13 @@ export default function Deseados() {
         )}
         {lista.length ? (
           <ul>
-            {lista.map((d) => {
-              const banda = bandasPorId.get(d.banda_id)
-              return (
-                <li key={d.id} className="flex min-h-16 items-center gap-2 border-b border-metal/40 py-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{d.titulo}</p>
-                    <p className="etiqueta truncate text-xs text-suave">
-                      {[banda?.nombre, d.formato && singular(d.formato)].filter(Boolean).join(' · ')}
-                    </p>
-                  </div>
-                  <Boton variante="secundario" className="px-3" disabled={!online} onClick={() => navegar(rutaCargar(d, banda))}>
-                    Cargar
-                  </Boton>
-                  <BotonCirculo etiqueta={`Quitar ${d.titulo}`} className="border-transparent" disabled={!online} onClick={() => setQuitando(d)}>
-                    <IconoBorrar />
-                  </BotonCirculo>
-                </li>
-              )
-            })}
+            {lista.map((d) => (
+              <FilaDeseado key={d.id} deseado={d} banda={bandasPorId.get(d.banda_id)} online={online}>
+                <BotonCirculo etiqueta={`Quitar ${d.titulo}`} className="border-transparent" disabled={!online} onClick={() => setQuitando(d)}>
+                  <IconoBorrar />
+                </BotonCirculo>
+              </FilaDeseado>
+            ))}
           </ul>
         ) : deseados.length ? (
           <Vacio titulo="No está en la lista">Ningún deseado coincide con “{busqueda.trim()}”.</Vacio>

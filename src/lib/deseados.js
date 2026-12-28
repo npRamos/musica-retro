@@ -1,4 +1,4 @@
-import { normalizar } from './texto.js'
+import { coincidencia, normalizar } from './texto.js'
 
 // Lista de deseados: los discos que se quieren comprar. Sin formato (null), sirve cualquiera.
 
@@ -17,11 +17,11 @@ export function ordenarDeseados(deseados, bandasPorId, orden = 'banda') {
   return [...deseados].sort(criterios[orden] ?? porBanda)
 }
 
-// Los que coinciden por título o banda; sin texto, todos.
+// Los que coinciden por título y banda; sin texto, todos.
 export function buscarDeseados(deseados, bandasPorId, texto) {
-  const q = normalizar(texto)
-  if (!q) return deseados
-  return deseados.filter((d) => normalizar(d.titulo).includes(q) || normalizar(bandasPorId.get(d.banda_id)?.nombre ?? '').includes(q))
+  const coincide = coincidencia(texto)
+  if (!coincide) return deseados
+  return deseados.filter((d) => coincide(d.titulo, bandasPorId.get(d.banda_id)?.nombre))
 }
 
 // Los de una banda con el formato elegido o sin formato ('todos': cualquiera), por año (los que no tienen, al final) y título.

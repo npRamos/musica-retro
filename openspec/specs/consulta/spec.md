@@ -213,11 +213,29 @@ Al tocar un disco, el sistema SHALL mostrar su detalle con la tapa grande, banda
 - **THEN** el detalle no muestra esa fila
 
 ### Requirement: Buscador
-El sistema SHALL ofrecer un buscador siempre visible que filtra por título de disco o nombre de banda dentro de la pestaña activa, ignorando mayúsculas, tildes y espacios sobrantes. Con texto en el buscador, MUST mostrar directamente los discos que coinciden. Si hay coincidencias en otras pestañas, MUST avisarlo con un acceso por cada una que lleve a esa pestaña con la misma búsqueda.
+El sistema SHALL ofrecer un buscador siempre visible que filtra por título de disco y nombre de banda dentro de la pestaña activa, ignorando mayúsculas, tildes, signos y espacios sobrantes. Cada palabra escrita MUST coincidir con una parte del nombre de la banda o del título del disco, en cualquier orden. Si lo escrito son solo signos, MUST buscarse tal cual en el título o en la banda. Con texto en el buscador, MUST mostrar directamente los discos que coinciden. Si hay coincidencias en otras pestañas, MUST avisarlo con un acceso por cada una que lleve a esa pestaña con la misma búsqueda.
+
+Con texto en el buscador, MUST mostrar también, después de los discos, los deseados que coinciden con la misma regla, de cualquier formato, cada uno con "Cargar", que abre el alta desde ese deseado. Si no hay discos que coincidan en ninguna pestaña, MUST ofrecer agregar lo escrito, eligiendo si es la banda o el disco. Sin conexión, cargar y agregar MUST estar deshabilitado.
 
 #### Scenario: Buscar por título
 - **WHEN** la usuaria, en "CDs", escribe "senales"
 - **THEN** el sistema muestra "Señales" de Callejeros, si lo tiene en CD
+
+#### Scenario: Banda y disco juntos
+- **WHEN** la usuaria tiene "Painkiller" de Judas Priest y escribe "judas priest painkiller" o "painkiller judas"
+- **THEN** el sistema muestra "Painkiller"
+
+#### Scenario: Una palabra que no coincide
+- **WHEN** la usuaria tiene "Painkiller" de Judas Priest y escribe "judas priest turbo"
+- **THEN** el sistema no muestra "Painkiller"
+
+#### Scenario: Sin los signos del nombre
+- **WHEN** la usuaria escribe "acdc", "ac dc" o "ac/dc"
+- **THEN** el sistema muestra los discos de AC/DC
+
+#### Scenario: Solo signos
+- **WHEN** la usuaria escribe "!!!"
+- **THEN** el sistema muestra solo los discos que tienen "!!!" en el título o en la banda
 
 #### Scenario: Lo tiene en otro formato
 - **WHEN** la usuaria, en "Vinilos", busca "signos" y solo lo tiene en CD
@@ -225,7 +243,27 @@ El sistema SHALL ofrecer un buscador siempre visible que filtra por título de d
 
 #### Scenario: Sin resultados en ningún formato
 - **WHEN** la búsqueda no coincide con ningún disco de ninguna pestaña
-- **THEN** el sistema indica "No lo tenés" y ofrece agregarlo con el texto buscado y el formato de la pestaña precargados
+- **THEN** el sistema indica "No lo tenés" y ofrece agregarlo, eligiendo si lo escrito es la banda o el disco
+
+#### Scenario: Agregar lo buscado como banda
+- **WHEN** la usuaria busca "Judas Priest", no tiene nada de esa banda y elige "Es la banda"
+- **THEN** el alta se abre con "Judas Priest" en Banda, Disco vacío y el formato de la pestaña
+
+#### Scenario: Agregar lo buscado como disco
+- **WHEN** la usuaria busca "Painkiller", no lo tiene y elige "Es el disco"
+- **THEN** el alta se abre con "Painkiller" en Disco, Banda vacío y el formato de la pestaña
+
+#### Scenario: Está en deseados
+- **WHEN** la usuaria busca "painkiller", no lo tiene y está en deseados
+- **THEN** el sistema indica "No lo tenés, pero está en deseados" y muestra el deseado con "Cargar"
+
+#### Scenario: Cargar desde el buscador
+- **WHEN** la usuaria toca "Cargar" en un deseado que encontró con el buscador y guarda el disco
+- **THEN** el disco queda cargado y el deseado deja de estar en la lista
+
+#### Scenario: Tiene unos y desea otro
+- **WHEN** la usuaria busca "soda", tiene "Signos" y "Dynamo" está en deseados
+- **THEN** ve "Signos" y, debajo, "Dynamo" en "En deseados"
 
 #### Scenario: Lo tiene en dos pestañas más
 - **WHEN** la usuaria, en "Vinilos", busca "divididos" y lo tiene en CD y en cassette
@@ -716,4 +754,31 @@ La falla MUST NOT dejar la app en blanco ni obligar a borrar los datos del sitio
 #### Scenario: Cancelar el borrado
 - **WHEN** la usuaria toca "Borrar los datos guardados en este dispositivo" y después cancela
 - **THEN** no se borra nada y el aviso sigue con sus dos salidas
+
+### Requirement: Posición al buscar
+Al escribir o cambiar la búsqueda del inicio, o al pasar a otra pestaña con una búsqueda escrita, el sistema SHALL mostrar los resultados desde el primero, en cualquier vista. Al limpiar la búsqueda, la lista MUST volver a la posición que tenía antes de buscar; si mientras tanto cambió la pestaña, la vista o el orden, MUST mostrarse desde el principio, salvo el estante, que recuerda la posición de cada pestaña. Al volver de una pantalla abierta desde los resultados, MUST conservarse la posición que tenían. Agregar o quitar espacios al principio o al final MUST NOT mover la pantalla.
+
+#### Scenario: Buscar con la lista desplazada
+- **WHEN** la usuaria desplaza la lista de vinilos hasta la "S" y escribe "a" en el buscador
+- **THEN** ve los resultados desde el primero, sin que lo tape el encabezado
+
+#### Scenario: Cambiar la búsqueda
+- **WHEN** la usuaria desplaza los resultados de "a" y agrega una letra
+- **THEN** ve los nuevos resultados desde el primero
+
+#### Scenario: Buscar en el estante
+- **WHEN** la usuaria, en la vista estante, corre los resultados de "a" hacia la derecha y agrega una letra
+- **THEN** el estante muestra los nuevos resultados desde el primer disco
+
+#### Scenario: Volver de un disco
+- **WHEN** la usuaria desplaza los resultados, abre un disco y vuelve
+- **THEN** los resultados están en la misma posición
+
+#### Scenario: Limpiar la búsqueda
+- **WHEN** la usuaria, con la lista desplazada hasta la "S", busca "a", abre un disco, vuelve y limpia la búsqueda
+- **THEN** la lista vuelve a la "S"
+
+#### Scenario: Limpiar en otra pestaña
+- **WHEN** la usuaria busca desde "Vinilos", pasa a "CDs" con la misma búsqueda y la limpia
+- **THEN** la lista de CDs se ve desde el principio
 
