@@ -213,11 +213,27 @@ Al tocar un disco, el sistema SHALL mostrar su detalle con la tapa grande, banda
 - **THEN** el detalle no muestra esa fila
 
 ### Requirement: Buscador
-El sistema SHALL ofrecer un buscador siempre visible que filtra por título de disco o nombre de banda dentro de la pestaña activa, ignorando mayúsculas, tildes y espacios sobrantes. Con texto en el buscador, MUST mostrar directamente los discos que coinciden. Si hay coincidencias en otras pestañas, MUST avisarlo con un acceso por cada una que lleve a esa pestaña con la misma búsqueda.
+El sistema SHALL ofrecer un buscador siempre visible que filtra por título de disco y nombre de banda dentro de la pestaña activa, ignorando mayúsculas, tildes, signos y espacios sobrantes. Cada palabra escrita MUST coincidir con una parte del nombre de la banda o del título del disco, en cualquier orden. Si lo escrito son solo signos, MUST buscarse tal cual en el título o en la banda. Con texto en el buscador, MUST mostrar directamente los discos que coinciden. Si hay coincidencias en otras pestañas, MUST avisarlo con un acceso por cada una que lleve a esa pestaña con la misma búsqueda.
 
 #### Scenario: Buscar por título
 - **WHEN** la usuaria, en "CDs", escribe "senales"
 - **THEN** el sistema muestra "Señales" de Callejeros, si lo tiene en CD
+
+#### Scenario: Banda y disco juntos
+- **WHEN** la usuaria tiene "Painkiller" de Judas Priest y escribe "judas priest painkiller" o "painkiller judas"
+- **THEN** el sistema muestra "Painkiller"
+
+#### Scenario: Una palabra que no coincide
+- **WHEN** la usuaria tiene "Painkiller" de Judas Priest y escribe "judas priest turbo"
+- **THEN** el sistema no muestra "Painkiller"
+
+#### Scenario: Sin los signos del nombre
+- **WHEN** la usuaria escribe "acdc", "ac dc" o "ac/dc"
+- **THEN** el sistema muestra los discos de AC/DC
+
+#### Scenario: Solo signos
+- **WHEN** la usuaria escribe "!!!"
+- **THEN** el sistema muestra solo los discos que tienen "!!!" en el título o en la banda
 
 #### Scenario: Lo tiene en otro formato
 - **WHEN** la usuaria, en "Vinilos", busca "signos" y solo lo tiene en CD

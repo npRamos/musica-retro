@@ -10,3 +10,5 @@
 - [ ] 2.2 Probar en el celular: «judas priest painkiller», «acdc» y una búsqueda en deseados.
 
 Issues de la rama: #35 · base: `main`
+
+Revisado hasta: `af749dd70f6ae6071b59bbb0521368f251762863`
