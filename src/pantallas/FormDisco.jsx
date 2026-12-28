@@ -307,7 +307,7 @@ export default function FormDisco({ disco, inicial = {} }) {
               type="button"
               disabled={!ediciones.datos?.length}
               onClick={() => setEligiendoEdicion(true)}
-              className="mt-1 flex min-h-11 w-full items-center border-b border-metal text-left text-lg disabled:opacity-60"
+              className="mt-1 flex min-h-11 w-full items-center border-b border-control text-left text-lg disabled:opacity-60"
             >
               <span className="min-w-0 flex-1 truncate">
                 {ediciones.cargando ? 'Buscando ediciones…' : edicion ? describirEdicion(edicion) : 'Ninguna'}

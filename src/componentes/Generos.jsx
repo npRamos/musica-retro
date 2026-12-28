@@ -48,7 +48,7 @@ export function ChipsGeneros({ chips, elegidos, onAlternar }) {
             type="button"
             aria-pressed={activo}
             onClick={() => onAlternar(c.nombre)}
-            className={`etiqueta min-h-11 shrink-0 rounded-full border px-4 text-xs whitespace-nowrap transition-colors ${activo ? 'border-acento text-acento-texto' : 'border-metal/70 text-suave'}`}
+            className={`etiqueta min-h-11 shrink-0 rounded-full border px-4 text-xs whitespace-nowrap transition-colors ${activo ? 'border-acento-texto text-acento-texto' : 'border-control text-suave'}`}
           >
             {c.nombre} <span className="font-light opacity-70">{c.cantidad}</span>
           </button>
@@ -94,7 +94,7 @@ export function EditorGeneros({ valor, onChange, deMusicbrainz, deshabilitado = 
       {valor.length ? (
         <ul className="mt-2 flex flex-wrap gap-2">
           {valor.map((g) => (
-            <li key={g} className="etiqueta inline-flex min-h-11 items-center rounded-full border border-acento pl-4 text-sm text-acento-texto">
+            <li key={g} className="etiqueta inline-flex min-h-11 items-center rounded-full border border-acento-texto pl-4 text-sm text-acento-texto">
               {g}
               <button
                 type="button"
@@ -122,7 +122,7 @@ export function EditorGeneros({ valor, onChange, deMusicbrainz, deshabilitado = 
                   type="button"
                   disabled={deshabilitado || lleno}
                   onClick={() => agregar(g)}
-                  className="etiqueta inline-flex min-h-11 items-center gap-1.5 rounded-full border border-metal/70 px-4 text-sm text-suave active:border-acento disabled:opacity-40"
+                  className="etiqueta inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control px-4 text-sm text-suave active:border-acento-texto disabled:opacity-40"
                 >
                   <IconoMas className="size-4" />
                   {g}
@@ -158,7 +158,7 @@ export function EditorGeneros({ valor, onChange, deMusicbrainz, deshabilitado = 
             e.preventDefault()
             if (nuevo) agregar(nuevo)
           }}
-          className="mt-1 block min-h-11 w-full border-0 border-b border-metal bg-transparent px-0 text-lg outline-none placeholder:text-suave/60 focus:border-acento focus-visible:outline-none disabled:opacity-60"
+          className="mt-1 block min-h-11 w-full border-0 border-b border-control bg-transparent px-0 text-lg outline-none placeholder:text-suave/60 focus:border-acento-texto focus-visible:outline-none disabled:opacity-60"
         />
         {lleno && (
           <p className="mt-1 text-sm font-light text-suave">

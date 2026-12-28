@@ -4,7 +4,7 @@ import { IconoAtras, IconoBuscar, IconoCerrar, IconoEstante, IconoGrilla, IconoL
 
 const VARIANTES = {
   primario: 'bg-acento text-sobre-acento shadow-[3px_3px_0_0_var(--metal)] active:translate-x-px active:translate-y-px active:shadow-[2px_2px_0_0_var(--metal)]',
-  secundario: 'border border-metal text-texto active:bg-superficie',
+  secundario: 'border border-control text-texto active:bg-superficie',
   fantasma: 'text-suave active:text-texto',
   peligro: 'border border-[var(--rojo-texto)] text-[var(--rojo-texto)] active:bg-[var(--rojo)] active:text-sobre-acento',
 }
@@ -29,7 +29,7 @@ export function BotonCirculo({ etiqueta, activo = false, className = '', childre
       aria-label={etiqueta}
       title={etiqueta}
       className={`grid size-11 shrink-0 place-items-center rounded-full border transition-colors disabled:opacity-40 ${
-        activo ? 'border-acento text-acento-texto' : 'border-metal/70 text-texto active:border-acento'
+        activo ? 'border-acento-texto text-acento-texto' : 'border-control text-texto active:border-acento-texto'
       } ${className}`}
       {...props}
     >
@@ -44,7 +44,7 @@ export function Fab({ etiqueta, children, ...props }) {
       type="button"
       aria-label={etiqueta}
       title={etiqueta}
-      className="fixed right-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-30 grid size-16 place-items-center rounded-full border-2 border-acento bg-fondo/85 text-acento-texto transition-colors active:bg-acento active:text-sobre-acento disabled:border-metal disabled:text-suave"
+      className="fixed right-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-30 grid size-16 place-items-center rounded-full border-2 border-acento-texto bg-fondo/85 text-acento-texto transition-colors active:bg-acento active:text-sobre-acento disabled:border-metal disabled:text-suave"
       {...props}
     >
       {children}
@@ -110,7 +110,7 @@ export function BarraLista({ cantidad, orden, onOrden, vista, onVista, acciones 
 // Buscador de una lista, con el botón para limpiarlo. etiqueta: para lectores de pantalla.
 export function CampoBuscar({ etiqueta, valor, onChange, className = '' }) {
   return (
-    <label className={`flex min-h-11 items-center gap-2 border-b border-metal focus-within:border-acento ${className}`}>
+    <label className={`flex min-h-11 items-center gap-2 border-b border-control focus-within:border-acento-texto ${className}`}>
       <IconoBuscar className="size-5 text-suave" />
       <span className="sr-only">{etiqueta}</span>
       <input
@@ -147,7 +147,7 @@ export function Campo({ etiqueta, ayuda, error, className = '', ...props }) {
       </label>
       <input
         id={id}
-        className="mt-1 block min-h-11 w-full border-0 border-b border-metal bg-transparent px-0 text-lg outline-none placeholder:text-suave/60 focus:border-acento focus-visible:outline-none"
+        className="mt-1 block min-h-11 w-full border-0 border-b border-control bg-transparent px-0 text-lg outline-none placeholder:text-suave/60 focus:border-acento-texto focus-visible:outline-none"
         {...marcaDeError(error, `${id}-error`)}
         {...props}
       />
@@ -164,14 +164,14 @@ export function Segmentado({ etiqueta, opciones, valor, onChange, deshabilitado 
   return (
     <fieldset disabled={deshabilitado} className="disabled:opacity-60" {...marcaDeError(error, `${id}-error`)}>
       <legend className={ocultarEtiqueta ? 'sr-only' : 'etiqueta text-xs text-suave'}>{etiqueta}</legend>
-      <div className={`flex border border-metal ${ocultarEtiqueta ? '' : 'mt-2'}`}>
+      <div className={`flex border border-control ${ocultarEtiqueta ? '' : 'mt-2'}`}>
         {opciones.map((o) => (
           <button
             key={o.valor}
             type="button"
             aria-pressed={valor === o.valor}
             onClick={() => onChange(o.valor)}
-            className={`etiqueta flex min-h-11 flex-1 items-center justify-center transition-colors not-last:border-r not-last:border-metal ${
+            className={`etiqueta flex min-h-11 flex-1 items-center justify-center transition-colors not-last:border-r not-last:border-control ${
               compacto ? 'gap-1 px-1 text-xs tracking-[0.08em]' : 'gap-2 text-sm'
             } ${
               valor === o.valor ? 'bg-acento text-sobre-acento' : 'text-suave'

@@ -222,7 +222,7 @@ function PasoArtista({ banda, ocupado, onElegir, onNoEsta, onSaltar }) {
         onChange={(e) => setTexto(e.target.value)}
         placeholder="Nombre de la banda"
         autoComplete="off"
-        className="mt-1 block min-h-11 w-full border-0 border-b border-metal bg-transparent px-0 text-lg outline-none placeholder:text-suave/60 focus:border-acento focus-visible:outline-none"
+        className="mt-1 block min-h-11 w-full border-0 border-b border-control bg-transparent px-0 text-lg outline-none placeholder:text-suave/60 focus:border-acento-texto focus-visible:outline-none"
       />
       <ul className="mt-2">
         {artistas.map((a) => (

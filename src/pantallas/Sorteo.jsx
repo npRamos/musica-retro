@@ -116,7 +116,7 @@ export default function Sorteo() {
                         type="button"
                         aria-pressed={activo}
                         onClick={() => alternarGenero(g.nombre)}
-                        className={`etiqueta min-h-11 rounded-full border px-4 text-xs transition-colors ${activo ? 'border-acento text-acento-texto' : 'border-metal/70 text-suave'}`}
+                        className={`etiqueta min-h-11 rounded-full border px-4 text-xs transition-colors ${activo ? 'border-acento-texto text-acento-texto' : 'border-control text-suave'}`}
                       >
                         {g.nombre} <span className="font-light opacity-70">{g.cantidad}</span>
                       </button>
@@ -230,7 +230,7 @@ function Resultado({ bola, banda, ocupado }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-disabled={ocupado}
-        className={`etiqueta mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full border border-acento text-sm text-acento-texto active:bg-acento active:text-sobre-acento ${ocupado ? 'pointer-events-none opacity-40' : ''}`}
+        className={`etiqueta mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full border border-acento-texto text-sm text-acento-texto active:bg-acento active:text-sobre-acento ${ocupado ? 'pointer-events-none opacity-40' : ''}`}
       >
         <IconoSpotify /> Escuchar en Spotify
       </a>

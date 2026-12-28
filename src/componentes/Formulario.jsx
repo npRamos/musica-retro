@@ -9,12 +9,12 @@ import { IconoCamara, IconoGaleria } from './Iconos.jsx'
 import { Boton, Hoja, MensajeCampo, marcaDeError } from './ui.jsx'
 
 const ESTILO_INPUT =
-  'mt-1 block min-h-11 w-full border-0 border-b border-metal bg-transparent px-0 text-lg outline-none focus:border-acento focus-visible:outline-none'
+  'mt-1 block min-h-11 w-full border-0 border-b border-control bg-transparent px-0 text-lg outline-none focus:border-acento-texto focus-visible:outline-none'
 
 // Lista desplegable bajo un campo. Los botones no roban el foco (mousedown) para que el blur no la cierre antes del clic.
 export function Desplegable({ id, children }) {
   return (
-    <ul id={id} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto border border-metal bg-superficie-solida">
+    <ul id={id} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto border border-control bg-superficie-solida">
       {children}
     </ul>
   )
@@ -352,7 +352,7 @@ export function Copias({ valor, onChange }) {
           aria-label="Una copia menos"
           disabled={valor <= 1}
           onClick={() => onChange(valor - 1)}
-          className="grid size-11 place-items-center rounded-full border border-metal text-xl disabled:opacity-30"
+          className="grid size-11 place-items-center rounded-full border border-control text-xl disabled:opacity-30"
         >
           −
         </button>
@@ -361,7 +361,7 @@ export function Copias({ valor, onChange }) {
           type="button"
           aria-label="Una copia más"
           onClick={() => onChange(valor + 1)}
-          className="grid size-11 place-items-center rounded-full border border-metal text-xl"
+          className="grid size-11 place-items-center rounded-full border border-control text-xl"
         >
           +
         </button>

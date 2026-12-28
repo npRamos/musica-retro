@@ -141,7 +141,7 @@ export default function Disco({ id }) {
           href={linkSpotify(disco, banda)}
           target="_blank"
           rel="noopener noreferrer"
-          className="etiqueta mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full border border-acento text-sm text-acento-texto active:bg-acento active:text-sobre-acento"
+          className="etiqueta mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full border border-acento-texto text-sm text-acento-texto active:bg-acento active:text-sobre-acento"
         >
           <IconoSpotify /> Escuchar en Spotify
         </a>

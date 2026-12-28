@@ -205,7 +205,7 @@ function Candidato({ disco, banda, enCola, onListo }) {
               type="button"
               disabled={!c.ediciones.length}
               onClick={() => setEligiendoEdicion(true)}
-              className="mt-3 flex min-h-11 w-full items-center border-b border-metal text-left disabled:opacity-60"
+              className="mt-3 flex min-h-11 w-full items-center border-b border-control text-left disabled:opacity-60"
             >
               <span className="etiqueta mr-3 text-xs text-suave">Edición</span>
               <span className="min-w-0 flex-1 truncate">{edicion ? describirEdicion(edicion) : 'Ninguna'}</span>
@@ -331,7 +331,7 @@ function ElegirDisco({ banda, artista, titulo, onElegir, onCancelar }) {
         onChange={(e) => setTexto(e.target.value)}
         placeholder={artista ? 'Filtrar por título' : 'Título del disco'}
         autoComplete="off"
-        className="block min-h-11 w-full border-0 border-b border-metal bg-transparent px-0 text-lg outline-none placeholder:text-suave/60 focus:border-acento"
+        className="block min-h-11 w-full border-0 border-b border-control bg-transparent px-0 text-lg outline-none placeholder:text-suave/60 focus:border-acento-texto"
       />
       <ul className="mt-2">
         {grupos.map((g) => (
