@@ -1,6 +1,9 @@
+import { rutaCargar } from '../lib/deseados.js'
 import { singular } from '../lib/formatos.js'
+import { navegar } from '../lib/router.js'
 import { IconoFormato, IconoSiguiente } from './Iconos.jsx'
 import { PortadaBanda, Tapa } from './Portadas.jsx'
+import { Boton } from './ui.jsx'
 
 const textoDiscos = (n) => `${n} ${n === 1 ? 'disco' : 'discos'}`
 
@@ -104,5 +107,23 @@ export function BadgeFormato({ formato, chico = false }) {
       <IconoFormato formato={formato} className={chico ? 'size-3.5' : 'size-4'} />
       {singular(formato)}
     </span>
+  )
+}
+
+// Un deseado con "Cargar", que abre el alta desde ese deseado. children: otra acción (en la lista, quitarlo).
+export function FilaDeseado({ deseado, banda, online, children }) {
+  return (
+    <li className="flex min-h-16 items-center gap-2 border-b border-metal/40 py-2">
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium">{deseado.titulo}</p>
+        <p className="etiqueta truncate text-xs text-suave">
+          {[banda?.nombre, deseado.formato && singular(deseado.formato)].filter(Boolean).join(' · ')}
+        </p>
+      </div>
+      <Boton variante="secundario" className="px-3" disabled={!online} onClick={() => navegar(rutaCargar(deseado, banda))}>
+        Cargar
+      </Boton>
+      {children}
+    </li>
   )
 }
