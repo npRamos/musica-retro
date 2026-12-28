@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BarraLista, BotonCirculo, Boton, CampoBuscar, Fab, Hoja, Vacio } from '../componentes/ui.jsx'
 import Estante from '../componentes/Estante.jsx'
 import { ChipsGeneros } from '../componentes/Generos.jsx'
@@ -29,13 +29,16 @@ import { PESTANAS, contarPorPestana, formatosDePestana, pestanaVigente, pestanas
 import { mismoGenero } from '../lib/generos.js'
 import { criterioDe, marcaDe, primerasMarcas } from '../lib/indice.js'
 import { usePreferencias } from '../lib/preferencias.js'
-import { navegar } from '../lib/router.js'
+import { navegar, posiciones } from '../lib/router.js'
 import { nuevaVisita } from '../lib/sorteo.js'
 import { CELULAR_APAISADO, useMedia } from '../lib/useMedia.js'
 
 const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 // Pantalla completa pedida con el botón del estante. Fuera del componente: sigue al ir al detalle de un disco y volver.
 let pantallaCompletaPedida = false
+// Dónde estaba la lista antes de buscar: { lista, y }. También fuera: se limpia la búsqueda después de volver de un disco.
+let antesDeBuscar = null
+const claveBusqueda = (pestana) => `estante:${pestana}|busqueda`
 const ALTO_CHIPS = 69 // la fila de chips: botón de 44 px, márgenes y borde
 
 // pestana: la de la ruta o la recordada. Si ya no se muestra (Otros sin discos), se abre la de por defecto.
@@ -145,9 +148,32 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
       removeEventListener('keydown', alTeclear)
     }
   }, [pedida])
-  const claveEstante = `estante:${pestana}|${buscando ? 'busqueda' : `${agrupar}|${orden}|${elegidos.join(',')}`}`
+  const claveEstante = buscando ? claveBusqueda(pestana) : `estante:${pestana}|${agrupar}|${orden}|${elegidos.join(',')}`
+
+  // Los resultados se ven desde el primero; al limpiar, la lista vuelve a donde estaba, si es la misma. La posición se lee
+  // al escribir: con menos resultados la página se acorta y el navegador recorta el scroll.
+  const lista = `${pestana}|${vista}|${agrupar}|${orden}`
+  const destino = useRef(null)
+  useLayoutEffect(() => {
+    if (destino.current === null) return
+    scrollTo(0, destino.current)
+    destino.current = null
+  }, [busqueda, pestana])
+  const alPrimerResultado = (p) => {
+    posiciones.delete(claveBusqueda(p))
+    destino.current = 0
+  }
+  const cambiarBusqueda = (texto) => {
+    if (texto.trim() !== busqueda.trim()) {
+      if (!buscando) antesDeBuscar = { lista, y: scrollY }
+      if (texto.trim() !== '') alPrimerResultado(pestana)
+      else destino.current = antesDeBuscar?.lista === lista ? antesDeBuscar.y : 0
+    }
+    setBusqueda(texto)
+  }
 
   const irAPestana = (p) => {
+    if (buscando && p !== pestana) alPrimerResultado(p)
     cambiar('formato', p)
     navegar(slugDePestana(p), { reemplazar: true })
   }
@@ -207,7 +233,7 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
             </BotonCirculo>
           </div>
   
-          <CampoBuscar etiqueta="Buscar disco o banda" valor={busqueda} onChange={setBusqueda} className="mx-4 mt-3" />
+          <CampoBuscar etiqueta="Buscar disco o banda" valor={busqueda} onChange={cambiarBusqueda} className="mx-4 mt-3" />
   
           <nav className="mt-2 flex" aria-label="Formato">
             {pestanasVisibles(cuenta).map((p) => (
