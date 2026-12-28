@@ -91,6 +91,17 @@ describe('buscar', () => {
     expect(buscar(discos, porId, 'monos', 'vinilo').otras).toEqual([])
     expect(buscar(discos, porId, '  ', 'vinilo')).toEqual({ enPestana: [], otras: [] })
   })
+  it('por banda y disco juntos, también en las otras pestañas', () => {
+    const r = buscar(discos, porId, 'vida soda', 'cd')
+    expect(r.enPestana.map((d) => d.id)).toEqual(['d2'])
+    expect(r.otras).toEqual([{ pestana: 'vinilo', cantidad: 1, formatos: ['vinilo'] }])
+    expect(buscar(discos, porId, 'sumo signos', 'cd')).toEqual({ enPestana: [], otras: [] })
+  })
+  it('sin los signos del nombre', () => {
+    const conAcdc = new Map([...porId, ['acdc', { id: 'acdc', nombre: 'AC/DC' }]])
+    const lista = [...discos, { id: 'd6', banda_id: 'acdc', titulo: 'Powerage', formato: 'cd' }]
+    for (const texto of ['acdc', 'ac dc', 'ac/dc']) expect(buscar(lista, conAcdc, texto, 'cd').enPestana.map((d) => d.id)).toEqual(['d6'])
+  })
 })
 
 describe('spotify', () => {

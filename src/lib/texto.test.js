@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatearTitulo, normalizar } from './texto.js'
+import { coincidencia, formatearTitulo, normalizar } from './texto.js'
 
 describe('normalizar', () => {
   it('ignora mayúsculas, tildes y espacios sobrantes', () => {
@@ -40,5 +40,31 @@ describe('formatearTitulo', () => {
   })
   it('colapsa espacios', () => {
     expect(formatearTitulo('  sumo   ')).toBe('Sumo')
+  })
+})
+
+describe('coincidencia', () => {
+  const coincide = (texto, ...campos) => coincidencia(texto)(...campos)
+  it('cada palabra en la banda o en el título, en cualquier orden', () => {
+    for (const texto of ['judas priest painkiller', 'painkiller judas', 'PRIEST  killer']) {
+      expect(coincide(texto, 'Painkiller', 'Judas Priest')).toBe(true)
+    }
+    expect(coincide('judas priest turbo', 'Painkiller', 'Judas Priest')).toBe(false)
+  })
+  it('sin contar los signos, ni los escritos ni los del nombre', () => {
+    for (const texto of ['acdc', 'ac dc', 'ac/dc', 'AC / DC']) expect(coincide(texto, 'Powerage', 'AC/DC')).toBe(true)
+    expect(coincide('rem', 'Green', 'R.E.M.')).toBe(true)
+    expect(coincide('dont stop', 'Don’t Stop', undefined)).toBe(true)
+    expect(coincide('guns & roses', 'Appetite for Destruction', "Guns N' Roses")).toBe(true)
+  })
+  it('una palabra no se arma con el final de un campo y el principio del otro', () => {
+    expect(coincide('ones', 'Zero', 'Nestor')).toBe(false)
+  })
+  it('solo signos: se buscan tal cual', () => {
+    expect(coincide('!!!', 'Louden Up Now', '!!!')).toBe(true)
+    expect(coincide('!!!', 'Signos', 'Soda Stereo')).toBe(false)
+  })
+  it('sin texto, null', () => {
+    expect(coincidencia('  ')).toBeNull()
   })
 })

@@ -18,6 +18,22 @@ export function normalizar(texto = '') {
     .trim()
 }
 
+const sinSignos = (texto) => texto.replace(/[^\p{L}\p{N} ]/gu, '')
+
+// La regla de los buscadores: cada palabra escrita tiene que estar en alguno de los campos (la banda o el título), en
+// cualquier orden y sin contar los signos ("acdc" y "ac dc" encuentran "AC/DC"). Devuelve una función que recibe los
+// campos y dice si coinciden, o null si no hay texto. Si son solo signos ("!!!"), se busca tal cual.
+export function coincidencia(texto) {
+  const q = normalizar(texto)
+  if (!q) return null
+  const palabras = sinSignos(q).split(' ').filter(Boolean)
+  if (!palabras.length) return (...campos) => campos.some((c) => normalizar(c).includes(q))
+  return (...campos) => {
+    const limpios = campos.map((c) => sinSignos(normalizar(c)))
+    return palabras.every((p) => limpios.some((c) => c.includes(p)))
+  }
+}
+
 const CONECTORES = new Set([
   'de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'o', 'u', 'a', 'al', 'en', 'con', 'por', 'para',
   'un', 'una', 'of', 'the', 'and', 'in', 'on', 'to',
