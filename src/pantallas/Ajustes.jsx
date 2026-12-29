@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconoBuscar, IconoDeseado, IconoEditar, IconoEstado, IconoEtiqueta, IconoImportar, IconoSalir, IconoSiguiente } from '../componentes/Iconos.jsx'
+import { IconoBuscar, IconoEditar, IconoEstado, IconoEtiqueta, IconoImportar, IconoSalir, IconoSiguiente } from '../componentes/Iconos.jsx'
 import { CompartirCatalogo } from '../componentes/Compartir.jsx'
 import { Encabezado, Segmentado } from '../componentes/ui.jsx'
 import { pendientesDeGeneros } from '../lib/catalogo.js'
@@ -16,7 +16,7 @@ const ACENTOS = [
 ]
 
 export default function Ajustes({ mail }) {
-  const { bandas, discos, deseados, online, actualizadoEn, sincronizando, sincronizar, cerrarSesion, maximoGeneros, ajusteGenerosLeido, cambiarMaximoGeneros, carga } =
+  const { bandas, discos, online, actualizadoEn, sincronizando, sincronizar, cerrarSesion, maximoGeneros, ajusteGenerosLeido, cambiarMaximoGeneros, carga } =
     useCatalogo()
   // Antes de la primera carga no hay cantidades: se guarda su lugar.
   const conDatos = carga === 'listo'
@@ -85,16 +85,6 @@ export default function Ajustes({ mail }) {
         </div>
 
         <ul className="border-t border-metal/40">
-          <li>
-            <button type="button" onClick={() => navegar('deseados')} className="flex min-h-14 w-full items-center gap-3 border-b border-metal/40 text-left">
-              <IconoDeseado />
-              <span className="flex-1">
-                Lista de deseados
-                <span className="block text-sm font-light text-suave">{siHayDatos(deseados.length ? `${deseados.length} ${deseados.length === 1 ? 'disco' : 'discos'}` : 'Vacía')}</span>
-              </span>
-              <IconoSiguiente className="size-4 text-suave" />
-            </button>
-          </li>
           <li>
             <button
               type="button"

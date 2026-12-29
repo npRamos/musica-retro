@@ -4,10 +4,10 @@
 Llevar una lista compartida de los discos que se quieren comprar, con formato opcional: agregarlos, ver los pendientes de cada banda, cargarlos con el proceso de alta de siempre y resolverlos al tener el disco.
 ## Requirements
 ### Requirement: Lista de deseados
-Ajustes SHALL ofrecer la entrada "Lista de deseados", con la cantidad de deseados, que abre una pantalla con los discos que se quieren comprar, ordenados por banda y título salvo que se elija otro orden. Cada deseado MUST mostrar el disco, la banda y el formato, si tiene uno. La lista MUST ser compartida entre todos los miembros del catálogo. Sin conexión, la lista MUST poder consultarse, y agregar, quitar o cargar deseados MUST estar deshabilitado, indicando el motivo.
+La pantalla principal SHALL ofrecer en su encabezado la acción "Lista de deseados", que abre con un toque una pantalla con los discos que se quieren comprar, ordenados por banda y título salvo que se elija otro orden. Cada deseado MUST mostrar el disco, la banda y el formato, si tiene uno. Ajustes MUST NOT repetir la entrada. La lista MUST ser compartida entre todos los miembros del catálogo. Sin conexión, la lista MUST poder consultarse, y agregar, quitar o cargar deseados MUST estar deshabilitado, indicando el motivo.
 
 #### Scenario: Ver la lista
-- **WHEN** la usuaria abre "Lista de deseados" desde Ajustes
+- **WHEN** la usuaria toca "Lista de deseados" en la pantalla principal
 - **THEN** ve los deseados ordenados por banda y título
 
 #### Scenario: Lista compartida
@@ -21,6 +21,14 @@ Ajustes SHALL ofrecer la entrada "Lista de deseados", con la cantidad de deseado
 #### Scenario: Sin conexión
 - **WHEN** la usuaria abre la lista sin conexión
 - **THEN** ve los deseados guardados en el dispositivo, sin poder agregar, quitar ni cargar
+
+#### Scenario: Volver de la lista
+- **WHEN** la usuaria abre la lista desde la pestaña "CDs" y usa atrás o la flecha ←
+- **THEN** vuelve a la pantalla principal en "CDs"
+
+#### Scenario: Entrada directa a la lista
+- **WHEN** la app se abre directamente en la lista y la usuaria toca la flecha ←
+- **THEN** ve la pantalla principal
 
 ### Requirement: Agregar un deseado
 El sistema SHALL permitir agregar un deseado indicando banda, disco y, opcionalmente, un formato, con "Cualquiera" por defecto. Los campos de banda y disco MUST sugerir datos del catálogo y de MusicBrainz, como en el alta de un disco. La banda MAY no estar en el catálogo. Si el disco ya se tiene en ese formato o, sin formato elegido, en cualquiera, MUST NOT agregarse y el sistema MUST avisar "Ya lo tenés". Si el mismo disco ya está en deseados con ese formato o sin formato elegido, MUST NOT agregarse y el sistema MUST avisar "Ya está en deseados".
