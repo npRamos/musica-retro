@@ -20,7 +20,7 @@
   --rojo: #c1121f;
   --rojo-texto: #ff5c66;
   --sobre-acento: #fbf8ff;
-  --brillo: 36%;
+  --brillo: 16%;
   --grano: 0.06;
 
   --acento: var(--violeta);
@@ -47,7 +47,7 @@
     --violeta-texto: #5b1a9e;
     --rojo: #a10e19;
     --rojo-texto: #a10e19;
-    --brillo: 22%;
+    --brillo: 12%;
     --grano: 0.08;
   }
 }
@@ -65,13 +65,37 @@
   --violeta-texto: #5b1a9e;
   --rojo: #a10e19;
   --rojo-texto: #a10e19;
-  --brillo: 22%;
+  --brillo: 12%;
   --grano: 0.08;
 }
 
 :root[data-acento="rojo"] {
   --acento: var(--rojo);
   --acento-texto: var(--rojo-texto);
+}
+
+/* Color propio: los tonos de cada tema los calcula lib/acento.js y los pone preferencias.js en <html>. */
+:root[data-acento="propio"] {
+  --acento: var(--propio-oscuro);
+  --acento-texto: var(--propio-oscuro-texto);
+  --sobre-acento: var(--propio-oscuro-sobre);
+  --brillo: var(--propio-oscuro-brillo);
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-acento="propio"]:not([data-theme="oscuro"]) {
+    --acento: var(--propio-claro);
+    --acento-texto: var(--propio-claro-texto);
+    --sobre-acento: var(--propio-claro-sobre);
+    --brillo: var(--propio-claro-brillo);
+  }
+}
+
+:root[data-acento="propio"][data-theme="claro"] {
+  --acento: var(--propio-claro);
+  --acento-texto: var(--propio-claro-texto);
+  --sobre-acento: var(--propio-claro-sobre);
+  --brillo: var(--propio-claro-brillo);
 }
 
 @theme inline {

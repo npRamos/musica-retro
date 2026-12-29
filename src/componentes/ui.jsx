@@ -6,7 +6,7 @@ const VARIANTES = {
   primario: 'bg-acento text-sobre-acento shadow-[3px_3px_0_0_var(--metal)] active:translate-x-px active:translate-y-px active:shadow-[2px_2px_0_0_var(--metal)]',
   secundario: 'border border-control text-texto active:bg-superficie',
   fantasma: 'text-suave active:text-texto',
-  peligro: 'border border-[var(--rojo-texto)] text-[var(--rojo-texto)] active:bg-[var(--rojo)] active:text-sobre-acento',
+  peligro: 'border border-[var(--rojo-texto)] text-[var(--rojo-texto)] active:bg-[var(--rojo)] active:text-[#fbf8ff]',
 }
 
 export function Boton({ variante = 'primario', className = '', children, ...props }) {

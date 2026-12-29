@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { IconoBuscar, IconoEditar, IconoEstado, IconoEtiqueta, IconoImportar, IconoSalir, IconoSiguiente } from '../componentes/Iconos.jsx'
 import { CompartirCatalogo } from '../componentes/Compartir.jsx'
 import { Encabezado, Segmentado } from '../componentes/ui.jsx'
+import { esColor } from '../lib/acento.js'
 import { pendientesDeGeneros } from '../lib/catalogo.js'
 import { useCatalogo } from '../lib/catalogoContexto.jsx'
 import { discosConEstado } from '../lib/estado.js'
 import { mensajeError } from '../lib/errores.js'
 import { RANGO_GENEROS } from '../lib/generos.js'
-import { usePreferencias } from '../lib/preferencias.js'
+import { cambiarPreferencia, sincronizarAcento, usePreferencias } from '../lib/preferencias.js'
 import { navegar } from '../lib/router.js'
 
 const ACENTOS = [
@@ -56,6 +57,7 @@ export default function Ajustes({ mail }) {
                 <span className="etiqueta text-sm">{a.texto}</span>
               </button>
             ))}
+            <ColorPropio acento={prefs.acento} propio={prefs.acentoPropio} />
           </div>
         </fieldset>
 
@@ -222,5 +224,38 @@ function GenerosPorBanda({ valor, onChange, deshabilitado, aviso }) {
         {error ?? aviso ?? 'Para todo el catálogo. Bajarlo no borra los géneros que ya tienen las bandas.'}
       </p>
     </div>
+  )
+}
+
+// Abre el selector de color del dispositivo. Mientras se elige se ve en la app; a la cuenta va recién al terminar.
+function ColorPropio({ acento, propio }) {
+  const campo = useRef(null)
+  const elegido = esColor(acento)
+  // onChange de React es el evento input; el change del navegador avisa que se terminó de elegir.
+  useEffect(() => {
+    const el = campo.current
+    el.addEventListener('change', sincronizarAcento)
+    return () => el.removeEventListener('change', sincronizarAcento)
+  }, [])
+  return (
+    <label
+      className={`relative col-span-2 flex min-h-14 items-center gap-3 border px-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento-texto ${elegido ? 'border-acento-texto' : 'border-control'}`}
+    >
+      <span
+        className="size-6 shrink-0 rounded-full border border-control"
+        style={{ background: propio ?? 'conic-gradient(#e5484d, #f5d90a, #30a46c, #0091ff, #8e4ec6, #e5484d)' }}
+      />
+      <span className="etiqueta text-sm">Color propio</span>
+      <input
+        ref={campo}
+        type="color"
+        aria-label={elegido ? 'Color propio, elegido' : 'Color propio'}
+        value={propio ?? '#7a2bd1'}
+        // Con un color ya elegido antes, tocarlo vuelve a usarlo, aunque después no se cambie.
+        onClick={() => propio && cambiarPreferencia('acento', propio)}
+        onChange={(e) => cambiarPreferencia('acento', e.target.value, { sincronizar: false })}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
+      />
+    </label>
   )
 }
