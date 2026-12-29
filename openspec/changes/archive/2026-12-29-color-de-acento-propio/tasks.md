@@ -1,4 +1,5 @@
 Issues de la rama: #51 · base: `main`
+Revisado hasta: `1b1fa42364de305cddacf2c40ded687422131dfa`
 
 ## 1. Fondo
 
