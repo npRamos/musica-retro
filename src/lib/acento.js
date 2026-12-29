@@ -10,8 +10,8 @@ export const acentoValido = (valor) => (ACENTOS_DE_LA_APP.includes(valor) || esC
 
 // Los colores de cada tema que entran en la cuenta: los mismos de index.css (lo comprueba acento.test.js).
 export const TEMAS = {
-  oscuro: { fondo: '#0d0c0f', superficie: '#18161b', suave: '#9b95a3', control: '#7f7989', brillo: 6, hacia: '#ffffff' },
-  claro: { fondo: '#efe9dd', superficie: '#e4dccb', suave: '#4c4743', control: '#2a2725', brillo: 5, hacia: '#000000' },
+  oscuro: { fondo: '#0d0c0f', superficie: '#18161b', suave: '#9b95a3', control: '#7f7989', brillo: 10, hacia: '#ffffff' },
+  claro: { fondo: '#efe9dd', superficie: '#e4dccb', suave: '#4c4743', control: '#2a2725', brillo: 8, hacia: '#000000' },
 }
 
 const TEXTO = 4.5

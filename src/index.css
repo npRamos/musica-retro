@@ -20,7 +20,7 @@
   --rojo: #c1121f;
   --rojo-texto: #ff5c66;
   --sobre-acento: #fbf8ff;
-  --brillo: 6%;
+  --brillo: 10%;
   --grano: 0.06;
 
   --acento: var(--violeta);
@@ -47,7 +47,7 @@
     --violeta-texto: #5b1a9e;
     --rojo: #a10e19;
     --rojo-texto: #a10e19;
-    --brillo: 5%;
+    --brillo: 8%;
     --grano: 0.08;
   }
 }
@@ -65,7 +65,7 @@
   --violeta-texto: #5b1a9e;
   --rojo: #a10e19;
   --rojo-texto: #a10e19;
-  --brillo: 5%;
+  --brillo: 8%;
   --grano: 0.08;
 }
 
