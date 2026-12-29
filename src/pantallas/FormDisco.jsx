@@ -16,7 +16,7 @@ import { estadoDe, estadoDelFormato, tieneEstado } from '../lib/estado.js'
 import { ORDEN, etiquetaDe, formatosEnTexto, singular } from '../lib/formatos.js'
 import { OPCIONES_CONTRATAPA, imagenesDeMusicbrainz } from '../lib/imagen.js'
 import { datosParaGuardar, musicbrainz } from '../lib/musicbrainz.js'
-import { LARGO_REGALO_DE, ORIGENES, datosDeOrigen } from '../lib/origen.js'
+import { LARGO_REGALO_DE, ORIGENES, ORIGEN_AL_CARGAR, datosDeOrigen } from '../lib/origen.js'
 import { irAlPrimerError } from '../lib/primerError.js'
 import { navegar, subir } from '../lib/router.js'
 import { formatearTitulo, normalizar } from '../lib/texto.js'
@@ -47,7 +47,7 @@ export default function FormDisco({ disco, inicial = {} }) {
   // Si no se toca, no se manda: en el alta queda el momento exacto, aunque el formulario siga abierto al otro día.
   const [fechaInicial] = useState(() => fechaLocal(editando ? disco.fecha_carga : new Date()))
   const [fecha, setFecha] = useState(fechaInicial)
-  const [origen, setOrigen] = useState(editando ? (disco.origen ?? null) : null)
+  const [origen, setOrigen] = useState(editando ? (disco.origen ?? null) : ORIGEN_AL_CARGAR)
   const [regaloDe, setRegaloDe] = useState(editando ? (disco.regalo_de ?? '') : '')
   const [estado, setEstado] = useState(editando ? estadoDe(disco) : [])
   const [observacion, setObservacion] = useState(editando ? (disco.observacion ?? '') : '')
@@ -406,7 +406,7 @@ export default function FormDisco({ disco, inicial = {} }) {
             Completar desde MusicBrainz
           </Boton>
         )}
-        {!editando && <p className="text-sm font-light text-suave">Si no la cambiás en “Más datos”, la fecha de carga es la de hoy. Ahí también podés indicar si fue un regalo.</p>}
+        {!editando && <p className="text-sm font-light text-suave">Se guarda como compra y con la fecha de hoy. Si fue un regalo o es de otro día, cambialo en “Más datos”.</p>}
         {errorGeneral && <p className="text-sm text-acento-texto">{errorGeneral}</p>}
         <Boton type="submit" className="w-full" disabled={guardando || !online || cargandoTemas || cargandoEdiciones}>
           {!online ? 'Sin conexión' : guardando ? 'Guardando…' : cargandoEdiciones ? 'Buscando ediciones…' : cargandoTemas ? 'Buscando los temas…' : 'Guardar'}

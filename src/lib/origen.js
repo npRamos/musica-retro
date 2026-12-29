@@ -3,6 +3,8 @@ import { normalizar } from './texto.js'
 // Origen de un disco: compra o regalo, y quién lo regaló. Sin origen (null), no se sabe.
 
 export const ORIGENES = { compra: 'Compra', regalo: 'Regalo' }
+// Con qué arranca el alta: casi todos los discos son comprados. Los que ya están sin origen siguen así.
+export const ORIGEN_AL_CARGAR = 'compra'
 // El tope que acepta la base.
 export const LARGO_REGALO_DE = 100
 
