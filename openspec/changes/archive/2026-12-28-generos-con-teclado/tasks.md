@@ -1,4 +1,5 @@
 Issues de la rama: #45 · base: `main`
+Revisado hasta: `3b50a9b5c77ffaa9d02e22f0434ae57fb248d1d0`
 
 ## 1. Teclado en «Agregar género»
 
