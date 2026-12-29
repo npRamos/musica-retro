@@ -71,7 +71,7 @@ function encabezadoDeEspera(primera, segunda, tercera) {
   if (primera === 'sorteo') return { titulo: 'Sorteo', atras: '' }
   if (primera === 'generos') return { titulo: 'Géneros', atras: 'ajustes' }
   if (primera === 'agregar') return { titulo: 'Agregar disco', atras: '' }
-  if (primera === 'deseados') return { titulo: segunda ? 'Agregar a deseados' : 'Lista de deseados', atras: segunda ? 'deseados' : 'ajustes', display: false }
+  if (primera === 'deseados') return { titulo: segunda ? 'Agregar a deseados' : 'Lista de deseados', atras: segunda ? 'deseados' : '', display: false }
   if (primera === 'estados') return { titulo: 'Discos con estado', atras: 'ajustes', display: false }
   if (primera === 'importar') return { titulo: 'Importar', atras: 'ajustes' }
   return null

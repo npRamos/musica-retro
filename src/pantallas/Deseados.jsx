@@ -37,7 +37,7 @@ export default function Deseados() {
 
   return (
     <>
-      <Encabezado titulo="Lista de deseados" display={false} atras="ajustes" />
+      <Encabezado titulo="Lista de deseados" display={false} atras="" />
       <main className="mx-auto max-w-md px-4 pt-2 pb-28">
         {!online && <p className="py-2 text-center text-sm font-light text-suave">Sin conexión: solo lectura.</p>}
         {error && <p className="py-2 text-center text-sm text-acento-texto">{error}</p>}

@@ -5,7 +5,7 @@ import { ChipsGeneros } from '../componentes/Generos.jsx'
 import Guia from '../componentes/Guia.jsx'
 import Indice from '../componentes/Indice.jsx'
 import { Esqueleto, FallaDeCarga } from '../componentes/PrimeraCarga.jsx'
-import { IconoAjustes, IconoDado, IconoMas, IconoPantallaCompleta, IconoSalirPantallaCompleta, IconoSiguiente } from '../componentes/Iconos.jsx'
+import { IconoAjustes, IconoDado, IconoDeseado, IconoMas, IconoPantallaCompleta, IconoSalirPantallaCompleta, IconoSiguiente } from '../componentes/Iconos.jsx'
 import { FilaDeseado, Grilla, Lista, TarjetaBanda, TarjetaDisco } from '../componentes/Tarjetas.jsx'
 import {
   AGRUPACIONES,
@@ -230,6 +230,9 @@ export default function Inicio({ pestana: pestanaPedida, busqueda, setBusqueda }
               }}
             >
               <IconoDado />
+            </BotonCirculo>
+            <BotonCirculo etiqueta="Lista de deseados" onClick={() => navegar('deseados')}>
+              <IconoDeseado />
             </BotonCirculo>
             <BotonCirculo etiqueta="Ajustes" onClick={() => navegar('ajustes')}>
               <IconoAjustes />
