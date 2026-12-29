@@ -55,7 +55,7 @@ export function Fab({ etiqueta, children, ...props }) {
 // Encabezado de pantalla interna: atrás + título en blackletter o en condensada.
 export function Encabezado({ titulo, subtitulo, atras, display = true, acciones }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-metal/50 bg-fondo/92 px-2 pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-20 border-b border-metal/50 fondo-luz px-2 pt-[env(safe-area-inset-top)]">
       <div className="flex min-h-16 items-center gap-2">
         <BotonCirculo etiqueta="Volver" className="border-transparent" onClick={() => volver(atras)}>
           <IconoAtras />

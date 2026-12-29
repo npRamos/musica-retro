@@ -14,17 +14,23 @@
   --texto: #ebe5f0;
   --texto-suave: #9b95a3;
   --metal: #3d3942;
-  --control: #716b7a;
+  --control: #7f7989;
   --violeta: #7a2bd1;
   --violeta-texto: #b88cff;
   --rojo: #c1121f;
   --rojo-texto: #ff5c66;
   --sobre-acento: #fbf8ff;
-  --brillo: 18%;
+  --brillo: 36%;
   --grano: 0.06;
 
   --acento: var(--violeta);
   --acento-texto: var(--violeta-texto);
+
+  /* Luces de escenario: una arriba y otra abajo a la derecha, más débil. Se miden con la pantalla para que el fondo y
+     los encabezados coincidan; lvh no cambia al esconderse la barra del navegador. */
+  --luces:
+    radial-gradient(150vw 75lvh at 50vw -8lvh, color-mix(in srgb, var(--acento) var(--brillo), transparent), transparent),
+    radial-gradient(150vw 75lvh at 100vw 106lvh, color-mix(in srgb, var(--acento) calc(var(--brillo) * 0.8), transparent), transparent);
 }
 
 @media (prefers-color-scheme: light) {
@@ -34,14 +40,14 @@
     --superficie: rgb(228 220 203 / 0.82);
     --superficie-solida: #e4dccb;
     --texto: #141214;
-    --texto-suave: #5a5450;
+    --texto-suave: #4c4743;
     --metal: #2a2725;
     --control: #2a2725;
     --violeta: #5b1a9e;
     --violeta-texto: #5b1a9e;
     --rojo: #a10e19;
     --rojo-texto: #a10e19;
-    --brillo: 9%;
+    --brillo: 22%;
     --grano: 0.08;
   }
 }
@@ -52,14 +58,14 @@
   --superficie: rgb(228 220 203 / 0.82);
   --superficie-solida: #e4dccb;
   --texto: #141214;
-  --texto-suave: #5a5450;
+  --texto-suave: #4c4743;
   --metal: #2a2725;
   --control: #2a2725;
   --violeta: #5b1a9e;
   --violeta-texto: #5b1a9e;
   --rojo: #a10e19;
   --rojo-texto: #a10e19;
-  --brillo: 9%;
+  --brillo: 22%;
   --grano: 0.08;
 }
 
@@ -103,22 +109,19 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--fondo);
   color: var(--texto);
   font-family: var(--font-sans);
   overflow-x: hidden;
 }
 
-/* Luz de escenario + grano: la única "luz" de la interfaz */
+/* Luces de escenario + grano: la única "luz" de la interfaz. El color liso de abajo es el de html. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(--acento) var(--brillo), transparent) 0%, transparent 72%),
-    var(--fondo);
+  background: var(--luces), var(--fondo);
 }
 
 body::after {
@@ -166,6 +169,11 @@ html:has(dialog[open]) {
 }
 
 @layer utilities {
+  /* Fondo opaco con las luces, para lo que está pegado arriba de la pantalla: tapa lo que pasa por detrás. */
+  .fondo-luz {
+    background: var(--luces), var(--fondo);
+  }
+
   .etiqueta {
     font-family: var(--font-cond);
     text-transform: uppercase;

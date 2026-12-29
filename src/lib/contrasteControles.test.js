@@ -25,12 +25,17 @@ const TEMAS = {
   'claro elegido': ':root[data-theme="claro"]',
 }
 
-describe.each(Object.entries(TEMAS))('controles en el tema %s', (_, selector) => {
+describe.each(Object.entries(TEMAS))('contraste en el tema %s', (_, selector) => {
   const t = tokens(selector)
   it.each(['violeta', 'rojo'])('las líneas tienen al menos 3:1 con el acento %s', (acento) => {
     for (const fondo of [t.fondo, t['superficie-solida'], luz(t[acento], t.fondo, t.brillo)]) {
       expect(contraste(t.control, fondo)).toBeGreaterThanOrEqual(3)
       expect(contraste(t[`${acento}-texto`], fondo)).toBeGreaterThanOrEqual(3)
+    }
+  })
+  it.each(['violeta', 'rojo'])('los textos tienen al menos 4,5:1 con el acento %s', (acento) => {
+    for (const fondo of [t.fondo, luz(t[acento], t.fondo, t.brillo)]) {
+      for (const texto of ['texto', 'texto-suave', `${acento}-texto`]) expect(contraste(t[texto], fondo)).toBeGreaterThanOrEqual(4.5)
     }
   })
 })
