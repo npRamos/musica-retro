@@ -9,6 +9,7 @@ import {
   resolverGenero,
   sugerirGeneros,
 } from '../lib/generos.js'
+import { useTecladoSugerencias } from '../lib/sugerencias.js'
 import { normalizar } from '../lib/texto.js'
 import { Desplegable, Grupo, Opcion } from './Formulario.jsx'
 import { IconoCerrar, IconoMas } from './Iconos.jsx'
@@ -87,6 +88,13 @@ export function EditorGeneros({ valor, onChange, deMusicbrainz, deshabilitado = 
   }
 
   const hayLista = abierto && !lleno && (delCatalogo.length > 0 || deMb.length > 0 || Boolean(nuevo))
+  const { marcada, alApretar } = useTecladoSugerencias({
+    idLista: `${id}-lista`,
+    abierta: hayLista,
+    valor: texto,
+    abrir: () => setAbierto(true),
+    cerrar: () => setAbierto(false),
+  })
 
   return (
     <div>
@@ -146,15 +154,18 @@ export function EditorGeneros({ valor, onChange, deMusicbrainz, deshabilitado = 
           role="combobox"
           aria-expanded={hayLista}
           aria-controls={`${id}-lista`}
+          aria-autocomplete="list"
+          aria-activedescendant={marcada ?? undefined}
           onChange={(e) => {
             setTexto(e.target.value)
             setAbierto(true)
           }}
           onFocus={() => setAbierto(true)}
           onBlur={() => setTimeout(() => setAbierto(false), 150)}
-          // Enter agrega lo escrito, sin mandar el formulario de Editar banda.
+          // Enter agrega la sugerencia marcada (alApretar) o, si no hay, lo escrito, sin mandar el formulario de Editar banda.
           onKeyDown={(e) => {
-            if (e.key !== 'Enter') return
+            alApretar(e)
+            if (e.key !== 'Enter' || e.defaultPrevented) return
             e.preventDefault()
             if (nuevo) agregar(nuevo)
           }}
@@ -168,7 +179,7 @@ export function EditorGeneros({ valor, onChange, deMusicbrainz, deshabilitado = 
           </p>
         )}
         {hayLista && (
-          <Desplegable id={`${id}-lista`}>
+          <Desplegable id={`${id}-lista`} marcada={marcada}>
             {delCatalogo.length > 0 && <Grupo>En tu catálogo</Grupo>}
             {delCatalogo.map((g) => (
               <Opcion key={g.nombre} onClick={() => agregar(g.nombre)}>
