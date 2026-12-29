@@ -48,7 +48,7 @@ export function FallaDeLaApp() {
   }
 
   return (
-    <main role="alert" className="grid min-h-dvh place-items-center bg-fondo px-6 py-16 text-center text-texto">
+    <main role="alert" className="grid min-h-dvh place-items-center fondo-luz px-6 py-16 text-center text-texto">
       <div className="flex w-full max-w-sm flex-col items-stretch gap-3">
         <p className="etiqueta text-lg tracking-[0.08em]">Algo falló</p>
         <p className="mb-4 font-light text-suave">
