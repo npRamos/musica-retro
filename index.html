@@ -19,7 +19,8 @@
       try {
         var p = JSON.parse(localStorage.getItem('musica-retro:preferencias') || '{}')
         if (p.tema && p.tema !== 'sistema') document.documentElement.setAttribute('data-theme', p.tema)
-        document.documentElement.setAttribute('data-acento', p.acento || 'violeta')
+        document.documentElement.setAttribute('data-acento', p.acentoVariables ? 'propio' : p.acento || 'violeta')
+        for (var v in p.acentoVariables || {}) document.documentElement.style.setProperty(v, p.acentoVariables[v])
       } catch (e) {}
     </script>
   </head>
