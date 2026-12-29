@@ -381,7 +381,7 @@ El visor de imágenes, los diálogos de confirmación y las hojas de opciones SH
 - **THEN** el sistema vuelve a la pantalla anterior de la app, sin salir de ella
 
 ### Requirement: Navegación jerárquica
-Las pantallas SHALL seguir una jerarquía: inicio → banda → detalle de disco → edición del disco → Completar; inicio → banda → edición de la banda; inicio → sorteo; inicio → Ajustes → sus pantallas. Las acciones que llevan a una pantalla de más arriba (guardar, completar, borrar, unir bandas, tocar el nombre de la banda en el detalle) MUST volver a la entrada de esa pantalla si ya está en el historial, y MUST NOT agregar una entrada nueva. Al volver a la ficha de una banda, la ficha MUST mostrar lo mismo que se había elegido en su selector. Ninguna acción SHALL dejar en el historial una pantalla repetida ni una pantalla de algo que ya no existe. Los saltos laterales (abrir un disco desde el buscador, "Ir al existente", abrir un disco desde la edición de una banda, abrir el disco sorteado, abrir la banda del disco sorteado, ir a "Completar géneros" desde el sorteo) SHALL agregar una entrada, y atrás MUST volver a la pantalla desde donde se saltó. La flecha ← del encabezado MUST llevar al mismo lugar que el botón atrás del celular. En un formulario con cambios sin guardar, las dos MUST preguntar antes de salir.
+Las pantallas SHALL seguir una jerarquía: inicio → banda → detalle de disco → edición del disco → Completar; inicio → banda → edición de la banda; inicio → sorteo; inicio → lista de deseados → agregar un deseado; inicio → Ajustes → sus pantallas. Las acciones que llevan a una pantalla de más arriba (guardar, completar, borrar, unir bandas, tocar el nombre de la banda en el detalle) MUST volver a la entrada de esa pantalla si ya está en el historial, y MUST NOT agregar una entrada nueva. Al volver a la ficha de una banda, la ficha MUST mostrar lo mismo que se había elegido en su selector. Ninguna acción SHALL dejar en el historial una pantalla repetida ni una pantalla de algo que ya no existe. Los saltos laterales (abrir un disco desde el buscador, "Ir al existente", abrir un disco desde la edición de una banda, abrir el disco sorteado, abrir la banda del disco sorteado, ir a "Completar géneros" desde el sorteo) SHALL agregar una entrada, y atrás MUST volver a la pantalla desde donde se saltó. La flecha ← del encabezado MUST llevar al mismo lugar que el botón atrás del celular. En un formulario con cambios sin guardar, las dos MUST preguntar antes de salir.
 
 #### Scenario: Guardar la edición de un disco
 - **WHEN** la usuaria entra a Soda Stereo, abre "Signos", toca "Editar" y guarda
@@ -444,7 +444,7 @@ Las pantallas SHALL seguir una jerarquía: inicio → banda → detalle de disco
 - **THEN** el sistema muestra la pantalla de Soda Stereo
 
 ### Requirement: Barra de la lista
-El encabezado de la pantalla principal SHALL tener solo las acciones de la app: sortear un disco y Ajustes. El encabezado de la ficha de una banda SHALL tener el nombre de la banda y solo las acciones de la banda (editar). En las dos pantallas, los controles de la lista MUST estar en una barra al principio de la lista, que se desplaza con ella. La barra muestra la cantidad que se ve (bandas, discos o resultados de búsqueda) junto con el orden actual, que al tocarlo abre las opciones de orden (y, en la principal, de agrupación), y el cambio entre cuadrícula y lista.
+El encabezado de la pantalla principal SHALL tener solo las acciones de la app: sortear un disco, la lista de deseados y Ajustes. El encabezado de la ficha de una banda SHALL tener el nombre de la banda y solo las acciones de la banda (editar). En las dos pantallas, los controles de la lista MUST estar en una barra al principio de la lista, que se desplaza con ella. La barra muestra la cantidad que se ve (bandas, discos o resultados de búsqueda) junto con el orden actual, que al tocarlo abre las opciones de orden (y, en la principal, de agrupación), y el cambio entre cuadrícula y lista.
 
 #### Scenario: Leer el orden sin abrir nada
 - **WHEN** la usuaria está en "CDs" con 18 bandas ordenadas A→Z
@@ -468,7 +468,7 @@ El encabezado de la pantalla principal SHALL tener solo las acciones de la app: 
 
 #### Scenario: Pantalla angosta
 - **WHEN** la app se abre en una pantalla de 360px
-- **THEN** el título "Música Retro" se lee completo junto a las acciones de sortear y Ajustes
+- **THEN** el título "Música Retro" se lee completo junto a las acciones de sortear, lista de deseados y Ajustes
 
 ### Requirement: Índice al desplazarse
 Cuando la lista de la pantalla principal es larga (más de tres pantallas de alto), el sistema SHALL mostrar al desplazarse un índice pegado al costado derecho, con una manija que se arrastra y las marcas de la lista. Las marcas MUST verse redondas: las letras en círculo y los textos largos en píldora. El índice MUST empezar debajo de la barra de la lista, para no tapar el orden ni el cambio de vista. Con menos de dos marcas distintas, MUST mostrarse solo la manija. El índice MUST esconderse solo después de un momento sin desplazarse ni tocarlo. Mientras está escondido, MUST NOT capturar toques.

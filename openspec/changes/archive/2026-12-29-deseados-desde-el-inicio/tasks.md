@@ -1,4 +1,5 @@
 Issues de la rama: #29 · base: `main`
+Revisado hasta: `950ec7a07433c1fb8c192a45c78ea092317e9faa`
 
 ## 1. Entrada desde el inicio
 
