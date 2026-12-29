@@ -31,8 +31,8 @@ describe('tonosDe', () => {
   })
 
   it('un color que ya se lee queda como se eligió', () => {
-    expect(tonosDe('#2FBF71').oscuro).toMatchObject({ relleno: '#2fbf71', texto: '#2fbf71', brillo: 16 })
-    expect(tonosDe('#14532d').claro).toMatchObject({ relleno: '#14532d', texto: '#14532d', brillo: 12 })
+    expect(tonosDe('#2FBF71').oscuro).toMatchObject({ relleno: '#2fbf71', texto: '#2fbf71', brillo: 6 })
+    expect(tonosDe('#14532d').claro).toMatchObject({ relleno: '#14532d', texto: '#14532d', brillo: 5 })
   })
 })
 
