@@ -1,4 +1,5 @@
 Issues de la rama: #33 · base: `main`
+Revisado hasta: `c360b992605b422efe291eaaffb2e9ee2ed573c2`
 
 ## 1. Arrastre
 

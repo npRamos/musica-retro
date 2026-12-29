@@ -537,7 +537,7 @@ En Ajustes, la usuaria SHALL poder elegir si se muestra el índice (por defecto)
 - **THEN** el índice no aparece
 
 ### Requirement: Cambiar de disco deslizando
-En el detalle de un disco, deslizar horizontalmente fuera de la imagen SHALL pasar al disco anterior o siguiente de la misma banda y el mismo formato, en el orden elegido para la pantalla de la banda. Deslizar sobre la imagen MUST cambiar solo entre tapa y contratapa, y MUST NOT cambiar de disco, aunque el disco no tenga contratapa. El gesto MUST NOT tener botones ni indicadores visibles. En el primer y el último disco, deslizar hacia el extremo MUST NOT hacer nada. Cambiar de disco MUST NOT agregar entradas al historial. Con una capa abierta, el gesto MUST NOT cambiar de disco. El desplazamiento vertical MUST seguir funcionando igual.
+En el detalle de un disco, deslizar horizontalmente fuera de la imagen SHALL pasar al disco anterior o siguiente de la misma banda y el mismo formato, en el orden elegido para la pantalla de la banda. Deslizar sobre la imagen MUST cambiar solo entre tapa y contratapa, y MUST NOT cambiar de disco, aunque el disco no tenga contratapa. Mientras se arrastra, el disco SHALL seguir al dedo y el de al lado MUST entrar desde el borde; al soltar, MUST terminar de pasar o volver a su lugar. El gesto MUST NOT tener botones ni indicadores visibles en reposo. En el primer y el último disco, arrastrar hacia el extremo MUST NOT cambiar de disco: el disco cede apenas y vuelve. Las flechas ← y → del teclado MUST pasar al anterior y al siguiente, salvo con el foco en la imagen. Con movimiento reducido, el cambio MUST ser sin animación. Cambiar de disco MUST NOT agregar entradas al historial. Con una capa abierta, el gesto MUST NOT cambiar de disco. El desplazamiento vertical MUST seguir funcionando igual.
 
 #### Scenario: Disco siguiente
 - **WHEN** la usuaria está en "Signos", con "Doble Vida" después en el orden de la banda, y desliza hacia la izquierda sobre los datos del disco
@@ -578,6 +578,22 @@ En el detalle de un disco, deslizar horizontalmente fuera de la imagen SHALL pas
 #### Scenario: Scroll vertical
 - **WHEN** la usuaria desplaza el detalle hacia abajo con un movimiento apenas inclinado
 - **THEN** la pantalla se desplaza y sigue en el mismo disco
+
+#### Scenario: Se ve el disco de al lado
+- **WHEN** la usuaria arrastra "Signos" hacia la izquierda sin soltar
+- **THEN** "Signos" se corre con el dedo y "Doble Vida" entra desde la derecha, con su tapa y su título
+
+#### Scenario: Se arrepiente
+- **WHEN** la usuaria arrastra apenas hacia un costado y suelta
+- **THEN** el disco vuelve a su lugar y sigue siendo el mismo
+
+#### Scenario: Con el teclado
+- **WHEN** la usuaria está en "Signos" y aprieta →
+- **THEN** el sistema muestra "Doble Vida", sin agregar entradas al historial
+
+#### Scenario: Soltar sobre un botón
+- **WHEN** la usuaria arrastra de costado empezando sobre "Editar" y suelta
+- **THEN** no se abre la edición
 
 ### Requirement: Títulos de género en la lista
 Cuando la lista de la pantalla principal se ve agrupada u ordenada por género, cada título de género MUST verse más grande que el nombre de la banda, y MUST NOT usar el color de acento. Ordenada por género sin agrupar, la lista MUST mostrar un título por cada tramo y cada banda o disco MUST aparecer una sola vez, bajo su género principal o, con un filtro activo, bajo el primero de sus géneros que esté elegido. Los elementos sin géneros MUST ir bajo "Sin género", al final. Al buscar, MUST NOT mostrarse títulos de género.
