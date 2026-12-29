@@ -291,7 +291,7 @@ La edición de una banda SHALL permitir cambiar su tipo, origen (zona y país), 
 - **THEN** la banda que queda tiene los datos de la otra
 
 ### Requirement: Origen del disco
-El sistema SHALL permitir indicar, en el alta y en la edición, dentro de "Más datos", si un disco fue una compra o un regalo y, si fue un regalo, quién lo hizo (opcional, hasta 100 caracteres). El origen MUST ser opcional: los discos sin origen MUST NOT mostrarse como comprados. Cambiar el origen a compra o quitarlo MUST descartar quién lo regaló. Sumar copias a un disco existente MUST NOT cambiar su origen ni su fecha de carga. Al unir dos bandas con el mismo disco, el que queda MUST conservar su origen y, si no tenía, MUST tomar el del otro.
+El sistema SHALL permitir indicar, en el alta y en la edición, dentro de "Más datos", si un disco fue una compra o un regalo y, si fue un regalo, quién lo hizo (opcional, hasta 100 caracteres). En el alta, el origen MUST arrancar en compra, y el formulario MUST decirlo sin abrir "Más datos". El origen MUST ser opcional: los discos sin origen MUST NOT mostrarse como comprados, y editarlos o importarlos MUST NOT asignarles uno. Cambiar el origen a compra o quitarlo MUST descartar quién lo regaló. Sumar copias a un disco existente MUST NOT cambiar su origen ni su fecha de carga. Al unir dos bandas con el mismo disco, el que queda MUST conservar su origen y, si no tenía, MUST tomar el del otro.
 
 #### Scenario: Regalo con nombre
 - **WHEN** la usuaria marca "Regalo", escribe "Juan" y guarda
@@ -301,9 +301,13 @@ El sistema SHALL permitir indicar, en el alta y en la edición, dentro de "Más 
 - **WHEN** la usuaria marca "Regalo" y guarda sin escribir quién lo hizo
 - **THEN** el disco queda como regalo
 
-#### Scenario: Sin indicar
-- **WHEN** la usuaria guarda un disco sin elegir origen
-- **THEN** el disco queda sin origen
+#### Scenario: Alta sin tocar el origen
+- **WHEN** la usuaria carga un disco y guarda sin abrir "Más datos"
+- **THEN** el disco queda como compra
+
+#### Scenario: Editar un disco sin origen
+- **WHEN** la usuaria edita un disco que no tiene origen, sin tocarlo, y guarda
+- **THEN** el disco sigue sin origen
 
 #### Scenario: Quitar el origen
 - **WHEN** la usuaria toca la opción que ya estaba elegida y guarda
