@@ -1,4 +1,5 @@
 Issues de la rama: #48 · base: `main`
+Revisado hasta: `be464526c14163f2c8fd81d0f96e8e0febf9bbb8`
 
 ## 1. Luz del fondo
 
